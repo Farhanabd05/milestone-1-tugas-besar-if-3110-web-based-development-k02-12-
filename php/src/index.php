@@ -2,7 +2,7 @@
 
 echo 'Hello World dari PHP!';
 
-
+$host = 'database';       
 $port = '5432';
 $dbname = 'nimonspedia';
 $user = 'user';
