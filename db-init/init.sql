@@ -4,7 +4,7 @@
 CREATE TYPE user_role AS ENUM ('BUYER', 'SELLER');
 CREATE TYPE order_status AS ENUM ('waiting_approval', 'approved', 'rejected', 'on_delivery', 'received');
 
--- Tabel User [cite: 84]
+-- Tabel User 
 CREATE TABLE IF NOT EXISTS Users (
     user_id SERIAL PRIMARY KEY,
     email VARCHAR(255) UNIQUE NOT NULL,
@@ -17,7 +17,7 @@ CREATE TABLE IF NOT EXISTS Users (
     updated_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP
 );
 
--- Tabel Store [cite: 87]
+-- Tabel Store 
 CREATE TABLE IF NOT EXISTS Store (
     store_id SERIAL PRIMARY KEY,
     user_id INT UNIQUE NOT NULL,
@@ -30,7 +30,7 @@ CREATE TABLE IF NOT EXISTS Store (
     FOREIGN KEY (user_id) REFERENCES Users(user_id)
 );
 
--- Tabel Product [cite: 89, 91]
+-- Tabel Product
 CREATE TABLE IF NOT EXISTS Product (
     product_id SERIAL PRIMARY KEY,
     store_id INT NOT NULL,
@@ -45,7 +45,7 @@ CREATE TABLE IF NOT EXISTS Product (
     FOREIGN KEY (store_id) REFERENCES Store(store_id)
 );
 
--- Tabel Cart_Item [cite: 93]
+-- Tabel Cart_Item 
 CREATE TABLE IF NOT EXISTS Cart_Item (
     cart_item_id SERIAL PRIMARY KEY,
     buyer_id INT NOT NULL,
@@ -57,13 +57,13 @@ CREATE TABLE IF NOT EXISTS Cart_Item (
     FOREIGN KEY (product_id) REFERENCES Product(product_id)
 );
 
--- Tabel Category [cite: 96]
+-- Tabel Category 
 CREATE TABLE IF NOT EXISTS Category (
     category_id SERIAL PRIMARY KEY,
     name VARCHAR(255) UNIQUE NOT NULL
 );
 
--- Tabel Category_Item (Tabel penghubung Many-to-Many) [cite: 98]
+-- Tabel Category_Item (Tabel penghubung Many-to-Many) 
 CREATE TABLE IF NOT EXISTS Category_Item (
     category_id INT NOT NULL,
     product_id INT NOT NULL,
@@ -72,7 +72,7 @@ CREATE TABLE IF NOT EXISTS Category_Item (
     FOREIGN KEY (product_id) REFERENCES Product(product_id) ON DELETE CASCADE
 );
 
--- Tabel Order [cite: 102]
+-- Tabel Order ]
 -- Kita gunakan "Order" (dengan tanda kutip) karena ORDER adalah kata kunci di SQL
 CREATE TABLE IF NOT EXISTS "Order" (
     order_id SERIAL PRIMARY KEY,
@@ -90,7 +90,7 @@ CREATE TABLE IF NOT EXISTS "Order" (
     FOREIGN KEY (store_id) REFERENCES Store(store_id)
 );
 
--- Tabel Order_Items [cite: 114, 116]
+-- Tabel Order_Items
 CREATE TABLE IF NOT EXISTS Order_Items (
     order_item_id SERIAL PRIMARY KEY,
     order_id INT NOT NULL,

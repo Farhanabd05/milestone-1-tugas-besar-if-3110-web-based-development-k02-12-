@@ -5,7 +5,7 @@ FROM php:8.3-fpm
 
 # 1. Update list paket
 # 2. Install library yang dibutuhkan:
-#    - libpq-dev: Untuk driver pdo_pgsql (INI YANG ERROR)
+#    - libpq-dev: Untuk driver pdo_pgsql
 #    - libpng-dev, libjpeg62-turbo-dev, libfreetype6-dev: Untuk driver gd (gambar)
 # 3. Hapus cache apt untuk jaga ukuran image
 RUN apt-get update && apt-get install -y \
@@ -18,5 +18,4 @@ RUN apt-get update && apt-get install -y \
 # Konfigurasi GD agar bisa pakai Freetype (font) dan JPEG
 RUN docker-php-ext-configure gd --with-freetype --with-jpeg
 
-# Install semua ekstensi (sekarang bahannya sudah ada)
 RUN docker-php-ext-install pdo pdo_pgsql gd
