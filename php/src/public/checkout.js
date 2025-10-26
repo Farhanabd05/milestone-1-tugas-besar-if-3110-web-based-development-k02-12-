@@ -21,19 +21,17 @@ function renderCheckoutPage(checkoutData) {
         orderSummaryContainer.innerHTML = '<p>Keranjang Anda kosong.</p>';
         checkoutButton.disabled = true;
         totalSummaryContainer.innerHTML = '<p>Total Belanja: Rp 0</p>';
-        return; // Hentikan fungsi jika keranjang kosong
+        return;
     }
 
     stores.forEach(store => {
         let storeSubtotal = 0;
         let itemsHtml = '';
-
         store.items.forEach(item => {
             const price = Number(item.price) || 0;
             const quantity = Number(item.quantity) || 0;
             const itemTotal = price * quantity;
             storeSubtotal += itemTotal;
-
             itemsHtml += `
                 <div class="item">
                     <img src="${item.thumbnail_path || '/images/products/placeholder.png'}" alt="${item.product_name || 'Nama Produk'}">
@@ -42,7 +40,6 @@ function renderCheckoutPage(checkoutData) {
                 </div>
             `;
         });
-
         const storeGroupHtml = `
             <div class="store-group">
                 <h4>${store.store_name || 'Nama Toko'}</h4>
@@ -54,7 +51,7 @@ function renderCheckoutPage(checkoutData) {
         grandTotal += storeSubtotal;
     });
 
-    totalSummaryContainer.innerHTML = `<p>Total Belanja: Rp ${grandTotal.toLocaleString('id-ID')}</p>`;
+     totalSummaryContainer.innerHTML = `<p>Total Belanja: Rp ${grandTotal.toLocaleString('id-ID')}</p>`;
     const currentBalance = Number(buyer.current_balance) || 0;
     if (currentBalance < grandTotal) {
         totalSummaryContainer.innerHTML += `<p style="color: red;">Saldo tidak cukup!</p>`;
@@ -67,27 +64,48 @@ function renderCheckoutPage(checkoutData) {
 
 document.addEventListener('DOMContentLoaded', () => {
     const checkoutButton = document.getElementById('checkout-button');
-    const orderSummaryContainer = document.getElementById('order-summary'); // Untuk pesan loading
+    const orderSummaryContainer = document.getElementById('order-summary');
 
     orderSummaryContainer.innerHTML = '<p>Memuat data keranjang...</p>';
     checkoutButton.disabled = true;
+    // GET Data Checkout
+    const xhrLoad = new XMLHttpRequest();
+    xhrLoad.open('GET', '/api/get_checkout_data.php', true); // true = asynchronous
 
-    fetch('/api/get_checkout_data.php')
-        .then(response => {
-            if (!response.ok) {
-                return response.json().then(err => { throw new Error(err.message || 'Gagal memuat data.'); });
+    xhrLoad.onload = function() {
+        if (xhrLoad.status >= 200 && xhrLoad.status < 300) {
+            try {
+                const dataFromApi = JSON.parse(xhrLoad.responseText);
+                renderCheckoutPage(dataFromApi);
+            } catch (e) {
+                console.error('Error parsing JSON:', e);
+                orderSummaryContainer.innerHTML = `<p style="color: red;">Terjadi kesalahan format data dari server.</p>`;
+                checkoutButton.disabled = true;
             }
-            return response.json(); // Jika sukses (200 OK)
-        })
-        .then(dataFromApi => {
-            renderCheckoutPage(dataFromApi);
-        })
-        .catch(error => {
-            console.error('Error memuat data checkout:', error);
-            orderSummaryContainer.innerHTML = `<p style="color: red;">Terjadi kesalahan saat memuat keranjang: ${error.message}</p>`;
+        } else {
+            // Handle HTTP errors (404, 500, etc.)
+            let errorMsg = `Gagal memuat data (Status: ${xhrLoad.status}).`;
+             try {
+                 const errData = JSON.parse(xhrLoad.responseText);
+                 errorMsg = errData.message || errorMsg;
+             } catch(e){}
+            console.error('Error memuat data checkout:', xhrLoad.statusText);
+            orderSummaryContainer.innerHTML = `<p style="color: red;">${errorMsg}</p>`;
             checkoutButton.disabled = true;
-        });
+        }
+    };
 
+    xhrLoad.onerror = function() {
+        // Handle network errors
+        console.error('Network Error');
+        orderSummaryContainer.innerHTML = `<p style="color: red;">Tidak dapat terhubung ke server.</p>`;
+        checkoutButton.disabled = true;
+    };
+
+    xhrLoad.send();  // Kirim request GET
+
+
+    // EVENT LISTENER TOMBOL CHECKOUT (PAKE XHR POST)
     checkoutButton.addEventListener('click', () => {
         checkoutButton.disabled = true;
         checkoutButton.textContent = "Memproses...";
@@ -96,27 +114,47 @@ document.addEventListener('DOMContentLoaded', () => {
             shipping_address: document.getElementById('shipping-address').textContent
         };
 
-        fetch('/api/checkout_process.php', {
-            method: 'POST',
-            headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify(dataToSend) // Hanya kirim alamat
-        })
-        .then(response => response.json())
-        .then(data => {
-            if (data.success) {
+        // POST Data Checkout
+        const xhrProcess = new XMLHttpRequest();
+        xhrProcess.open('POST', '/api/checkout_process.php', true);
+        xhrProcess.setRequestHeader('Content-Type', 'application/json');
+
+        xhrProcess.onload = function() {
+            let success = false;
+            let message = 'Terjadi kesalahan yang tidak diketahui.';
+            if (xhrProcess.status >= 200 && xhrProcess.status < 300) {
+                 try {
+                    const data = JSON.parse(xhrProcess.responseText);
+                    success = data.success;
+                    message = data.message;
+                 } catch (e) {
+                    message = "Format respons server tidak valid.";
+                 }
+            } else {
+                message = `Server error (Status: ${xhrProcess.status}).`;
+                 try {
+                     const errData = JSON.parse(xhrProcess.responseText);
+                     message = errData.message || message;
+                 } catch(e){}
+            }
+
+            if (success) {
                 alert('Checkout berhasil! Pesanan Anda sedang diproses.');
                 window.location.href = '/order_history.php';
             } else {
-                alert('Checkout GAGAL: ' + data.message);
+                alert('Checkout GAGAL: ' + message);
                 checkoutButton.disabled = false;
                 checkoutButton.textContent = "Bayar Sekarang";
             }
-        })
-        .catch(error => {
-            console.error('Error:', error);
-            alert('Terjadi kesalahan. Silakan coba lagi.');
+        };
+
+        xhrProcess.onerror = function() {
+            console.error('Network Error');
+            alert('Tidak dapat terhubung ke server. Silakan coba lagi.');
             checkoutButton.disabled = false;
             checkoutButton.textContent = "Bayar Sekarang";
-        });
+        };
+
+        xhrProcess.send(JSON.stringify(dataToSend));
     });
 });
