@@ -69,9 +69,8 @@ if ($_SESSION['role'] !== 'SELLER') {
 
     <hr>
 
-    <div id="order-list">
-        <p id="loading-indicator">Memuat pesanan...</p>
-        </div>
-
+    <p id="loading-indicator">Memuat pesanan...</p>
+    <div id="order-list"></div>
+      
 </body>
 </html>

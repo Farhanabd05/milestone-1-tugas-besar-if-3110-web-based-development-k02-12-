@@ -121,13 +121,131 @@ document.addEventListener('DOMContentLoaded', () => {
 });
 
 function approveOrder(orderId) {
-    alert(`TODO: Approve Order ID ${orderId}`);
+	const cardElement = event.target.closest('.order-card'); // Cari kartu order terdekat
+    if (!cardElement) return; // Pengaman jika elemen tidak ditemukan
+
+    const approveButton = cardElement.querySelector('button[onclick^="approveOrder"]');
+    const rejectButton = cardElement.querySelector('button[onclick^="rejectOrder"]');
+    const actionContainer = cardElement.querySelector('.order-actions');
+    const statusBadge = cardElement.querySelector('.status-badge');
+
+    // Disable tombol
+    if (approveButton) {
+         approveButton.disabled = true;
+         approveButton.textContent = 'Approving...';
+    }
+    if (rejectButton) rejectButton.disabled = true;
+
+    const xhr = new XMLHttpRequest();
+    xhr.open('POST', '/api/approve_order.php', true);
+    xhr.setRequestHeader('Content-Type', 'application/json');
+
+    xhr.onload = function() {
+        let responseData = null;
+        try {
+            responseData = JSON.parse(xhr.responseText);
+        } catch(e) {
+            alert('Format respons server tidak valid.');
+            approveButton.disabled = false; // enable lagi jika error parsing
+            approveButton.textContent = 'Approve';
+            if (rejectButton) rejectButton.disabled = false;
+            return;
+        }
+
+        if (xhr.status >= 200 && xhr.status < 300 && responseData.success) {
+            alert(responseData.message);
+            // refresh daftar order agar status dan tombol berubah
+            // Ambil status filter yg aktif saat ini
+            const currentStatusFilter = document.getElementById('status-filter').value;
+            fetchAndRenderOrders(currentStatusFilter); 
+        } else {
+            alert('Gagal menyetujui pesanan: ' + (responseData.message || `Error ${xhr.status}`));
+            approveButton.disabled = false;
+            approveButton.textContent = 'Approve';
+             if (rejectButton) rejectButton.disabled = false;
+        }
+    };
+
+    xhr.onerror = function() {
+        alert('Tidak dapat terhubung ke server.');
+        approveButton.disabled = false;
+        approveButton.textContent = 'Approve';
+         if (rejectButton) rejectButton.disabled = false;
+    };
+
+    // Kirim order_id dalam format JSON
+    xhr.send(JSON.stringify({ order_id: orderId }));
 }
 
 function rejectOrder(orderId) {
-    const reason = prompt(`Masukkan alasan menolak pesanan #${orderId}:`);
-    if (reason) {
-        alert(`TODO: Reject Order ID ${orderId} dengan alasan: ${reason}`);
+    const reason = prompt(`Masukkan alasan menolak pesanan #${orderId} (Wajib diisi):`);
+
+    // hentikan jika user cancel atau tidak mengisi alasan
+    if (reason === null || reason.trim() === '') {
+        if (reason !== null) { // Tampilkan pesan hanya jika tidak cancel
+            alert('Alasan penolakan wajib diisi.');
+        }
+        return; 
+    }
+
+    // cari elemen-elemen spesifik untuk order ini
+    const cardElement = event.target.closest('.order-card');
+    if (!cardElement) return;
+
+    const approveButton = cardElement.querySelector('button[onclick^="approveOrder"]');
+    const rejectButton = cardElement.querySelector('button[onclick^="rejectOrder"]');
+    const actionContainer = cardElement.querySelector('.order-actions');
+    const statusBadge = cardElement.querySelector('.status-badge');
+
+    // disable tombol
+    if (approveButton) approveButton.disabled = true;
+    if (rejectButton) {
+         rejectButton.disabled = true;
+         rejectButton.textContent = 'Rejecting...';
+    }
+
+    const xhr = new XMLHttpRequest();
+    xhr.open('POST', '/api/reject_order.php', true);
+    xhr.setRequestHeader('Content-Type', 'application/json');
+
+    xhr.onload = function() {
+        let responseData = null;
+        try {
+            responseData = JSON.parse(xhr.responseText);
+        } catch(e) { alert('Format respons server tidak valid.'); enableButtons(); return;}
+
+        if (xhr.status >= 200 && xhr.status < 300 && responseData.success) {
+            alert(responseData.message);
+
+            if (statusBadge) {
+                statusBadge.textContent = 'Rejected';
+                statusBadge.className = 'status-badge status-rejected';
+            }
+            // 2. Hapus Tombol Aksi
+            if (actionContainer) {
+                actionContainer.innerHTML = ''; 
+            }
+             // Opsional: Anda bisa tambahkan alasan reject di UI jika mau
+			$alasan = document.createElement('p');
+			$alasan.textContent = `Alasan penolakan: ${reason.trim()}`;
+			cardElement.appendChild($alasan);
+        } else {
+            alert('Gagal menolak pesanan: ' + (responseData.message || `Error ${xhr.status}`)); enableButtons();
+        }
+    };
+
+    xhr.onerror = function() {alert('Tidak dapat terhubung ke server.'); enableButtons();};
+
+    // Kirim order_id DAN reason dalam format JSON
+    xhr.send(JSON.stringify({ order_id: orderId, reason: reason.trim() }));
+
+    // Fungsi helper untuk mengaktifkan tombol kembali jika error
+    function enableButtons() {
+        if (approveButton) approveButton.disabled = false;
+        if (rejectButton) {
+             rejectButton.disabled = false;
+             rejectButton.textContent = 'Reject';
+        }
     }
 }
 
