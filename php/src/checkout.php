@@ -1,7 +1,7 @@
 <?php
 // mock data
 session_start();
-$_SESSION['user_id'] = 13;
+$_SESSION['user_id'] = 16;
 $_SESSION['role'] = 'BUYER';
 
 ?>
