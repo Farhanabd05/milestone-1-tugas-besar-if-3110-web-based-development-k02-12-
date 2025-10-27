@@ -1,7 +1,7 @@
 <?php
 
 session_start();
-$_SESSION['user_id'] = 1;
+$_SESSION['user_id'] = 13;
 $_SESSION['role'] = 'BUYER';
 
 $buyerId = $_SESSION['user_id'];
@@ -21,6 +21,7 @@ try {
         SELECT
             o.order_id,
             o.created_at,
+            o.delivery_time,
             o.total_price,
             o.status,
             s.store_name,
@@ -50,6 +51,7 @@ try {
                 'total_price' => $row['total_price'],
                 'status' => $row['status'],
                 'store_name' => $row['store_name'],
+                'delivery_time' => $row['delivery_time'],
                 'items' => [] // Buat array kosong untuk menampung item-itemnya
             ];
         }
@@ -126,6 +128,8 @@ try {
         }
         .status-waiting_approval { background-color: #ffc107; color: #333; }
         .status-approved { background-color: #007bff; }
+        .status-rejected { background-color: #dc3545; }
+        .status-received { background-color: #28a745; }
     </style>
 </head>
 <body>
@@ -176,10 +180,85 @@ try {
                 <div class="order-footer">
                     <strong>Total Pesanan: Rp <?php echo number_format($order['total_price'], 0, ',', '.'); ?></strong>
                 </div>
+                <?php
+                // cek apakah status 'on_delivery' dan waktu sekarang >= waktu pengiriman
+                $showConfirmButton = false;
+                if($order['status']==='on_delivery' && !empty($order['delivery_time'])){
+                    // bandingin timestamp
+                    if(time() >= strtotime($order['delivery_time'])){
+                        $showConfirmButton = true;
+                    }
+                }
+                ?>
+                <?php if ($showConfirmButton): ?>
+                    <div class="order-actions" id="actions-<?php echo $order['order_id']; ?>"> 
+                        <button 
+                            type="button" 
+                            onclick="confirmReceipt(<?php echo $order['order_id']; ?>)"
+                        >
+                            Konfirmasi Terima Barang
+                        </button>
+                    </div>
+                <?php endif; ?>
             </div>
         <?php endforeach; ?>
     
     <?php endif; ?>
+    <script>
+        // Fungsi Placeholder (akan kita isi nanti)
+        function confirmReceipt(orderId) {
+            if (confirm(`Apakah Anda yakin ingin mengonfirmasi penerimaan pesanan #${orderId}?`)) {
+                // cari elemen spesifik untuk order ini
+                const cardElement=event.target.closest('.order-card');
+                const confirmButton=event.target;
+                const actionContainer=document.getElementById(`actions-${orderId}`);
+                const statusBadge=cardElement ? cardElement.querySelector('.status-badge') : null;
 
+                // disable tombol
+                if(confirmButton){
+                    confirmButton.disabled=true;
+                    confirmButton.textContent='Konfirmasi...';
+                }
+
+                const xhr =new XMLHttpRequest();
+                xhr.open('POST','/api/confirm_receipt.php', true);
+                xhr.setRequestHeader('Content-Type', 'application/json');
+
+                xhr.onload = function() {
+                    let responseData=null;
+                    try{
+                        responseData = JSON.parse(xhr.responseText);
+                    }catch(e) {alert('Format respons server tidak valid.'); enableButton(); return;}
+
+                    if (xhr.status >= 200 && xhr.status < 300 && responseData.success) {
+                        alert(responseData.message);
+
+                        // update UI: Ubah badge dan hapus tombol
+                        if (statusBadge) {
+                            statusBadge.textContent = 'Received';
+                            statusBadge.className = 'status-badge status-received'; // Tambahkan class CSS jika perlu
+                        }
+                        if (actionContainer) {
+                            actionContainer.remove(); // apus seluruh div tombol
+                        }
+
+                    } else {
+                        alert('Gagal konfirmasi: ' + (responseData.message || `Error ${xhr.status}`)); enableButton();
+                    }
+                };
+                xhr.onerror= function(){
+                    alert('Tidak dapat terhubung ke server.'); enableButton();
+                }
+                xhr.send(JSON.stringify({order_id : orderId}));
+
+                function enableButton() {
+                    if (confirmButton) {
+                        confirmButton.disabled = false;
+                        confirmButton.textContent = 'Konfirmasi Terima Barang';
+                    }
+                }
+            }
+        }
+    </script>
 </body>
 </html>

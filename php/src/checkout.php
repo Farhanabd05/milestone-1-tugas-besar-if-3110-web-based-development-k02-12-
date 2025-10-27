@@ -1,7 +1,7 @@
 <?php
 // mock data
 session_start();
-$_SESSION['user_id'] = 1;
+$_SESSION['user_id'] = 13;
 $_SESSION['role'] = 'BUYER';
 
 ?>
@@ -27,7 +27,14 @@ $_SESSION['role'] = 'BUYER';
 
     <h3>Informasi Pembeli</h3>
     <div id="buyer-info">
-        </div>
+        <p>
+            <strong>Alamat Pengiriman:</strong> 
+            <div id="shipping-address" contenteditable="false" style="border: 1px dashed transparent; padding: 5px; margin-top: 5px;">
+                </div>
+            <button id="edit-address-button" type="button" style="margin-top: 5px;">Ubah Alamat</button> 
+        </p>
+        <p><strong>Saldo Anda:</strong> <span id="buyer-balance">Rp 0</span></p> 
+    </div>
 
     <h3>Ringkasan Pesanan</h3>
     <div id="order-summary">

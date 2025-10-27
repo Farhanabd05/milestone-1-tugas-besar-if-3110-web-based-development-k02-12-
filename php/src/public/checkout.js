@@ -1,10 +1,10 @@
 function renderCheckoutPage(checkoutData) {
-    const buyerInfoContainer = document.getElementById('buyer-info');
     const orderSummaryContainer = document.getElementById('order-summary');
     const totalSummaryContainer = document.getElementById('total-summary');
     const checkoutButton = document.getElementById('checkout-button');
-
-    buyerInfoContainer.innerHTML = '';
+    const shippingAddressDiv =document.getElementById('shipping-address');
+    const buyerBalanceSpan =document.getElementById('buyer-balance');
+    const editAddressButton =document.getElementById('edit-address-button');
     orderSummaryContainer.innerHTML = '';
     totalSummaryContainer.innerHTML = '';
 
@@ -12,10 +12,12 @@ function renderCheckoutPage(checkoutData) {
     const stores = checkoutData.stores;
     let grandTotal = 0;
 
-    buyerInfoContainer.innerHTML = `
-        <p><strong>Alamat Pengiriman:</strong> <span id="shipping-address">${buyer.address || 'Alamat belum diisi'}</span></p>
-        <p><strong>Saldo Anda:</strong> Rp ${(buyer.current_balance || 0).toLocaleString('id-ID')}</p>
-    `;
+    shippingAddressDiv.textContent=buyer.address || 'Alamat belum diisi';
+    shippingAddressDiv.contentEditable = "false" // tidak bisa diedit awalnya?
+    shippingAddressDiv.style.border = "1px dashed transparent";
+    buyerBalanceSpan.textContent= `Rp ${(buyer.current_balance || 0).toLocaleString('id-ID')}`;
+    editAddressButton.textContent="Ubah Alamat";
+    editAddressButton.onclick= handleEditAddressClick;
 
     if (!stores || stores.length === 0) {
         orderSummaryContainer.innerHTML = '<p>Keranjang Anda kosong.</p>';
@@ -59,6 +61,25 @@ function renderCheckoutPage(checkoutData) {
     } else {
         totalSummaryContainer.innerHTML += `<p>Sisa Saldo: Rp ${(currentBalance - grandTotal).toLocaleString('id-ID')}</p>`;
         checkoutButton.disabled = false;
+    }
+}
+
+function handleEditAddressClick(event) {
+    const button = event.target;
+    const addressDiv = document.getElementById('shipping-address');
+
+    if (addressDiv.contentEditable === "true") {
+        // mode edit -> simpan (Nonaktifkan edit)
+        addressDiv.contentEditable = "false";
+        addressDiv.style.border = "1px dashed transparent";
+        button.textContent = "Ubah Alamat";
+        // tidak perlu AJAX save di sini, alamat akan diambil saat checkout
+    } else {
+        // mode lihat -> Mulai Edit
+        addressDiv.contentEditable = "true";
+        addressDiv.style.border = "1px dashed #ccc";
+        addressDiv.focus(); //  fokus ke input
+        button.textContent = "Simpan Alamat";
     }
 }
 
@@ -107,11 +128,24 @@ document.addEventListener('DOMContentLoaded', () => {
 
     // EVENT LISTENER TOMBOL CHECKOUT (PAKE XHR POST)
     checkoutButton.addEventListener('click', () => {
-        checkoutButton.disabled = true;
-        checkoutButton.textContent = "Memproses...";
+        const currentShippingAddress = document.getElementById('shipping-address').textContent.trim();
 
+        // alamat kosong -> kasih alert
+        if(!currentShippingAddress){
+            alert('Alamat pengiriman tidak boleh kosong');
+            checkoutButton.disabled-false;
+            checkoutButton.textContent="Bayar Sekarang";
+            const addressDiv=document.getElementById('shipping-address');
+            if(addressDiv.contentEditable==="true"){
+                addressDiv.focus();
+            }
+            return;
+        }
+        checkoutButton.disabled = true; 
+        checkoutButton.textContent = "Memproses...";
+        
         const dataToSend = {
-            shipping_address: document.getElementById('shipping-address').textContent
+            shipping_address: currentShippingAddress
         };
 
         // POST Data Checkout

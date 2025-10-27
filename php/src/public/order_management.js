@@ -250,8 +250,68 @@ function rejectOrder(orderId) {
 }
 
 function setDelivery(orderId) {
-    const deliveryTime = prompt(`Masukkan estimasi waktu sampai (misal: 2 hari) untuk pesanan #${orderId}:`);
-     if (deliveryTime) {
-        alert(`TODO: Set delivery untuk Order ID ${orderId} waktu: ${deliveryTime}`);
+    // minta estimasi waktu
+    const estimate = prompt(`Masukkan estimasi waktu sampai (misal: "2 hari", "besok", "3 jam") untuk pesanan #${orderId}:`);
+
+    if (estimate === null || estimate.trim() === '') {
+         if (estimate !== null) {
+            alert('Estimasi waktu wajib diisi.');
+        }
+        return;
+    }
+
+    // ari elemen-elemen spesifik
+    const cardElement = event.target.closest('.order-card');
+    if (!cardElement) return;
+
+    const deliveryButton = cardElement.querySelector('button[onclick^="setDelivery"]');
+    const actionContainer = cardElement.querySelector('.order-actions');
+    const statusBadge = cardElement.querySelector('.status-badge');
+
+    // disable tombol
+    if (deliveryButton) {
+        deliveryButton.disabled = true;
+        deliveryButton.textContent = 'Processing...';
+    }
+
+    const xhr = new XMLHttpRequest();
+    xhr.open('POST', '/api/set_delivery.php', true);
+    xhr.setRequestHeader('Content-Type', 'application/json');
+
+    xhr.onload = function() {
+        let responseData = null;
+        try {
+            responseData = JSON.parse(xhr.responseText);
+        } catch(e) {alert('Format respons server tidak valid.'); enableButton(); return; }
+
+        if (xhr.status >= 200 && xhr.status < 300 && responseData.success) {
+            alert(responseData.message);
+
+            // --- Update UI Langsung ---
+            // ubah Status Badge
+            if (statusBadge) {
+                statusBadge.textContent = 'On Delivery';
+                statusBadge.className = 'status-badge status-on_delivery';
+            }
+            // hapus Tombol Aksi (atau ganti dengan info delivery)
+            if (actionContainer) {
+                // kita apus tombolnya abis dikirim
+                actionContainer.innerHTML = '<i>Sedang dikirim...</i>';
+            }
+
+        } else {
+            alert('Gagal mengatur pengiriman: ' + (responseData.message || `Error ${xhr.status}`)); enableButton();
+        }
+    };
+
+    xhr.onerror = function() { alert('Tidak dapat terhubung ke server.'); enableButton();};
+
+    xhr.send(JSON.stringify({ order_id: orderId, delivery_estimate: estimate.trim() }));
+
+    function enableButton() {
+        if (deliveryButton) {
+             deliveryButton.disabled = false;
+             deliveryButton.textContent = 'Kirim Barang';
+        }
     }
 }
