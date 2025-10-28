@@ -1,8 +1,10 @@
 <?php
 
 session_start();
-$_SESSION['user_id'] = 16;
-$_SESSION['role'] = 'BUYER';
+if (!isset($_SESSION['user_id']) || $_SESSION['role'] !== 'BUYER') {
+    header('Location: /login.php');
+    exit;
+}
 
 $isAjaxRequest = isset($_SERVER['HTTP_X_REQUESTED_WITH']) && strtolower($_SERVER['HTTP_X_REQUESTED_WITH']) === 'xmlhttprequest';
 
