@@ -20,27 +20,25 @@ include 'component/navbar.php';
 include 'api/get_discovery_product.php'; 
 ?>
 
-<!-- Filter, form hanlding -->
-<!-- TODO: debounce search + kategori -->
-<form method="get" action="">
-    <label>Min Price:
-        <input type="number" name="min" placeholder="<?= htmlspecialchars($min)?>">
-    </label>
-    <label>Max Price:
-        <input type="number" name="max" placeholder="<?= htmlspecialchars($max)?>">
-    </label>
-    <button type="submit">Filter</button>
-</form>
-
 <!DOCTYPE HTML>
 <html lang="id">
-<head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Product Discovery</title>
-</head>
-<body>
-    <!-- ide besar price range filter, TODO: VALIDATION ON URL PARAMETER  -->
+    <head>
+        <meta charset="UTF-8">
+        <meta name="viewport" content="width=device-width, initial-scale=1.0">
+        <title>Product Discovery</title>
+    </head>
+    <body>
+    <!-- Filter, form hanlding -->
+    <form method="get" action="">
+        <label>Min Price:
+            <input type="number" name="min" placeholder="<?= htmlspecialchars($min)?>">
+        </label>
+        <label>Max Price:
+            <input type="number" name="max" placeholder="<?= htmlspecialchars($max)?>">
+        </label>
+        <button type="submit">Filter</button>
+    </form>
+
     <?php
     if ($min !== null || $max !== null): ?>
         <h3>
@@ -51,7 +49,7 @@ include 'api/get_discovery_product.php';
 
     <!-- TODO: debounce & categorical search-->
 
-    <!-- buttons to decide cards per page TODO: sync with pagination -->
+    
     <form method="post">
         <button type="submit" name="cardsPerPage" value=4>4</button>
     </form>
@@ -67,7 +65,8 @@ include 'api/get_discovery_product.php';
     <h3><?= $cardsPerPage ?></h3>
 
     <!-- cards -->
-    <div>
+    <!-- TODO: waktu styling, bedain yang stok = 0. Dont do inline CSS! Below is temporary -->
+    <div style="display:grid; grid-template-columns: repeat(4, 1fr)">
         <?php foreach ($products as $product): ?>
             <div>
                 <img src="<?= htmlspecialchars($product['main_image_path']) ?>" alt="product image" width="150">
