@@ -41,15 +41,19 @@ include 'api/get_discovery_product.php';
         <button type="submit">Filter</button>
     </form>
 
-    <?php
-    if ($min !== null || $max !== null): ?>
-        <h3>
-            Selected Range:
-            <?= htmlspecialchars($min ?? '—') ?> - <?= htmlspecialchars($max ?? '—') ?>
-        </h3>
-    <?php endif; ?>
-
-    <!-- TODO: debounce & categorical search-->
+    <!-- TODO: debounce -->
+    <form method="get" id="searchForm">
+        <input
+        type="text"
+        name="search"
+        id="searchInput"
+        placeholder="Cari produk..."
+        value="<?= htmlspecialchars($_GET['search'] ?? '')?>"
+        autocomplete="off"
+        >
+    </form>
+    
+    <!-- TODO: categorical search -->
 
 
     <form method="post">
@@ -105,5 +109,7 @@ include 'api/get_discovery_product.php';
 
     <hr>
     <h3>End of Page</h3>
+
+<script src="public/discovery.js"></script>
 </body>
 </html>
