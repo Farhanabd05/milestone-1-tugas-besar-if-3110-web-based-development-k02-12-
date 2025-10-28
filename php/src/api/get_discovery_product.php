@@ -3,6 +3,10 @@ $id = $_SESSION['user_id'] ?? null;
 $cardsPerPage = $_SESSION['cardsPerPage'] ?? 8;
 $page = isset($_GET['page']) ? max(1, (int)$_GET['page']) : 1; // menyatakan sekarang lagi di halaman ke berapa
 
+$categories = [];
+$selectedCategories = $_GET['categories'] ?? [];
+$categoryFilter='';
+
 $search = $_GET['search'] ?? '';
 
 $min = $_GET['min'] ?? 0;
@@ -22,6 +26,9 @@ if($min<0) $min = 0;
 if($max<$min) $max = $min + 1;
 if($max>999999999) $max = 999999999;
 
+// parameters for sql query
+$params = [$min, $max];
+
 $host = 'database';
 $port = '5432';
 $dbname = 'nimonspedia';
@@ -33,20 +40,38 @@ try {
     $pdo = new PDO($dsn);
     $pdo->setAttribute(PDO::ATTR_ERRMODE, PDO::ERRMODE_EXCEPTION);
 
+    // fetch kategori
+    $catStmt = $pdo->prepare('SELECT DISTINCT category_id, name FROM category');
+    $catStmt->execute();
+    $categories = $catStmt->fetchAll(PDO::FETCH_ASSOC);
+
+
+    // search & filter
+    if(!empty($selectedCategories)){
+        $placeholder = implode(',', array_fill(0, count($selectedCategories), '?'));
+        $categoryFilter = "AND p.product_id IN (SELECT ci.product_id FROM category_item ci NATURAL JOIN category c WHERE ci.category_id IN ($placeholder))";
+        $params = array_merge($params, $selectedCategories);
+    }
+
     $countStmt = $pdo->prepare('SELECT COUNT(*) FROM product WHERE price BETWEEN ? AND ?');
     $countStmt->execute([$min, $max]);
     $totalProducts = $countStmt->fetchColumn();
     $totalPages = ceil($totalProducts/$cardsPerPage);
     $page = min($page, $totalPages);
 
-    $stmt = $pdo->prepare('
+    $stmt = $pdo->prepare("
         SELECT main_image_path, product_name, price, store_name 
         FROM product p JOIN store s ON p.store_id = s.store_id
         WHERE price BETWEEN ? AND ?
+        $categoryFilter
         AND p.product_name ILIKE ?
         LIMIT ? OFFSET ?
-    ');
-    $stmt->execute([$min, $max, "%$search%", $cardsPerPage, $offset]);
+    ");
+    $params[] = "%$search%";
+    $params[] = $cardsPerPage;
+    $params[] = $offset;
+
+    $stmt->execute($params);
     $products = $stmt->fetchAll(PDO::FETCH_ASSOC);
 } catch (Exception $e) {
     $errorMessage = $e->getMessage();

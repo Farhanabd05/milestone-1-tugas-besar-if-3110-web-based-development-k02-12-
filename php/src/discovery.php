@@ -30,18 +30,7 @@ include 'api/get_discovery_product.php';
         <title>Product Discovery</title>
     </head>
     <body>
-    <!-- Filter, form hanlding -->
-    <form method="get" action="">
-        <label>Min Price:
-            <input type="number" name="min" placeholder="<?= htmlspecialchars($min)?>">
-        </label>
-        <label>Max Price:
-            <input type="number" name="max" placeholder="<?= htmlspecialchars($max)?>">
-        </label>
-        <button type="submit">Filter</button>
-    </form>
-
-    <!-- TODO: debounce -->
+    <!-- Product Name Search -->
     <form method="get" id="searchForm">
         <input
         type="text"
@@ -52,9 +41,38 @@ include 'api/get_discovery_product.php';
         autocomplete="off"
         >
     </form>
-    
-    <!-- TODO: categorical search -->
 
+    <!-- Filter, form hanlding -->
+    <form method="get" action="">
+        <label>Min Price:
+            <input type="number" name="min" placeholder="<?= htmlspecialchars($min)?>">
+        </label>
+        <label>Max Price:
+            <input type="number" name="max" placeholder="<?= htmlspecialchars($max)?>">
+        </label>
+
+        <fieldset>
+            <legend>Kategori</legend>
+            <?php foreach ($categories as $cat): ?>
+                <?php $isChecked = in_array($cat['category_id'], $_GET['categories'] ?? []); ?>
+                <label>
+                    <input
+                        type="checkbox"
+                        name="categories[]"
+                        value="<?= htmlspecialchars($cat['category_id']) ?>"
+                        <?= $isChecked ? 'checked' : '' ?>
+                    >
+                    <?= htmlspecialchars($cat['name']) ?>
+                </label>
+            <?php endforeach; ?>
+        </fieldset>
+        <br>
+        <button type="submit">Filter</button>
+    </form>
+
+
+    
+    <!-- TODO: Categorical Search -->
 
     <form method="post">
         <button type="submit" name="cardsPerPage" value=4>4</button>
@@ -72,6 +90,8 @@ include 'api/get_discovery_product.php';
 
     <!-- cards -->
     <!-- TODO: waktu styling, bedain yang stok = 0. Dont do inline CSS! Below is temporary -->
+    <!-- TODO: loading skeleton -->
+    <!-- TODO: empty state -->
     <div style="display:grid; grid-template-columns: repeat(4, 1fr)">
         <?php foreach ($products as $product): ?>
             <div>
