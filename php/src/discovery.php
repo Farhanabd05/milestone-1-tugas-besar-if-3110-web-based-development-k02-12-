@@ -1,0 +1,97 @@
+<?php 
+session_start();
+$_SESSION['user_id'] = 15;
+$_SESSION['role'] = 'buyer';
+
+// range harga
+$min = $_GET['min'] ?? 0;
+$max = $_GET['max'] ?? 100000000;
+
+// trik mengatasi form resubmission
+if($_SERVER['REQUEST_METHOD'] === 'POST'){
+    $_SESSION['cardsPerPage'] = $_POST['cardsPerPage']; 
+    header("Location: ". $_SERVER['PHP_SELF'] . "?" . $_SERVER['QUERY_STRING']);
+    exit;
+}
+$cardsPerPage = $_SESSION['cardsPerPage'] ?? 8;
+
+include 'api/get_navbar_data.php'; 
+include 'component/navbar.php'; 
+include 'api/get_discovery_product.php'; 
+?>
+
+<!-- Filter, form hanlding -->
+<!-- TODO: debounce search + kategori -->
+<form method="get" action="">
+    <label>Min Price:
+        <input type="number" name="min" placeholder="<?= htmlspecialchars($min)?>">
+    </label>
+    <label>Max Price:
+        <input type="number" name="max" placeholder="<?= htmlspecialchars($max)?>">
+    </label>
+    <button type="submit">Filter</button>
+</form>
+
+<!DOCTYPE HTML>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Product Discovery</title>
+</head>
+<body>
+    <!-- ide besar price range filter, TODO: VALIDATION ON URL PARAMETER  -->
+    <?php
+    if ($min !== null || $max !== null): ?>
+        <h3>
+            Selected Range:
+            <?= htmlspecialchars($min ?? '—') ?> - <?= htmlspecialchars($max ?? '—') ?>
+        </h3>
+    <?php endif; ?>
+
+    <!-- TODO: debounce & categorical search-->
+
+    <!-- buttons to decide cards per page TODO: sync with pagination -->
+    <form method="post">
+        <button type="submit" name="cardsPerPage" value=4>4</button>
+    </form>
+    <form method="post">
+        <button type="submit" name="cardsPerPage" value=8>8</button>
+    </form>
+    <form method="post">
+        <button type="submit" name="cardsPerPage" value=12>12</button>
+    </form>
+    <form method="post">
+        <button type="submit" name="cardsPerPage" value=20>20</button>
+    </form>
+    <h3><?= $cardsPerPage ?></h3>
+
+    <!-- cards -->
+    <div>
+        <?php foreach ($products as $product): ?>
+            <div>
+                <img src="<?= htmlspecialchars($product['main_image_path']) ?>" alt="product image" width="150">
+                <h3><?= htmlspecialchars($product['product_name']) ?></h3>
+                <p>Rp<?= number_format($product['price'], 0, ',', '.') ?></p>
+                <p><?= htmlspecialchars($product['store_name']) ?></p>
+            </div>
+        <?php endforeach; ?>
+    </div>
+
+    <!-- pagination -->
+    <form method="post">
+        <?php if ($page > 1): ?>
+            <a href="?page=<?= $page-1 ?>&min=<?= $min ?>&max=<?= $max ?>">Prev</a>
+        <?php endif; ?>
+
+        <h3>Page <?= htmlspecialchars($page) ?> of  <?= htmlspecialchars($totalPages) ?> </h3>
+
+        <?php if ($page < $totalPages): ?>
+            <a href="?page=<?= $page+1 ?>&min=<?= $min ?>&max=<?= $max ?>">Next</a>
+        <?php endif; ?>
+    </form>
+
+    <hr>
+    <h3>End of Page</h3>
+</body>
+</html>
