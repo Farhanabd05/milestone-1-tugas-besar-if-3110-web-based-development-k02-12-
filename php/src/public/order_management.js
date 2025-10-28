@@ -1,4 +1,9 @@
 
+let currentPage = 1;
+const currentLimit = 4;
+let currentStatus = 'all';
+let currentSearchTerm = '';
+
 function renderOrders(orders) {
     const orderListContainer = document.getElementById('order-list');
     orderListContainer.innerHTML = ''; // Kosongkan dulu
@@ -70,16 +75,72 @@ function renderOrders(orders) {
     });
 }
 
+function renderPaginationControls(pagination){
+    const paginationContainer = document.getElementById('pagination-controls');
+    paginationContainer.innerHTML = '';
+    if(!pagination || pagination.totalPages <= 1){
+        return // jan tampilin klo hanya 1 hal atau tdk ada data
+    }
+    const currentPage=pagination.currentPage;
+    const totalPages=pagination.totalPages;
+
+    // tombol prev next
+    const prevButton = document.createElement('button');
+    prevButton.textContent = '< Prev';
+    prevButton.disabled = (currentPage === 1);
+    prevButton.onclick = () => fetchAndRenderOrders(currentStatus, currentPage - 1);
+
+    const nextButton = document.createElement('button');
+    nextButton.textContent = 'Next >';
+    nextButton.disabled = (currentPage === totalPages);
+    nextButton.onclick = () => fetchAndRenderOrders(currentStatus, currentPage + 1);
+
+    // buat baris tombol (Prev | [1] [2] ... | Next) dan center-kan
+    const buttonsRow = document.createElement('div');
+    buttonsRow.className = 'pagination-buttons-row';
+    buttonsRow.style.display = 'flex';
+    buttonsRow.style.justifyContent = 'center';
+    buttonsRow.style.gap = '6px';
+    buttonsRow.appendChild(prevButton);
+
+    for (let i = 1; i <= totalPages; i++) {
+        const pageButton = document.createElement('button');
+        pageButton.textContent = i;
+        pageButton.disabled = (i === currentPage);
+        pageButton.onclick = () => fetchAndRenderOrders(currentStatus, i);
+        buttonsRow.appendChild(pageButton);
+    }
+
+    buttonsRow.appendChild(nextButton);
+    paginationContainer.appendChild(buttonsRow);
+
+    // info hal: tampilkan di bawah baris tombol, center dan beri jarak atas
+    const pageInfo = document.createElement('div');
+    pageInfo.textContent = `Halaman ${currentPage} dari ${totalPages}`;
+    pageInfo.style.margin = '8px 0 0 0';
+    pageInfo.style.textAlign = 'center';
+    pageInfo.className = 'pagination-page-info';
+    paginationContainer.appendChild(pageInfo);
+}
 // fungsi untuk ngambil data
-function fetchAndRenderOrders(status='all'){
+function fetchAndRenderOrders(status='all', page=1, searchTerm=''){
     const orderListContainer=document.getElementById('order-list');
     const loadingIndicator=document.getElementById('loading-indicator');
+    const paginationContainer=document.getElementById('pagination-controls');
 
     loadingIndicator.style.display = 'block';
     orderListContainer.innerHTML = ''; // Kosongkan
+    paginationContainer.innerHTML = '';
 
-    const apiUrl = `/api/get_seller_orders.php?status=${status}`;
-    
+    currentPage =page;
+    currentStatus=status;
+    currentSearchTerm = searchTerm;
+
+    let apiUrl = `/api/get_seller_orders.php?status=${status}&page=${page}&limit=${currentLimit}`;
+    // tambain param search HANYA klo gk kosong
+    if (searchTerm.trim() !== '') {
+        apiUrl += `&search=${encodeURIComponent(searchTerm.trim())}`; // Encode untuk keamanan
+    }
     const xhr = new XMLHttpRequest();
     xhr.open('GET', apiUrl, true);
 
@@ -87,8 +148,13 @@ function fetchAndRenderOrders(status='all'){
       loadingIndicator.style.display='none';
       if(xhr.status>=200 && xhr.status<300){
           try{
-			const orders=JSON.parse(xhr.responseText);
-			renderOrders(orders);
+			const response=JSON.parse(xhr.responseText);
+			if (response.success){
+                renderOrders(response.orders);
+                renderPaginationControls(response.pagination);
+            } else{
+                orderListContainer.innerHTML=`<p style="color: red;">${response.message || 'Gagal memuat pesanan.'}</p>`;
+            }
 		  } catch (e){
 			console.error('Error parsing JSON:',e);
 			orderListContainer.innerHTML=`<p style="color: red;">Terjadi kesalahan format data dari server.</p>`;
@@ -114,9 +180,23 @@ function fetchAndRenderOrders(status='all'){
 
 document.addEventListener('DOMContentLoaded', () => {
     const statusFilter = document.getElementById('status-filter');
-    fetchAndRenderOrders('all');
+    const searchInput = document.getElementById('search-input');
+    const searchButton = document.getElementById('search-button');
+
+    fetchAndRenderOrders('all', 1, '');
+
     statusFilter.addEventListener('change', (event) => {
-        fetchAndRenderOrders(event.target.value);
+        searchInput.value = '';
+        fetchAndRenderOrders(event.target.value, 1, '');
+    });
+    searchButton.addEventListener('click', (event) => {
+        const searchTerm = searchInput.value;
+        fetchAndRenderOrders(currentStatus, 1, searchTerm);
+    });
+    searchInput.addEventListener('keypress', (event) => {
+        if (event.key==='Enter'){
+            searchButton.click();
+        }
     });
 });
 
@@ -157,7 +237,7 @@ function approveOrder(orderId) {
             // refresh daftar order agar status dan tombol berubah
             // Ambil status filter yg aktif saat ini
             const currentStatusFilter = document.getElementById('status-filter').value;
-            fetchAndRenderOrders(currentStatusFilter); 
+            fetchAndRenderOrders(currentStatusFilter, currentPage, currentSearchTerm); 
         } else {
             alert('Gagal menyetujui pesanan: ' + (responseData.message || `Error ${xhr.status}`));
             approveButton.disabled = false;
@@ -217,18 +297,8 @@ function rejectOrder(orderId) {
         if (xhr.status >= 200 && xhr.status < 300 && responseData.success) {
             alert(responseData.message);
 
-            if (statusBadge) {
-                statusBadge.textContent = 'Rejected';
-                statusBadge.className = 'status-badge status-rejected';
-            }
-            // 2. Hapus Tombol Aksi
-            if (actionContainer) {
-                actionContainer.innerHTML = ''; 
-            }
-             // Opsional: Anda bisa tambahkan alasan reject di UI jika mau
-			$alasan = document.createElement('p');
-			$alasan.textContent = `Alasan penolakan: ${reason.trim()}`;
-			cardElement.appendChild($alasan);
+            const currentStatusFilter = document.getElementById('status-filter').value;
+            fetchAndRenderOrders(currentStatusFilter, currentPage, currentSearchTerm); 
         } else {
             alert('Gagal menolak pesanan: ' + (responseData.message || `Error ${xhr.status}`)); enableButtons();
         }
@@ -286,18 +356,8 @@ function setDelivery(orderId) {
 
         if (xhr.status >= 200 && xhr.status < 300 && responseData.success) {
             alert(responseData.message);
-
-            // --- Update UI Langsung ---
-            // ubah Status Badge
-            if (statusBadge) {
-                statusBadge.textContent = 'On Delivery';
-                statusBadge.className = 'status-badge status-on_delivery';
-            }
-            // hapus Tombol Aksi (atau ganti dengan info delivery)
-            if (actionContainer) {
-                // kita apus tombolnya abis dikirim
-                actionContainer.innerHTML = '<i>Sedang dikirim...</i>';
-            }
+            const currentStatusFilter = document.getElementById('status-filter').value;
+            fetchAndRenderOrders(currentStatusFilter, currentPage, currentSearchTerm); 
 
         } else {
             alert('Gagal mengatur pengiriman: ' + (responseData.message || `Error ${xhr.status}`)); enableButton();
