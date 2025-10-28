@@ -42,8 +42,23 @@ function confirmReceipt(orderId) {
     }
 }
 
+function toggleOrderDetails(orderId) {
+    const detailsDiv = document.getElementById(`details-${orderId}`);
+    const button = event.target; // yombol yang diklik
+
+    if (detailsDiv) {
+        if (detailsDiv.style.display === 'none' || detailsDiv.style.display === '') {
+            detailsDiv.style.display = 'block'; // tampilkan
+            button.textContent = 'Sembunyikan Detail';
+        } else {
+            detailsDiv.style.display = 'none'; // sembunyikan
+            button.textContent = 'Lihat Detail';
+        }
+    }
+}
 
 function renderOrders(orders) {
+  console.log("Memulai renderOrders. Data orders:", orders);
     const orderListContainer = document.getElementById('order-list');
     orderListContainer.innerHTML = ''; 
 
@@ -81,7 +96,7 @@ function renderOrders(orders) {
                 showConfirmButton = true;
             }
         }
-        
+
         if (showConfirmButton) {
             confirmButtonHtml = `
                 <div class="order-actions" id="actions-${order.order_id}"> 
@@ -91,29 +106,38 @@ function renderOrders(orders) {
                 </div>
             `;
         }
+        let detailsHtml = `
+          <p><strong>Alamat Pengiriman:</strong> ${order.shipping_address || '-'}</p>
+        `;
+
+        if (order.status === 'rejected' && order.reject_reason) {
+            detailsHtml += `<p><strong>Alasan Ditolak:</strong> ${order.reject_reason}</p>`;
+        }
+        if (order.status === 'on_delivery' && order.delivery_time) {
+             detailsHtml += `<p><strong>Estimasi Tiba:</strong> ${new Date(order.delivery_time.replace(' ', 'T')).toLocaleString('id-ID', { dateStyle: 'long', timeStyle: 'short' })}</p>`;
+        }
 
         const orderCardHtml = `
             <div class="order-card">
-                <div class="order-header">
-                    <div>
-                        <h3>Pesanan #${order.order_id}</h3>
-                        <span>Toko: ${order.store_name || 'Nama Toko'}</span>
+                <div class="order-header"> 
                     </div>
-                    <div>
-                        <span class="status-badge status-${order.status || 'unknown'}">
-                            ${(order.status || 'unknown').replace(/_/g, ' ').replace(/\b\w/g, l => l.toUpperCase())}
-                        </span>
-                        <br>
-                        <span style="text-align: right; display: block; margin-top: 5px;">
-                            ${new Date(order.created_at).toLocaleString('id-ID', { dateStyle: 'medium', timeStyle: 'short' })}
-                        </span>
-                    </div>
-                </div>
                 <div class="order-body">
                     ${itemsHtml}
                 </div>
                 <div class="order-footer">
                     <strong>Total Pesanan: Rp ${Number(order.total_price || 0).toLocaleString('id-ID')}</strong>
+
+                    <button type="button" 
+                            onclick="toggleOrderDetails(${order.order_id})" 
+                            style="margin-left: 15px; padding: 5px 10px; font-size: 0.9em;">
+                        Lihat Detail
+                    </button>
+                    </div>
+
+                <div class="order-details" 
+                     id="details-${order.order_id}" 
+                     style="display: none; padding: 15px; border-top: 1px solid #eee; background-color: #fdfdfd;">
+                    ${detailsHtml}
                 </div>
                 ${confirmButtonHtml} </div>
         `;

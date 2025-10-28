@@ -109,7 +109,7 @@ try{
       
       $detailsSql = "
             SELECT
-                o.order_id, o.created_at, o.total_price, o.status, o.delivery_time, o.reject_reason,
+                o.order_id, o.created_at, o.total_price, o.status, o.delivery_time, o.reject_reason, o.shipping_address, 
                 u.name AS buyer_name,
                 oi.quantity, oi.price_at_order,
                 p.product_name, p.main_image_path
@@ -136,6 +136,7 @@ try{
                 'buyer_name' => $row['buyer_name'],
                 'delivery_time' => $row['delivery_time'], // Kirim delivery_time
                 'reject_reason' => $row['reject_reason'],
+                'shipping_address' => $row['shipping_address'],
                 'items' => []
               ];
             }

@@ -44,6 +44,7 @@ if ($isAjaxRequest) {
         $sql = "
             SELECT
                 o.order_id, o.created_at, o.total_price, o.status, o.delivery_time,
+                o.shipping_address, o.reject_reason,
                 s.store_name,
                 oi.quantity, oi.price_at_order,
                 p.product_name, p.main_image_path
@@ -69,6 +70,8 @@ if ($isAjaxRequest) {
                     'total_price' => $row['total_price'],
                     'status' => $row['status'],
                     'delivery_time' => $row['delivery_time'],
+                    'shipping_address' => $row['shipping_address'], 
+                    'reject_reason' => $row['reject_reason'],    
                     'store_name' => $row['store_name'],
                     'items' => []
                 ];

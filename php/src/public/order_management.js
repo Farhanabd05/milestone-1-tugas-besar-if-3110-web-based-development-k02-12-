@@ -4,6 +4,21 @@ const currentLimit = 4;
 let currentStatus = 'all';
 let currentSearchTerm = '';
 
+function toggleOrderDetails(orderId) {
+    const detailsDiv = document.getElementById(`details-${orderId}`);
+    const button = event.target; // Tombol yang diklik
+
+    if (detailsDiv) {
+        if (detailsDiv.style.display === 'none' || detailsDiv.style.display === '') {
+            detailsDiv.style.display = 'block'; // Tampilkan
+            button.textContent = 'Sembunyikan Detail';
+        } else {
+            detailsDiv.style.display = 'none'; // Sembunyikan
+            button.textContent = 'Lihat Detail';
+        }
+    }
+}
+
 function renderOrders(orders) {
     const orderListContainer = document.getElementById('order-list');
     orderListContainer.innerHTML = ''; // Kosongkan dulu
@@ -44,7 +59,15 @@ function renderOrders(orders) {
                 <button onclick="setDelivery(${order.order_id})">Kirim Barang</button>
             `;
         }
-
+        let detailsHtml = `
+            <p><strong>Alamat Pengiriman:</strong> ${order.shipping_address || '-'}</p> 
+        `; // Apakah di JSON namanya "shipping_address"? YA -> Sepertinya TIDAK, di JSON respons Anda tidak ada shipping_address!
+        if (order.status === 'rejected' && order.reject_reason) { // Apakah di JSON namanya "reject_reason"? YA
+            detailsHtml += `<p><strong>Alasan Ditolak:</strong> ${order.reject_reason}</p>`;
+        }
+        if (order.status === 'on_delivery' && order.delivery_time) { // Apakah di JSON namanya "delivery_time"? YA
+             detailsHtml += `<p><strong>Estimasi Tiba:</strong> ${new Date(order.delivery_time.replace(' ', 'T')).toLocaleString('id-ID', { dateStyle: 'long', timeStyle: 'short' })}</p>`;
+        }
         const orderCardHtml = `
             <div class="order-card">
                 <div class="order-header">
@@ -67,6 +90,16 @@ function renderOrders(orders) {
                 </div>
                 <div class="order-footer">
                     <strong>Total Pesanan: Rp ${Number(order.total_price || 0).toLocaleString('id-ID')}</strong>
+                    <button type="button" 
+                            onclick="toggleOrderDetails(${order.order_id})" 
+                            style="margin-left: 15px; padding: 5px 10px; font-size: 0.9em;">
+                        Lihat Detail
+                    </button>
+                </div>
+                <div class="order-details" 
+                     id="details-${order.order_id}" 
+                     style="display: none; padding: 15px; border-top: 1px solid #eee; background-color: #fdfdfd;">
+                    ${detailsHtml}
                 </div>
                 ${actionButtonsHtml ? `<div class="order-actions">${actionButtonsHtml}</div>` : ''}
             </div>
