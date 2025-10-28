@@ -4,7 +4,7 @@ $cardsPerPage = $_SESSION['cardsPerPage'] ?? 8;
 $page = isset($_GET['page']) ? max(1, (int)$_GET['page']) : 1; // menyatakan sekarang lagi di halaman ke berapa
 $min = $_GET['min'] ?? 0;
 $max = $_GET['max'] ?? 100000000;
-$offset = (($page-1) * $cardsPerPage) % $cardsPerPage;
+$offset = (($page-1) * $cardsPerPage);
 
 // Validation
 if(!is_numeric($min)) $min = 0;
