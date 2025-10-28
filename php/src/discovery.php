@@ -31,7 +31,7 @@ include 'api/get_discovery_product.php';
     </head>
     <body>
     <!-- Product Name Search -->
-    <form method="get" id="searchForm">
+    <!-- <form method="get" id="searchForm">
         <input
         type="text"
         name="search"
@@ -40,10 +40,21 @@ include 'api/get_discovery_product.php';
         value="<?= htmlspecialchars($_GET['search'] ?? '')?>"
         autocomplete="off"
         >
-    </form>
+    </form> -->
 
     <!-- Filter, form hanlding -->
-    <form method="get" action="">
+    <form method="get" id="searchForm" action="">
+        <!-- product name search -->
+        <input
+        type="text"
+        name="search"
+        id="searchInput"
+        placeholder="Cari produk..."
+        value="<?= htmlspecialchars($_GET['search'] ?? '')?>"
+        autocomplete="off"
+        >
+
+        <!-- price range -->
         <label>Min Price:
             <input type="number" name="min" placeholder="<?= htmlspecialchars($min)?>">
         </label>
@@ -51,6 +62,7 @@ include 'api/get_discovery_product.php';
             <input type="number" name="max" placeholder="<?= htmlspecialchars($max)?>">
         </label>
 
+        <!-- categorical search -->
         <fieldset>
             <legend>Kategori</legend>
             <?php foreach ($categories as $cat): ?>
@@ -69,10 +81,6 @@ include 'api/get_discovery_product.php';
         <br>
         <button type="submit">Filter</button>
     </form>
-
-
-    
-    <!-- TODO: Categorical Search -->
 
     <form method="post">
         <button type="submit" name="cardsPerPage" value=4>4</button>
@@ -105,8 +113,19 @@ include 'api/get_discovery_product.php';
 
     <!-- pagination -->
     <form method="get">
+        <!-- hidden input -->
+        <input type="hidden" name="search" value="<?= htmlspecialchars($_GET['search'] ?? '') ?>">
+        <input type="hidden" name="min" value="<?= htmlspecialchars($min) ?>">
+        <input type="hidden" name="max" value="<?= htmlspecialchars($max) ?>">
+        <?php 
+            $selectedCategories = $_GET['categories'] ?? [];
+            foreach ($selectedCategories as $selCat):
+        ?>
+        <input type="hidden" name="categories[]" value="<?= htmlspecialchars($selCat) ?>">
+        <?php endforeach; ?>
+
         <?php if ($page > 1): ?>
-            <a href="?page=<?= $page-1 ?>&min=<?= $min ?>&max=<?= $max ?>">Prev</a>
+            <a href="?<?= http_build_query(array_merge($_GET, ['page'=>$page-1])) ?>">Prev</a>
         <?php endif; ?>
 
         <h3>
@@ -123,7 +142,7 @@ include 'api/get_discovery_product.php';
         </h3>
 
         <?php if ($page < $totalPages): ?>
-            <a href="?page=<?= $page+1 ?>&min=<?= $min ?>&max=<?= $max ?>">Next</a>
+            <a href="?<?= http_build_query(array_merge($_GET, ['page'=>$page+1])) ?>">Next</a>
         <?php endif; ?>
     </form>
 

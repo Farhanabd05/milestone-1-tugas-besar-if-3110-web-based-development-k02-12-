@@ -53,12 +53,24 @@ try {
         $params = array_merge($params, $selectedCategories);
     }
 
-    $countStmt = $pdo->prepare('SELECT COUNT(*) FROM product WHERE price BETWEEN ? AND ?');
-    $countStmt->execute([$min, $max]);
+    
+    // can this be optimized?
+    $params[] = "%$search%";
+    $countStmt = $pdo->prepare("
+        SELECT COUNT(*)
+        FROM product p JOIN store s ON p.store_id = s.store_id
+        WHERE price BETWEEN ? AND ?
+        $categoryFilter
+        AND p.product_name ILIKE ?
+    ");
+    $countStmt->execute($params);
     $totalProducts = $countStmt->fetchColumn();
     $totalPages = ceil($totalProducts/$cardsPerPage);
     $page = min($page, $totalPages);
 
+
+    $params[] = $cardsPerPage;
+    $params[] = $offset;
     $stmt = $pdo->prepare("
         SELECT main_image_path, product_name, price, store_name 
         FROM product p JOIN store s ON p.store_id = s.store_id
@@ -67,9 +79,7 @@ try {
         AND p.product_name ILIKE ?
         LIMIT ? OFFSET ?
     ");
-    $params[] = "%$search%";
-    $params[] = $cardsPerPage;
-    $params[] = $offset;
+    
 
     $stmt->execute($params);
     $products = $stmt->fetchAll(PDO::FETCH_ASSOC);
