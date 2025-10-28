@@ -30,20 +30,8 @@ include 'api/get_discovery_product.php';
         <title>Product Discovery</title>
     </head>
     <body>
-    <!-- Product Name Search -->
-    <!-- <form method="get" id="searchForm">
-        <input
-        type="text"
-        name="search"
-        id="searchInput"
-        placeholder="Cari produk..."
-        value="<?= htmlspecialchars($_GET['search'] ?? '')?>"
-        autocomplete="off"
-        >
-    </form> -->
-
     <!-- Filter, form hanlding -->
-    <form method="get" id="searchForm" action="">
+    <form method="get" id="searchForm">
         <!-- product name search -->
         <input
         type="text"
@@ -82,33 +70,21 @@ include 'api/get_discovery_product.php';
         <button type="submit">Filter</button>
     </form>
 
-    <form method="post">
-        <button type="submit" name="cardsPerPage" value=4>4</button>
-    </form>
-    <form method="post">
-        <button type="submit" name="cardsPerPage" value=8>8</button>
-    </form>
-    <form method="post">
-        <button type="submit" name="cardsPerPage" value=12>12</button>
-    </form>
-    <form method="post">
-        <button type="submit" name="cardsPerPage" value=20>20</button>
-    </form>
-    <h3><?= $cardsPerPage ?></h3>
+    <div id="cardsPerPageButtons">
+        <?php foreach ([4,8,12,20] as $num): ?>
+            <button name="cardsPerPage" value=<?= $num ?>><?= $num ?></button>
+        <?php endforeach; ?>
+    </div>
+
+    <h3 id="cardsPerPageDisplay" type="hidden"><?= $cardsPerPage ?></h3>
 
     <!-- cards -->
     <!-- TODO: waktu styling, bedain yang stok = 0. Dont do inline CSS! Below is temporary -->
-    <!-- TODO: loading skeleton -->
-    <!-- TODO: empty state -->
-    <div style="display:grid; grid-template-columns: repeat(4, 1fr)">
-        <?php foreach ($products as $product): ?>
-            <div>
-                <img src="<?= htmlspecialchars($product['main_image_path']) ?>" alt="product image" width="150">
-                <h3><?= htmlspecialchars($product['product_name']) ?></h3>
-                <p>Rp<?= number_format($product['price'], 0, ',', '.') ?></p>
-                <p><?= htmlspecialchars($product['store_name']) ?></p>
-            </div>
-        <?php endforeach; ?>
+    <!-- TODO: make sure skeleton works -->
+    <div id="product-grid" style="display:grid; grid-template-columns: repeat(4, 1fr)">
+        <?php for($i=0; $i<20;$i++): ?>
+            <div class="skeleton-card">SKELETON PLACEHOLDER</div>
+        <?php endfor; ?>
     </div>
 
     <!-- pagination -->
@@ -124,10 +100,7 @@ include 'api/get_discovery_product.php';
         <input type="hidden" name="categories[]" value="<?= htmlspecialchars($selCat) ?>">
         <?php endforeach; ?>
 
-        <?php if ($page > 1): ?>
-            <a href="?<?= http_build_query(array_merge($_GET, ['page'=>$page-1])) ?>">Prev</a>
-        <?php endif; ?>
-
+        <a id="prevPageBtn" class="page-link" href="?<?= http_build_query(array_merge($_GET, ['page'=>$page-1])) ?>">Prev</a>
         <h3>
             Page 
             <input
@@ -140,15 +113,11 @@ include 'api/get_discovery_product.php';
             of  
             <?= htmlspecialchars($totalPages) ?> 
         </h3>
-
-        <?php if ($page < $totalPages): ?>
-            <a href="?<?= http_build_query(array_merge($_GET, ['page'=>$page+1])) ?>">Next</a>
-        <?php endif; ?>
+            <a id="nextPageBtn" class="page-link" href="?<?= http_build_query(array_merge($_GET, ['page'=>$page+1])) ?>">Next</a>
     </form>
 
     <hr>
     <h3>End of Page</h3>
-
 <script src="public/discovery.js"></script>
 </body>
 </html>

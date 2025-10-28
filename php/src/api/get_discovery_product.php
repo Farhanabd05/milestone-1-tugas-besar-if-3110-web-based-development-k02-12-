@@ -67,7 +67,7 @@ try {
     $totalProducts = $countStmt->fetchColumn();
     $totalPages = ceil($totalProducts/$cardsPerPage);
     $page = min($page, $totalPages);
-
+    $offset = (($page-1) * $cardsPerPage);
 
     $params[] = $cardsPerPage;
     $params[] = $offset;
