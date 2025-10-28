@@ -9,7 +9,9 @@ $max = $_GET['max'] ?? 100000000;
 
 // trik mengatasi form resubmission
 if($_SERVER['REQUEST_METHOD'] === 'POST'){
-    $_SESSION['cardsPerPage'] = $_POST['cardsPerPage']; 
+    if(isset($_POST['cardsPerPage'])){
+        $_SESSION['cardsPerPage'] = $_POST['cardsPerPage'];
+    }
     header("Location: ". $_SERVER['PHP_SELF'] . "?" . $_SERVER['QUERY_STRING']);
     exit;
 }
@@ -49,7 +51,7 @@ include 'api/get_discovery_product.php';
 
     <!-- TODO: debounce & categorical search-->
 
-    
+
     <form method="post">
         <button type="submit" name="cardsPerPage" value=4>4</button>
     </form>
@@ -78,12 +80,23 @@ include 'api/get_discovery_product.php';
     </div>
 
     <!-- pagination -->
-    <form method="post">
+    <form method="get">
         <?php if ($page > 1): ?>
             <a href="?page=<?= $page-1 ?>&min=<?= $min ?>&max=<?= $max ?>">Prev</a>
         <?php endif; ?>
 
-        <h3>Page <?= htmlspecialchars($page) ?> of  <?= htmlspecialchars($totalPages) ?> </h3>
+        <h3>
+            Page 
+            <input
+            type="number"
+            name="page"
+            min="1"
+            max="<?= htmlspecialchars($totalPages)?>"
+            value="<?= htmlspecialchars($page)?>"
+            >
+            of  
+            <?= htmlspecialchars($totalPages) ?> 
+        </h3>
 
         <?php if ($page < $totalPages): ?>
             <a href="?page=<?= $page+1 ?>&min=<?= $min ?>&max=<?= $max ?>">Next</a>
