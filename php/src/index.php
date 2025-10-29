@@ -1,4 +1,25 @@
 <?php
+// untuk product_details.php
+session_start();
+$uri = $_SERVER['REQUEST_URI'];
+$uriPath = parse_url($uri, PHP_URL_PATH);
+$parts = explode('/', trim($uriPath, '/'));
+
+$storeSlug = $parts[0] ?? null;
+$productSlug = $parts[1] ?? null;
+
+$storeId = $_GET['store_id'] ?? null;
+$productId = $_GET['product_id'] ?? null;
+
+if(preg_match('/\.(?:js)$/', $uriPath)){
+    return false;
+}
+
+if($storeSlug && $productSlug && $storeId && $productId){
+    include 'product_details.php';
+    exit;
+}
+
 
 echo 'Hello World dari PHP!';
 
