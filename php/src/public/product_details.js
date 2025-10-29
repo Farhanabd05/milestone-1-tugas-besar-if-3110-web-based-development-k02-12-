@@ -86,7 +86,7 @@ document.addEventListener("DOMContentLoaded", ()=>{
             
             if(session==="buyer"){
                 container.innerHTML += `
-                    <button id="cart-btn">Tambahkan ke Keranjang</button>
+                    <button id="cart-btn" data-product-id="${product.product_id}">Tambahkan ke Keranjang</button>
                     <button id="redirect-to-cart-btn">Lihat Keranjang</button>
                 `;
             } else {
@@ -101,6 +101,30 @@ document.addEventListener("DOMContentLoaded", ()=>{
             `;
 
             setupQuantityControls(product.stock);
+            
+            // handling cart-btn on click
+            const cartBtn = document.getElementById("cart-btn");
+            const input = document.getElementById("quantity-input");
+            if(cartBtn){
+                cartBtn.addEventListener("click", ()=>{
+                    const quantity=parseInt(input.value) || 0;
+
+                    fetch("/api/update_cart_item.php", {
+                        method: "POST",
+                        headers: {"Content-Type":"application/json"},
+                        body: JSON.stringify({
+                            product_id: product.product_id,
+                            quantity: quantity
+                        })
+                    })
+                    .then(res=>res.json())
+                    .then(data=>{
+                        if(data.success){
+                            alert("TODO: TOAST NOTIFICATION DESIGN");
+                        }
+                    })
+                })
+            }
         }).catch(err=>{
             console.error(err);
             container.innerHTML = `<h3>Gagal memuat produk</h3>`;
