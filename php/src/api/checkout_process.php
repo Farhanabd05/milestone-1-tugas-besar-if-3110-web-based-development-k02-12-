@@ -1,11 +1,14 @@
 <?php
 
 session_start();
-$_SESSION['user_id'] = 16; 
-$_SESSION['role'] = 'BUYER';
 
 header('Content-Type: application/json');
 
+if ($_SESSION['role'] !== 'BUYER') {
+    http_response_code(403); // forbidden
+    echo json_encode(['success' => false, 'message' => 'Akses ditolak. Hanya Buyer yang bisa konfirmasi.']);
+    exit;
+}
 $input = json_decode(file_get_contents('php://input'), true);
 
 if (!$input || !isset($input['shipping_address'])) {

@@ -1,7 +1,5 @@
 <?php
   session_start();
-  $_SESSION['user_id'] = 21;
-  $_SESSION['role'] = 'SELLER';
 
   header('Content-Type: application/json');
 

@@ -1,16 +1,18 @@
 <?php
 session_start();
 
-$_SESSION['user_id'] = 15;
-$_SESSION['role'] = 'buyer';
+header('Content-Type: application/json');
+$sessionRole = $_SESSION['role'] ?? 'guest';
+$buyerId = $_SESSION['user_id'] ?? null;
 
-$storeId = $_GET['store_id'] ?? null;
-$productId = $_GET['product_id'] ?? null;
-if(!$storeId || !$productId){
+if(!$storeId || !is_numeric($storeId) || !$productId || !is_numeric($productId)){
     http_response_code(400);
-    echo json_encode(['error'=>'missing parameters']);
+    echo json_encode(['error'=>'Parameter store_id atau product_id tidak valid.']);
     exit;
 }
+
+$storeId=(int)$storeId;
+$productId=(int)$productId;
 
 $host = 'database';
 $port = '5432';
@@ -32,16 +34,17 @@ try {
 
     // fetch product
     $stmt = $pdo->prepare("
-        SELECT product_id, main_image_path, product_name, store_name, price, description, stock
-        FROM product p JOIN store s ON p.store_id = s.store_id
+        SELECT product_id, main_image_path, product_name, price, description, stock
+        FROM product p
         WHERE s.store_id = ?
         AND product_id = ?
+        AND p.deleted_at IS NULL
     ");
     $stmt->execute([$storeId, $productId]);
     $product = $stmt->fetch(PDO::FETCH_ASSOC);
 
     if(!$product){
-        http_response_code(400);
+        http_response_code(404); // Not Found
         echo json_encode(['error'=>'Produk tidak ditemukan!']);
         exit;
     }
@@ -59,7 +62,7 @@ try {
 
     // product categories
     $catStmt = $pdo->prepare("
-        SELECT DISTINCT name 
+        SELECT DISTINCT c.category_id, c.name 
         FROM category NATURAL JOIN category_item
         WHERE product_id = ?
     ");
@@ -68,32 +71,45 @@ try {
 
     // store
     $storeStmt = $pdo->prepare("
-        SELECT store_name, store_description
+        SELECT store_id, store_name, store_description
         FROM store
         WHERE store_id = ?
     ");
     $storeStmt->execute([$storeId]);
     $store = $storeStmt->fetch(PDO::FETCH_ASSOC);
 
-    // cart
-    $cartStmt = $pdo->prepare("
-        SELECT quantity
-        FROM cart_item
-        WHERE buyer_id = ?
-        AND product_id = ?
-    ");
+    if(!$store){
+        http_response_code(404);
+        echo json_encode(['error'=>'Toko tidak ditemukan!']);
+        exit;
+    }
+    // ambil cart hanya jika buyer login
+    $cart = ['quantity' => 0]; // deafault utk guest
+    if ($sessionRole==='BUYER' && $buyerid){
+        $cartStmt = $pdo->prepare("
+            SELECT quantity
+            FROM cart_item
+            WHERE buyer_id = ?
+            AND product_id = ?
+        ");
+        $cartStmt->execute(([$buyerId,$productId]));
+        $cartRes = $cartStmt->fetch(PDO::FETCH_ASSOC);
+        if ($cartRes){
+            $cart['quantity'] = (int)$cartResult['quantity'];
+        }
+    }
     $cartStmt->execute([$_SESSION['user_id'], $productId]);
     $cart = $cartStmt->fetch(PDO::FETCH_ASSOC);
 
-    header('Content-Type: application/json');
     echo json_encode([
-        'session' => $_SESSION['role'],
+        'session' => $sessionRole, //kirim guest atau buyer
         'product' => $product,
         'categories' => $categories,
         'store' => $store,
-        'cart' => $cart ?: ['quantity'=>0]
+        'cart' => $cart
     ]);
 } catch (Exception $e) {
-    $errorMessage = $e->getMessage();
+    http_response_code(500);
+    echo json_encode(['error' => 'Gagal mengambil detail produk: ' . $e->getMessage()]);
 }
 ?>

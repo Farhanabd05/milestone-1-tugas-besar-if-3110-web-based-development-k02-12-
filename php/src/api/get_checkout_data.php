@@ -1,11 +1,15 @@
 <?php
 
 session_start();
-$_SESSION['user_id'] = 16;
-$_SESSION['role'] = 'BUYER';
 
-header('Content-Type: application/json');
+if ($_SESSION['role'] !== 'BUYER') {
+http_response_code(403); // forbidden
+echo json_encode(['success' => false, 'message' => 'Akses ditolak. Hanya Buyer yang bisa konfirmasi.']);
+exit;
+}
 
+
+// jika lolos, ambil user_id asli
 $buyerId = $_SESSION['user_id'];
 
 $host = 'database';

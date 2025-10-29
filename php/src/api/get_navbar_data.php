@@ -1,7 +1,10 @@
 <?php
-$id = $_SESSION['user_id'] ?? null;
+session_start();
+$userId = $_SESSION['user_id'] ?? null;
+$userRole= $_SESSION['role'] ?? 'guest';
 $cartCount = 0;
 $balance = 0;
+$storeBalance=0;
 
 if($id){
     $host = 'database';
@@ -12,20 +15,27 @@ if($id){
     $dsn = "pgsql:host=$host;port=$port;dbname=$dbname;user=$user;password=$password";
 
     try {
-        $pdo = new PDO($dsn);
-        $pdo->setAttribute(PDO::ATTR_ERRMODE, PDO::ERRMODE_EXCEPTION);
+        if ($userRole ==='BUYER'){
+            $pdo = new PDO($dsn);
+            $pdo->setAttribute(PDO::ATTR_ERRMODE, PDO::ERRMODE_EXCEPTION);
+        
+            $cartSql = 'select count(cart_item_id) from cart_item where buyer_id = ?';
+            $cartStmt = $pdo->prepare($cartSql);
+            $cartStmt->execute([$id]);
+            $cartCount = $cartStmt->fetchColumn();
     
-        $cartSql = 'select count(cart_item_id) from cart_item where buyer_id = ?';
-        $cartStmt = $pdo->prepare($cartSql);
-        $cartStmt->execute([$id]);
-        $cartCount = $cartStmt->fetchColumn();
-
-        $balanceSql = 'select balance from users where user_id = ?';
-        $balanceStmt = $pdo->prepare($balanceSql);
-        $balanceStmt->execute([$id]);
-        $balance = $balanceStmt->fetchColumn();
+            $balanceSql = 'select balance from users where user_id = ?';
+            $balanceStmt = $pdo->prepare($balanceSql);
+            $balanceStmt->execute([$id]);
+            $balance = $balanceStmt->fetchColumn();
+        } else if ($userRole === 'SELLER'){
+            $storeBalanceSql = 'SELECT balance FROM store WHERE user_id = ?';
+            $storeBalanceStmt = $pdo->prepare($storeBalance);
+            $storeBalanceStmt->execute([$userId]);
+            $storeBalance = (int)$storeBalanceStmt->fetchColumn();
+        }
     } catch (Exception $e) {
-        $errorMessage = $e->getMessage();
+        error_log("Error in get_navbar_data.php: " . $e->getMessage());
     }
 }
 ?>

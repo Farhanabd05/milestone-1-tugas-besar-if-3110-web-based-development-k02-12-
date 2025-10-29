@@ -1,9 +1,10 @@
 <?php
 // mock data
 session_start();
-$_SESSION['user_id'] = 16;
-$_SESSION['role'] = 'BUYER';
-
+if (!isset($_SESSION['user_id']) || $_SESSION['role'] !== 'BUYER') {
+    header('Location: /login.php');
+    exit;
+}
 ?>
 
 <!DOCTYPE html>

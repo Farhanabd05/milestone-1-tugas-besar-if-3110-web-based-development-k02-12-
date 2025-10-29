@@ -1,7 +1,10 @@
 <?php 
 session_start();
-$_SESSION['user_id'] = 15;
-$_SESSION['role'] = 'buyer';
+
+if (!isset($_SESSION['user_id']) || $_SESSION['role'] !== 'BUYER') {
+    header('Location: /login.php');
+    exit;
+}
 
 // trik mengatasi form resubmission
 if($_SERVER['REQUEST_METHOD'] === 'POST'){

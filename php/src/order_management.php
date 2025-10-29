@@ -1,17 +1,8 @@
 <?php
-// /order_management.php
-
-// MULAI MOCK SESI (Pura-pura Login sebagai Seller ID 21)
-// Seller ID 21 memiliki Store ID 1 (PD Puspita Natsir) di init.sql
 session_start();
-$_SESSION['user_id'] = 21; // Pastikan ini ID Seller dari init.sql Anda
-$_SESSION['role'] = 'SELLER';
-// AKHIR MOCK SESI
 
-// Periksa apakah pengguna adalah Seller
 if ($_SESSION['role'] !== 'SELLER') {
-    // Redirect ke halaman login atau halaman lain jika bukan seller
-    header('Location: /login.php'); // Ganti '/login.php' jika perlu
+    header('Location: /login.php');
     exit;
 }
 
@@ -65,12 +56,17 @@ if ($_SESSION['role'] !== 'SELLER') {
             <option value="received">Diterima</option>
             <option value="rejected">Ditolak</option>
         </select>
+
+        <label for="search-input" style="margin-left: 15px;">Cari (ID / Nama Buyer):</label>
+        <input type="search" id="search-input" placeholder="Masukkan Order ID atau Nama...">
+        <button type="button" id="search-button">Cari</button>
         </div>
 
     <hr>
 
     <p id="loading-indicator">Memuat pesanan...</p>
     <div id="order-list"></div>
-      
+    <div class="pagination-container" id="pagination-controls" style="text-align: center; margin-top: 20px;">
+    </div>
 </body>
 </html>
