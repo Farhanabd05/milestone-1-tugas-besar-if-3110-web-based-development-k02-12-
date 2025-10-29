@@ -1,11 +1,6 @@
 <?php 
 session_start();
 
-if (!isset($_SESSION['user_id']) || $_SESSION['role'] !== 'BUYER') {
-    header('Location: /login.php');
-    exit;
-}
-
 // trik mengatasi form resubmission
 if($_SERVER['REQUEST_METHOD'] === 'POST'){
     if(isset($_POST['cardsPerPage'])){

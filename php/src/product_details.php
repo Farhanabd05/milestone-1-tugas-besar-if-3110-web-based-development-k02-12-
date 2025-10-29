@@ -1,9 +1,4 @@
 <?php
-session_start();
-if (!isset($_SESSION['user_id']) || $_SESSION['role'] !== 'BUYER') {
-    header('Location: /login.php');
-    exit;
-}
 
 $uri = $_SERVER['REQUEST_URI'];
 $uriPath = parse_url($uri, PHP_URL_PATH);
