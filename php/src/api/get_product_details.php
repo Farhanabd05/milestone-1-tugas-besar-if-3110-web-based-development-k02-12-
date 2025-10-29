@@ -75,11 +75,23 @@ try {
     $storeStmt->execute([$storeId]);
     $store = $storeStmt->fetch(PDO::FETCH_ASSOC);
 
+    // cart
+    $cartStmt = $pdo->prepare("
+        SELECT quantity
+        FROM cart_item
+        WHERE buyer_id = ?
+        AND product_id = ?
+    ");
+    $cartStmt->execute([$_SESSION['user_id'], $productId]);
+    $cart = $cartStmt->fetch(PDO::FETCH_ASSOC);
+
     header('Content-Type: application/json');
     echo json_encode([
+        'session' => $_SESSION['role'],
         'product' => $product,
         'categories' => $categories,
-        'store' => $store
+        'store' => $store,
+        'cart' => $cart ?: ['quantity'=>0]
     ]);
 } catch (Exception $e) {
     $errorMessage = $e->getMessage();

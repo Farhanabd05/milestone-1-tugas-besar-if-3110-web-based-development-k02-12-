@@ -36,9 +36,8 @@ include 'component/navbar.php';
 
     <!-- TODO: -->
     <!-- Mekanisme add to cart -->
-    <!-- "login untuk menambahkan ke keranjang" -->
-    <!-- loading state -->
     <!-- toast notification after adding to cart -->
     <script src="/public/product_details.js"></script>
     </body>
 </html>
+
