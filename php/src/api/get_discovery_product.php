@@ -41,15 +41,14 @@ try {
     $pdo->setAttribute(PDO::ATTR_ERRMODE, PDO::ERRMODE_EXCEPTION);
 
     // fetch kategori
-    $catStmt = $pdo->prepare('SELECT DISTINCT category_id, name FROM category');
-    $catStmt->execute();
+    $catStmt = $pdo->query('SELECT DISTINCT category_id, name FROM category');
     $categories = $catStmt->fetchAll(PDO::FETCH_ASSOC);
 
 
     // search & filter
     if(!empty($selectedCategories)){
         $placeholder = implode(',', array_fill(0, count($selectedCategories), '?'));
-        $categoryFilter = "AND p.product_id IN (SELECT ci.product_id FROM category_item ci NATURAL JOIN category c WHERE ci.category_id IN ($placeholder))";
+        $categoryFilter = "AND p.product_id IN (SELECT ci.product_id FROM category_item ci WHERE ci.category_id IN ($placeholder))";
         $params = array_merge($params, $selectedCategories);
     }
 
@@ -72,7 +71,7 @@ try {
     $params[] = $cardsPerPage;
     $params[] = $offset;
     $stmt = $pdo->prepare("
-        SELECT main_image_path, product_name, price, store_name 
+        SELECT s.store_id, product_id, main_image_path, product_name, price, store_name 
         FROM product p JOIN store s ON p.store_id = s.store_id
         WHERE price BETWEEN ? AND ?
         $categoryFilter

@@ -1,27 +1,62 @@
+// show skeleton
+function showSkeletons(){
+    const container = document.getElementById("product-grid");
+    const count = parseInt(document.getElementById("cardsPerPageDisplay").textContent) || 8;
+    container.innerHTML = Array(count)
+    .fill('<div class="skeleton-card">SKELETON PLACEHOLDER</div>')
+    .join('');
+}
+
 // loading skeleton
 function loadProducts(){
-    const container = document.getElementById("product-grid");
-    const skeletonCount = parseInt(document.getElementById("cardsPerPageDisplay").textContent) || 8;
-    container.innerHTML = Array(skeletonCount)
-        .fill('<div class="skeleton">SKELETON PLACEHOLDER</div>')
-        .join('');
+    showSkeletons(); // show this while we wait to fetch
 
     const params = new URLSearchParams(window.location.search);
     fetch("component/discovery_cards.php?" + params.toString())
         .then(res=>res.text())
         .then(html=>{
+            const container = document.getElementById("product-grid");
             container.innerHTML=html
 
-            const totalPages = document.getElementById("totalPages")?.value || 1;
-            const currentPage = document.getElementById("currentPage")?.value || 1;
+            const totalPages = parseInt(document.getElementById("totalPages")?.value || 1);
+            const currentPage = parseInt(document.getElementById("currentPage")?.value || 1);
+            document.getElementById("paginationText").innerHTML = `
+            Page 
+            <input
+            type="number"
+            name="page"
+            min="1"
+            max="${totalPages}"
+            value="${currentPage}"
+            >
+            of  
+            ${totalPages}
+            `;
 
-            const pageH3 = document.querySelector("form input[name='page']")?.parentElement;
-            if(pageH3){
-                pageH3.innerHTML=`Page
-                <input type="number" name="page" min="1" max="${totalPages}" value="${currentPage}">
-                of ${totalPages}`;
+            // untuk kategori
+            const catInput = document.getElementById("categoriesJSON"); // dari php template cards product
+            if(catInput){
+                const categories = JSON.parse(catInput.value || "[]");
+                const selected = new URLSearchParams(window.location.search).getAll("categories[]");
+                const fieldset = document.getElementById("categoryFieldset");
+                fieldset.innerHTML = "<legend>Kategori</legend>";
+                categories.forEach(cat=>{
+                    const checked = selected.includes(String(cat.category_id)) ? "checked" : "";
+                    fieldset.innerHTML += `
+                        <label>
+                            <input
+                                type="checkbox"
+                                name="categories[]"
+                                value="${cat.category_id}"
+                                ${checked}
+                            >
+                            ${cat.name}
+                        </label>
+                    `;
+                })
             }
 
+            // handling untuk paginasi
             const pageInput = document.querySelector("input[name='page']");
             if(pageInput){
                 pageInput.addEventListener("change", e=>{
@@ -29,20 +64,14 @@ function loadProducts(){
                 });
             }
 
-            const prevBtn = document.getElementById("prevPageBtn");
-            if(prevBtn) prevBtn.addEventListener("click", e=>{
+            document.getElementById("prevPageBtn").onclick = e=>{
                 e.preventDefault();
-                const current = parseInt(document.querySelector("#currentPage").value) || 1;
-                goToPage(Math.max(1, current-1));
-            });
-            
-            const nextBtn = document.getElementById("nextPageBtn");
-            if(nextBtn) nextBtn.addEventListener("click", e=>{
+                goToPage(currentPage-1);
+            };
+            document.getElementById("nextPageBtn").onclick = e=>{
                 e.preventDefault();
-                const current = parseInt(document.querySelector("#currentPage").value) || 1;
-                const total = parseInt(document.querySelector("#totalPages").value) || 1;
-                goToPage(Math.min(total, current+1));
-            }); 
+                goToPage(currentPage+1);
+            };
         });
 }
 
@@ -80,6 +109,7 @@ document.addEventListener("DOMContentLoaded", () =>{
             });
         });
     });
+    window.addEventListener("popstate", loadProducts);
     loadProducts();
 });
 
@@ -91,22 +121,20 @@ function submitFilterForm(){
 }
 
 // filter
-document.getElementById("searchForm").addEventListener("submit", e=>{
-    e.preventDefault();
-    const query = new URLSearchParams(new FormData(e.target)).toString();
-    history.pushState(null,'','?'+query);
-    loadProducts();
-});
+// document.getElementById("searchForm").addEventListener("submit", e=>{
+//     e.preventDefault();
+//     const query = new URLSearchParams(new FormData(e.target)).toString();
+//     history.pushState(null,'','?'+query);
+//     loadProducts();
+// });
 
 // pagination
 function goToPage(page){
-    const total = parseInt(document.querySelector("#totalPages").value) || 1;
+    const total = parseInt(document.getElementById("totalPages")?.value) || 1;
     page = Math.max(1, Math.min(Number(page), total));
-    
+
     const params = new URLSearchParams(window.location.search);
     params.set('page', page);
     history.pushState(null,'','?'+params.toString());
     loadProducts();
 }
-
-window.addEventListener("popstate", loadProducts);

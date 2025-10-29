@@ -3,10 +3,6 @@ session_start();
 $_SESSION['user_id'] = 15;
 $_SESSION['role'] = 'buyer';
 
-// range harga
-$min = $_GET['min'] ?? 0;
-$max = $_GET['max'] ?? 100000000;
-
 // trik mengatasi form resubmission
 if($_SERVER['REQUEST_METHOD'] === 'POST'){
     if(isset($_POST['cardsPerPage'])){
@@ -44,79 +40,48 @@ include 'api/get_discovery_product.php';
 
         <!-- price range -->
         <label>Min Price:
-            <input type="number" name="min" placeholder="<?= htmlspecialchars($min)?>">
+            <input type="number" name="min" placeholder="0" min=0>
         </label>
         <label>Max Price:
-            <input type="number" name="max" placeholder="<?= htmlspecialchars($max)?>">
+            <input type="number" name="max" placeholder="100000000" max=999999999>
         </label>
 
         <!-- categorical search -->
-        <fieldset>
+        <fieldset id="categoryFieldset">
             <legend>Kategori</legend>
-            <?php foreach ($categories as $cat): ?>
-                <?php $isChecked = in_array($cat['category_id'], $_GET['categories'] ?? []); ?>
-                <label>
-                    <input
-                        type="checkbox"
-                        name="categories[]"
-                        value="<?= htmlspecialchars($cat['category_id']) ?>"
-                        <?= $isChecked ? 'checked' : '' ?>
-                    >
-                    <?= htmlspecialchars($cat['name']) ?>
-                </label>
-            <?php endforeach; ?>
+            <!-- di-handle oleh js -->
         </fieldset>
         <br>
         <button type="submit">Filter</button>
     </form>
 
+    <!-- cardsPerPage button -->
     <div id="cardsPerPageButtons">
-        <?php foreach ([4,8,12,20] as $num): ?>
-            <button name="cardsPerPage" value=<?= $num ?>><?= $num ?></button>
-        <?php endforeach; ?>
+        <button name="cardsPerPage" value=4>4</button>
+        <button name="cardsPerPage" value=8>8</button>
+        <button name="cardsPerPage" value=12>12</button>
+        <button name="cardsPerPage" value=20>20</button>
     </div>
 
+    <!-- TODO: delete this. For validation only -->
     <h3 id="cardsPerPageDisplay" type="hidden"><?= $cardsPerPage ?></h3>
 
     <!-- cards -->
     <!-- TODO: waktu styling, bedain yang stok = 0. Dont do inline CSS! Below is temporary -->
     <!-- TODO: make sure skeleton works -->
     <div id="product-grid" style="display:grid; grid-template-columns: repeat(4, 1fr)">
-        <?php for($i=0; $i<20;$i++): ?>
-            <div class="skeleton-card">SKELETON PLACEHOLDER</div>
-        <?php endfor; ?>
+        <!-- di-handle oleh js -->
     </div>
 
     <!-- pagination -->
-    <form method="get">
-        <!-- hidden input -->
-        <input type="hidden" name="search" value="<?= htmlspecialchars($_GET['search'] ?? '') ?>">
-        <input type="hidden" name="min" value="<?= htmlspecialchars($min) ?>">
-        <input type="hidden" name="max" value="<?= htmlspecialchars($max) ?>">
-        <?php 
-            $selectedCategories = $_GET['categories'] ?? [];
-            foreach ($selectedCategories as $selCat):
-        ?>
-        <input type="hidden" name="categories[]" value="<?= htmlspecialchars($selCat) ?>">
-        <?php endforeach; ?>
-
-        <a id="prevPageBtn" class="page-link" href="?<?= http_build_query(array_merge($_GET, ['page'=>$page-1])) ?>">Prev</a>
-        <h3>
-            Page 
-            <input
-            type="number"
-            name="page"
-            min="1"
-            max="<?= htmlspecialchars($totalPages)?>"
-            value="<?= htmlspecialchars($page)?>"
-            >
-            of  
-            <?= htmlspecialchars($totalPages) ?> 
-        </h3>
-            <a id="nextPageBtn" class="page-link" href="?<?= http_build_query(array_merge($_GET, ['page'=>$page+1])) ?>">Next</a>
+    <form id="paginationForm" method="get">
+        <a id="prevPageBtn" class="page-link" href="#">Prev</a>
+        <h3 id="paginationText"></h3>
+        <a id="nextPageBtn" class="page-link" href="#">Next</a>
     </form>
 
     <hr>
+    <!-- TODO: delete this -->
     <h3>End of Page</h3>
 <script src="public/discovery.js"></script>
 </body>
