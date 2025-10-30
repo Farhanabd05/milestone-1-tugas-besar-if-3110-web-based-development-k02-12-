@@ -58,7 +58,7 @@ function toggleOrderDetails(orderId) {
 }
 
 function renderOrders(orders) {
-    console.log("Memulai renderOrders. Data orders:", orders);
+    // console.log("Memulai renderOrders. Data orders:", orders);
     const orderListContainer = document.getElementById('order-list');
     orderListContainer.innerHTML = ''; 
 

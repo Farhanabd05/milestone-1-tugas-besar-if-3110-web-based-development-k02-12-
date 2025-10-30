@@ -81,7 +81,7 @@ document.addEventListener('DOMContentLoaded', () => {
                         if (response.role === 'SELLER') {
                             window.location.href = '/dashboard.php';
                         } else {
-                            window.location.href = '/'; 
+                            window.location.href = '/discovery.php'; 
                         }
                     } else {
                         displayError(response.message || 'Terjadi kesalahan.');

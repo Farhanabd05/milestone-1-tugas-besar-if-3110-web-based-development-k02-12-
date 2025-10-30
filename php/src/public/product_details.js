@@ -80,8 +80,8 @@ document.addEventListener("DOMContentLoaded", ()=>{
 
     showSkeletons();
     const xhrLoad = new XMLHttpRequest();
-    console.log('store_id',storeId);
-    console.log('product_id', productId);
+    // console.log('store_id',storeId);
+    // console.log('product_id', productId);
     const apiUrl = `/api/get_product_details.php?store_id=${storeId}&product_id=${productId}`;
     xhrLoad.open('GET', apiUrl, true);
 
