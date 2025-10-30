@@ -10,10 +10,11 @@ function showSkeletons(){
 function loadStore(){
     const params = new URLSearchParams(window.location.search);
     const storeId = params.get("store_id");
-
-    fetch(`api/get_store_info.php?store_id=${storeId}`)
-        .then(res=>res.json())
-        .then(data=>{
+    const xhr = new XMLHttpRequest();
+    xhr.open("GET", `api/get_store_info.php?store_id=${storeId}`, true);
+    xhr.onload = function() {
+        if (xhr.status >= 200 && xhr.status < 400) {
+            const data = JSON.parse(xhr.responseText);
             const container = document.getElementById("storeInfo");
             const store = data.store;
             container.innerHTML = `
@@ -21,7 +22,14 @@ function loadStore(){
                 <h3>${store.store_name}</h3>
                 <p>${store.store_description}</p>
             `;
-        })
+        } else {
+            console.error("Gagal memuat info toko");
+        }
+    };
+    xhr.onerror = function() {
+        console.error("Error koneksi");
+    };
+    xhr.send();
 }
 
 // loading skeleton
@@ -29,9 +37,13 @@ function loadProducts(){
     showSkeletons(); // show this while we wait to fetch
     loadStore();
     const params = new URLSearchParams(window.location.search);
-    fetch("component/store_details_cards.php?" + params.toString())
-        .then(res=>res.text())
-        .then(html=>{
+
+    const xhr = new XMLHttpRequest();
+    xhr.open("GET", "component/store_details_cards.php?" + params.toString(), true);
+    
+    xhr.onload = function() {
+        if (xhr.status >= 200 && xhr.status < 400) {
+            const html = xhr.responseText;
             const container = document.getElementById("product-grid");
             container.innerHTML=html
 
@@ -89,7 +101,14 @@ function loadProducts(){
                 e.preventDefault();
                 goToPage(currentPage+1);
             };
-        });
+        } else {
+            console.error("Gagal memuat produk");
+        }
+    };
+    xhr.onerror = function() {
+        console.error("Error koneksi");
+    };
+    xhr.send();
 }
 
 // debouncing
@@ -116,14 +135,25 @@ document.addEventListener("DOMContentLoaded", () =>{
     document.querySelectorAll("#cardsPerPageButtons button").forEach(btn=>{
         btn.addEventListener("click", e=>{
             const value = e.target.value;
-            fetch(window.location.pathname + window.location.search, {
-                method: 'POST',
-                headers: {'Content-Type':'application/x-www-form-urlencoded'},
-                body: new URLSearchParams({cardsPerPage: value})
-            }).then(()=>{
-                document.getElementById("cardsPerPageDisplay").textContent = value;
-                goToPage(1);
-            });
+            const xhr = new XMLHttpRequest();
+            xhr.open("POST", window.location.pathname + window.location.search, true);
+            
+            xhr.setRequestHeader('Content-Type','application/x-www-form-urlencoded');
+
+            xhr.onload = function() {
+                if (xhr.status >= 200 && xhr.status < 400) {
+                    document.getElementById("cardsPerPageDisplay").textContent = value;
+                    goToPage(1);
+                } else {
+                    console.error("Gagal update cardsPerPage");
+                }
+            };
+            
+            xhr.onerror = function() {
+                console.error("Error koneksi");
+            };
+            const bodyParams = new URLSearchParams({cardsPerPage: value});
+            xhr.send(bodyParams.toString());
         });
     });
     window.addEventListener("popstate", loadProducts);

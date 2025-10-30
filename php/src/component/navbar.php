@@ -1,98 +1,72 @@
-
-<style>
-    .modal-overlay {
-        display: none; /* Sembunyi by default */
-        position: fixed; 
-        z-index: 1000; 
-        left: 0;
-        top: 0;
-        width: 100%;
-        height: 100%;
-        overflow: auto; 
-        background-color: rgba(0,0,0,0.4); 
-    }
-    .modal-content {
-        background-color: #fefefe;
-        margin: 15% auto; 
-        padding: 20px;
-        border: 1px solid #888;
-        width: 80%;
-        max-width: 400px; /* Lebih kecil untuk top-up */
-        border-radius: 8px;
-        box-shadow: 0 4px 8px 0 rgba(0,0,0,0.2);
-    }
-    .modal-content h3 {
-        margin-top: 0;
-    }
-    .modal-content input[type="number"] { /* Spesifik ke number */
-        width: 95%;
-        padding: 10px;
-        margin-bottom: 15px;
-        font-size: 1em;
-    }
-    .modal-actions {
-        text-align: right;
-    }
-    .modal-actions button {
-        padding: 8px 15px;
-        cursor: pointer;
-        border-radius: 5px;
-        border: 1px solid #ccc;
-    }
-    #topup-ok-btn { /* ID spesifik */
-        background-color: #28a745; /* Warna hijau untuk top-up */
-        color: white;
-        border-color: #28a745;
-    }
-    #topup-cancel-btn { /* ID spesifik */
-        background-color: #eee;
-    }
-</style>
+<link rel="stylesheet" href="/style/navbar.css">
 <nav>
      <ul>
-         <li><a href="/discovery.php">LOGO</a></li>
-         
+         <li class="nav-logo">
+             <a href="/discovery.php">
+                 <div class="logo-placeholder">N</div>
+                 NimonsPedia
+             </a>
+         </li>
         <?php if ($userRole === 'BUYER'): ?>
-            <li>
+            <li class="nav-cart">
                 <a href="/cart.php">
-                    Keranjang 
-                    (<span id="cart-badge" style="display: <?= $cartCount > 0 ? 'inline-block' : 'none' ?>;">
+                    Keranjang
+                    <span id="cart-badge" style="display: <?= $cartCount > 0 ? 'inline-block' : 'none' ?>;">
                          <?= $cartCount ?>
-                    </span>)
+                    </span>
                 </a>
             </li>
             <li>
-                <a href="#" onclick="openTopUpModal()">
-                    Saldo: Rp<?= number_format($balance, 0, ',', '.') ?> (Top-up)
+                <a href="order_history.php">
+                    History
                 </a>
             </li>
-            <li><a href="/profile.php">Profile</a></li> 
-            <li><a href="#" onclick="logout()">Logout</a></li>
+            <li>
+                <div class="nav-balance">
+                    <span class="balance-amount">Rp<?= number_format($balance, 0, ',', '.') ?></span>
+                    <button class="topup-btn" onclick="openTopUpModal()">Top-up</button>
+                </div>
+            </li>
+            <li><a href="/profile.php"> Profil</a></li> 
+            <li><a href="#" class="btn-logout" onclick="logout()">Keluar</a></li>
+
  
         <?php elseif ($userRole === 'SELLER'): ?>
             <li><a href="/dashboard.php">Dashboard</a></li>
             <li><a href="/product_management.php">Produk</a></li>
             <li><a href="/order_management.php">Orders</a></li>
-            <li>Saldo Toko: Rp<?= number_format($storeBalance, 0, ',', '.') ?></li>
-            <li><a href="#" onclick="logout()">Logout</a></li>
+            <li>
+                <div class="nav-balance">
+                    <span>💰 Saldo:</span>
+                    <span class="balance-amount">Rp<?= number_format($storeBalance, 0, ',', '.') ?></span>
+                </div>
+            </li>
+            <li><a href="#" class="btn-logout" onclick="logout()">Keluar</a></li>
 
          <?php else: ?>
-             <li><a href="/login.php">Login</a></li>
-             <li><a href="/register.php">Daftar</a></li>
+             <li class="nav-auth">
+                 <a href="/login.php" class="btn-login">Masuk</a>
+                 <a href="/register.php" class="btn-register">Daftar</a>
+             </li>
          <?php endif; ?>
      </ul>
  </nav>
 
 <div id="topup-modal-overlay" class="modal-overlay">
     <div class="modal-content">
-        <h3 id="topup-modal-title">Top-up Saldo</h3>
+        <h3> Top-up Saldo</h3>
         <div class="form-group">
             <label for="topup-modal-input">Masukkan Jumlah Top-up:</label>
-            <input type="number" id="topup-modal-input" placeholder="Input Tidak Boleh Kosong">
+            <input 
+                type="number" 
+                id="topup-modal-input" 
+                placeholder="Contoh: 100000"
+                min="1000"
+            >
         </div>
         <div class="modal-actions">
             <button type="button" id="topup-cancel-btn">Batal</button>
-            <button type="button" id="topup-ok-btn">Top-up Sekarang</button>
+            <button type="button" id="topup-ok-btn">Konfirmasi</button>
         </div>
     </div>
 </div>
@@ -137,8 +111,8 @@
             const amount = parseInt(modalInput.value, 10);
             
             // Validasi client-side
-            if (isNaN(amount) || amount <= 0) {
-                alert("Jumlah top-up tidak valid. Harap masukkan angka positif.");
+            if (isNaN(amount) || amount <= 1000) {
+                alert("Masukkan jumlah yang valid (minimal Rp1.000)");
                 modalInput.focus();
                 return;
             }
@@ -156,7 +130,7 @@
             xhr.onload = function() {
                 // selalu enable tombol kembali, apapun hasilnya
                 okBtn.disabled = false;
-                okBtn.textContent = 'Top-up Sekarang';
+                okBtn.textContent = 'Konfirmasi';
                 cancelBtn.disabled = false;
                 
                 let responseData = null;
@@ -178,7 +152,7 @@
             
             xhr.onerror = function() {
                 okBtn.disabled = false;
-                okBtn.textContent = 'Top-up Sekarang';
+                okBtn.textContent = 'Konfirmasi';
                 cancelBtn.disabled = false;
                 alert('Error jaringan. Tidak dapat terhubung ke server.');
             };

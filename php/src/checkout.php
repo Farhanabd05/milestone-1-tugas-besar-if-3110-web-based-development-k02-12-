@@ -16,36 +16,59 @@ include 'component/navbar.php';
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>Checkout</title>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="/style/checkout.css">
   <script src="/public/checkout.js" defer></script>
-  <style>
-      body { font-family: sans-serif; margin: 2em; }
-      .store-group { margin-bottom: 20px; border: 1px solid #ccc; padding: 10px; border-radius: 5px; }
-      .item { display: flex; align-items: center; gap: 10px; margin-bottom: 5px; }
-      .item img { width: 50px; height: 50px; object-fit: cover; }
-      #total-summary { font-size: 1.2em; font-weight: bold; margin-top: 20px; }
   </style>
 </head>
-<body>
-<h2>Halaman Checkout</h2>
-    <p>Mohon periksa kembali pesanan Anda sebelum melanjutkan.</p>
-
-    <h3>Informasi Pembeli</h3>
-    <div id="buyer-info">
-        <p>
-            <strong>Alamat Pengiriman:</strong> 
-            <div id="shipping-address" contenteditable="false" style="border: 1px dashed transparent; padding: 5px; margin-top: 5px;">
-                </div>
-            <button id="edit-address-button" type="button" style="margin-top: 5px;">Ubah Alamat</button> 
-        </p>
-        <p><strong>Saldo Anda:</strong> <span id="buyer-balance">Rp 0</span></p> 
+<div class="checkout-container">
+    <!-- Header -->
+    <div class="checkout-header">
+        <h2>Checkout</h2>
+        <p>Periksa kembali pesanan Anda sebelum melanjutkan pembayaran</p>
     </div>
-
-    <h3>Ringkasan Pesanan</h3>
-    <div id="order-summary">
-        </div>
-
-    <div id="total-summary">
-        </div>
     
-    <button id="checkout-button">Bayar Sekarang</button></body>
+    <div class="checkout-grid">
+        <!-- Left Column -->
+        <div class="main-content">
+            <!-- Buyer Info -->
+            <div class="buyer-info-card">
+                <h3>Informasi Pengiriman</h3>
+                
+                <div class="info-row">
+                    <div class="info-label">Alamat Pengiriman</div>
+                    <div id="shipping-address" contenteditable="false">
+                    </div>
+                    <button id="edit-address-button" type="button">Ubah Alamat</button>
+                </div>
+                
+                <div class="info-row">
+                    <div class="balance-display">
+                        <span>Saldo Anda</span>
+                        <span id="buyer-balance">Rp 0</span>
+                    </div>
+                </div>
+                 </div>
+            
+            <!-- Order Summary -->
+            <div class="order-summary-card">
+                <h3>Ringkasan Pesanan</h3>
+                <div id="order-summary">
+                    <div class="loading-state">Memuat data keranjang...</div>
+                </div>
+            </div>
+        </div>
+        
+        <!-- Right Column - Summary Sidebar -->
+        <div class="summary-sidebar">
+            <div class="summary-card">
+                <h3>Ringkasan Pembayaran</h3>
+                <div id="total-summary">
+                </div>
+                <button id="checkout-button" disabled>Bayar Sekarang</button>
+            </div>
+        </div>
+         </div>
+</div>
+</body>
 </html>

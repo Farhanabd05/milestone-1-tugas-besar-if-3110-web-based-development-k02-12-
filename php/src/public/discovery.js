@@ -12,9 +12,13 @@ function loadProducts(){
     showSkeletons(); // show this while we wait to fetch
 
     const params = new URLSearchParams(window.location.search);
-    fetch("component/discovery_cards.php?" + params.toString())
-        .then(res=>res.text())
-        .then(html=>{
+    const xhr = new XMLHttpRequest();
+    xhr.open("GET", "component/discovery_cards.php?" + params.toString(), true);
+
+    xhr.onload = function() {
+        if (xhr.status >= 200 && xhr.status < 400) {
+            const html = xhr.responseText;
+
             const container = document.getElementById("product-grid");
             container.innerHTML=html
 
@@ -72,7 +76,14 @@ function loadProducts(){
                 e.preventDefault();
                 goToPage(currentPage+1);
             };
-        });
+        } else {
+            console.error("Gagal memuat produk");
+        }
+    };
+    xhr.onerror = function() {
+        console.error("Error koneksi");
+    };
+    xhr.send();
 }
 
 // debouncing
@@ -99,14 +110,22 @@ document.addEventListener("DOMContentLoaded", () =>{
     document.querySelectorAll("#cardsPerPageButtons button").forEach(btn=>{
         btn.addEventListener("click", e=>{
             const value = e.target.value;
-            fetch(window.location.pathname, {
-                method: 'POST',
-                headers: {'Content-Type':'application/x-www-form-urlencoded'},
-                body: new URLSearchParams({cardsPerPage: value})
-            }).then(()=>{
-                document.getElementById("cardsPerPageDisplay").textContent = value;
-                goToPage(1);
-            });
+            const xhr = new XMLHttpRequest();
+            xhr.open("POST", window.location.pathname, true);
+            xhr.setRequestHeader("Content-Type", "application/x-www-form-urlencoded");
+            xhr.onload = function() {
+                if (xhr.status >= 200 && xhr.status < 400) {
+                    document.getElementById("cardsPerPageDisplay").textContent = value;
+                    goToPage(1);
+                } else {
+                    console.error("Gagal update cardsPerPage");
+                }
+            };
+            xhr.onerror = function() {
+                console.error("Error koneksi");
+            };
+            const bodyParams = new URLSearchParams({cardsPerPage: value});
+            xhr.send(bodyParams.toString());
         });
     });
     window.addEventListener("popstate", loadProducts);

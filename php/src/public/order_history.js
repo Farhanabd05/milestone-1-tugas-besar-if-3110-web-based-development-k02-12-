@@ -58,7 +58,7 @@ function toggleOrderDetails(orderId) {
 }
 
 function renderOrders(orders) {
-    console.log("Memulai renderOrders. Data orders:", orders);
+    // console.log("Memulai renderOrders. Data orders:", orders);
     const orderListContainer = document.getElementById('order-list');
     orderListContainer.innerHTML = ''; 
 
@@ -78,7 +78,7 @@ function renderOrders(orders) {
                     <img src="${item.main_image_path || '/images/products/placeholder.png'}" alt="${item.product_name || ''}">
                     <div class="item-details">
                         <strong>${item.product_name || 'Nama Produk'}</strong>
-                        <span>${item.quantity || 0} barang x Rp ${Number(item.price_at_order || 0).toLocaleString('id-ID')}</span>
+                        <span class="item-qty">${item.quantity || 0} barang × Rp ${Number(item.price_at_order || 0).toLocaleString('id-ID')}</span>
                     </div>
                     <div class="item-price">
                         Rp ${itemTotal.toLocaleString('id-ID')}
@@ -106,6 +106,7 @@ function renderOrders(orders) {
                 </div>
             `;
         }
+        
         let detailsHtml = `
           <p><strong>Alamat Pengiriman:</strong> ${order.shipping_address || '-'}</p>
         `;
@@ -117,34 +118,43 @@ function renderOrders(orders) {
              detailsHtml += `<p><strong>Estimasi Tiba:</strong> ${new Date(order.delivery_time.replace(' ', 'T')).toLocaleString('id-ID', { dateStyle: 'long', timeStyle: 'short' })}</p>`;
         }
 
+        const statusLabels = {
+            'waiting_approval': 'Menunggu Persetujuan',
+            'approved': 'Disetujui',
+            'on_delivery': 'Dalam Pengiriman',
+            'received': 'Diterima',
+            'rejected': 'Ditolak'
+        };
+
         const orderCardHtml = `
             <div class="order-card">
                 <div class="order-header">
-                    <h3>Pesanan #${order.order_id}</h3>
+                    <div class="order-header-left">
+                        <h3>Pesanan #${order.order_id}</h3>
+                        ${order.store_name ? `<span class="order-store"><strong>${order.store_name}</strong></span>` : ''}
+                    </div>
+                    <span class="order-date">${new Date(order.created_at).toLocaleDateString('id-ID', { day: 'numeric', month: 'long', year: 'numeric' })}</span>
                     <span class="status-badge status-${order.status}">
-                        ${order.status === 'waiting_approval' ? 'Menunggu Persetujuan' :
-                          order.status === 'approved' ? 'Disetujui' :
-                          order.status === 'on_delivery' ? 'Dalam Pengiriman' :
-                          order.status === 'received' ? 'Diterima' :
-                          order.status === 'rejected' ? 'Ditolak' : order.status}
+                        ${statusLabels[order.status] || order.status}
                     </span>
                 </div>
                 <div class="order-body">
                     ${itemsHtml}
                 </div>
                 <div class="order-footer">
-                    <strong>Total Pesanan: Rp ${Number(order.total_price || 0).toLocaleString('id-ID')}</strong>
-
+                    <div>
+                        <strong>Total Pesanan:</strong>
+                        <span class="total-amount">Rp ${Number(order.total_price || 0).toLocaleString('id-ID')}</span>
+                    </div>
                     <button type="button" 
-                            onclick="toggleOrderDetails(${order.order_id})" 
-                            style="margin-left: 15px; padding: 5px 10px; font-size: 0.9em;">
+                            onclick="toggleOrderDetails(${order.order_id})">
                         Lihat Detail
                     </button>
                 </div>
 
                 <div class="order-details" 
                      id="details-${order.order_id}" 
-                     style="display: none; padding: 15px; border-top: 1px solid #eee; background-color: #fdfdfd;">
+                     style="display: none;">
                     ${detailsHtml}
                 </div>
                 ${confirmButtonHtml}

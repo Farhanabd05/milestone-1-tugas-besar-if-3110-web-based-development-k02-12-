@@ -2,9 +2,10 @@ function showSkeletons(){
     const container = document.getElementById("product-details");
     
     container.innerHTML = `
-    <div class="skeleton-card">Now loading...</div>
-    `;
-    
+        <div class="skeleton-card">
+            <div>⏳ Memuat detail produk...</div>
+        </div>
+     `;    
 }
 
 function setupQuantityControls(stock, initQuantity){
@@ -80,8 +81,8 @@ document.addEventListener("DOMContentLoaded", ()=>{
 
     showSkeletons();
     const xhrLoad = new XMLHttpRequest();
-    console.log('store_id',storeId);
-    console.log('product_id', productId);
+    // console.log('store_id',storeId);
+    // console.log('product_id', productId);
     const apiUrl = `/api/get_product_details.php?store_id=${storeId}&product_id=${productId}`;
     xhrLoad.open('GET', apiUrl, true);
 
@@ -98,44 +99,89 @@ document.addEventListener("DOMContentLoaded", ()=>{
 
                 const { session, product, categories, store, cart } = data;
 
-                // render html
-                container.innerHTML = `
-                    <img src="${product.main_image_path || '/images/products/placeholder.png'}" alt="product image" width="150">
-                    <h3>${product.product_name || 'Nama Produk'}</h3>
-                    <p>Kategori: 
-                        ${categories && categories.length > 0 ? categories.map(c => c.name).join(', ') : '-'}
-                    </p>
-                    <p>Harga: Rp${Number(product.price || 0).toLocaleString('id-ID')}</p>
-                    <p>Stok: ${product.stock ?? 'N/A'}</p>
-                    <div>Deskripsi: ${product.description || '-'}</div> 
-                    
-                    <div class="quantity-control">
-                        <button id="dec-btn">-</button>
-                        <input id="quantity-input" type="number" value="0" min="0" max="${product.stock || 0}">
-                        <button id="inc-btn">+</button>
-                    </div>
-                `;
+                // Build categories HTML
+                const categoriesHTML = categories && categories.length > 0 
+                    ? categories.map(c => `<span class="category-tag">${c.name}</span>`).join('')
+                    : '<span class="category-tag">Tidak ada kategori</span>';
+
+                // Render HTML dengan struktur baru
+                 container.innerHTML = `
+
+                    <div class="product-grid">
+                        <!-- Image Section -->
+                        <div class="image-section">
+                            <img 
+                                src="${product.main_image_path || '/images/products/placeholder.png'}" 
+                                alt="${product.product_name || 'Product'}" 
+                                class="product-image"
+                            >
+                        </div>
+
+                        <!-- Product Info Section -->
+                        <div class="product-info">
+                            <h1>${product.product_name || 'Nama Produk'}</h1>
+                            
+                            <div class="store-name">
+                                Terjual oleh 
+                                <a href="/store_details.php?store_id=${store.store_id}">${store.store_name || 'Nama Toko'}</a>
+                            </div>
+
+                            <div class="price">Rp${Number(product.price || 0).toLocaleString('id-ID')}</div>
+                            
+                            <div class="stock">
+                                Stok: <span>${product.stock > 0 ? product.stock : 'Habis'}</span>
+                            </div>
+
+                            <div class="categories">
+                                ${categoriesHTML}
+                            </div>
+
+                            <div class="description">${product.description || 'Tidak ada deskripsi'}</div>
+                            
+                            <div class="quantity-control">
+                                <button id="dec-btn">−</button>
+                                <input id="quantity-input" type="number" value="0" min="0" max="${product.stock || 0}" readonly>
+                                <button id="inc-btn">+</button>
+                            </div>
+                     </div>
+                 `;
+1
 
                 
                 if (session === "BUYER") {
-                    container.innerHTML += `
-                        <button id="cart-btn" data-product-id="${product.product_id}">Tambahkan ke Keranjang</button>
-                        <button id="redirect-to-cart-btn" onclick="window.location.href='/cart.php'">Lihat Keranjang</button> 
-                    `;
+                    const productInfoDiv = container.querySelector('.product-info');
+                    productInfoDiv.innerHTML += `
+                            <div class="cart-actions">
+                                <button id="cart-btn" class="btn-add-cart" data-product-id="${product.product_id}">
+                                    Tambahkan ke Keranjang
+                                </button>
+                                <button id="redirect-to-cart-btn" class="btn-view-cart" onclick="window.location.href='/cart.php'">
+                                    Lihat Keranjang
+                                </button>
+                            </div>
+                        `;
                 } else { // utk guest
-                    container.innerHTML += `
-                        <p>
-                            <a href="/login.php">Login</a> untuk menambahkan ke keranjang!
-                        </p>
-                    `;
+                    const productInfoDiv = container.querySelector('.product-info');
+                    productInfoDiv.innerHTML = `
+                            <div class="login-prompt">
+                                <a href="/login.php">Masuk</a> atau <a href="/register.php">Daftar</a> untuk menambahkan ke keranjang
+                            </div>
+                        `;
+
                 }
                 
-                container.innerHTML += `
-                    <hr>
-                    <h3>Informasi Toko</h3>
-                    <p><strong><a href="/store_details.php?id=${store.store_id}">${store.store_name || 'Nama Toko'}</a></strong></p> 
-                    <p>${store.store_description || '-'}</p>
+                // Add store info inside product-info div
+                const productInfoDiv = container.querySelector('.product-info');
+                productInfoDiv.innerHTML += `
+                            <div class="store-info">
+                                <h3>Tentang Toko</h3>
+                                <p><a href="/store_details.php?store_id=${store.store_id}">${store.store_name || 'Nama Toko'}</a></p>
+                                <p>${store.store_description || 'Tidak ada deskripsi toko'}</p>
+                            </div>
+                        </div>
+                    </div>
                 `;
+ 
 
                 setupQuantityControls(product.stock, cart.quantity);
 
@@ -189,7 +235,7 @@ document.addEventListener("DOMContentLoaded", ()=>{
 
             } catch (e) {
                 console.error("Error parsing product details JSON:", e);
-                container.innerHTML = '<h3>Terjadi kesalahan saat memproses data produk.</h3>';
+                container.innerHTML = '<div class="skeleton-card"> Terjadi kesalahan saat memproses data produk</div>';
             }
         } else {
             console.error('Error loading product details:', xhrLoad.statusText);
@@ -198,13 +244,13 @@ document.addEventListener("DOMContentLoaded", ()=>{
                 const errData = JSON.parse(xhrLoad.responseText);
                 errorMsg = errData.error || errorMsg;
             } catch(e){}
-            container.innerHTML = `<h3>${errorMsg}</h3>`;
+            container.innerHTML = `<div class="skeleton-card">${errorMsg}</div>`;
         }
     };
 
     xhrLoad.onerror = function() {
         console.error('Network Error loading product details');
-        container.innerHTML = '<h3>Tidak dapat terhubung ke server untuk memuat produk.</h3>';
+        container.innerHTML = '<div class="skeleton-card">Tidak dapat terhubung ke server</div>';
     };
 
     xhrLoad.send();

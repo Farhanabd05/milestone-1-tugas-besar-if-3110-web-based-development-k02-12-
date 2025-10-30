@@ -1,7 +1,6 @@
 <?php 
 session_start();
-$_SESSION['user_id'] = 15;
-$_SESSION['role'] = 'buyer';
+
 
 $storeId = $_GET["store_id"] ?? null;
 if(!$storeId || !is_numeric($storeId)){

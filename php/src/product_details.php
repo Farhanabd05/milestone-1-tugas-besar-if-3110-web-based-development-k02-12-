@@ -25,11 +25,14 @@ include 'component/navbar.php';
         <meta charset="UTF-8">
         <meta name="viewport" content="width=device-width, initial-scale=1.0">
         <title>Product Details</title>
+        <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+        <link rel="stylesheet" href="/style/product_details.css">
     </head>
     <body>
-        <h3>WONDERHOY</h3>
-        <div id="product-details">
-            <!-- dihandle js -->
+        <div class="container">
+            <div id="product-details">
+                <!-- dihandle js -->
+            </div>
         </div>
 
     <!-- TODO: -->
@@ -38,4 +41,3 @@ include 'component/navbar.php';
     <script src="/public/product_details.js"></script>
     </body>
 </html>
-
