@@ -1,12 +1,17 @@
 document.addEventListener('DOMContentLoaded', () => {
     
-    const formContainer = document.getElementById('edit-form-container');
     const loadingMessage = document.getElementById('loading-message');
     const errorMessage = document.getElementById('error-message');
     const form = document.getElementById('edit-product-form');
     const hiddenDescription = document.getElementById('description');
     const currentImage = document.getElementById('current-image');
     const productIdInput = document.getElementById('product_id');
+    
+    if (!form || !loadingMessage || !errorMessage || !hiddenDescription || !currentImage || !productIdInput) {
+        console.error('Satu atau lebih elemen DOM penting tidak ditemukan. Pastikan ID elemen sudah benar.');
+        return;
+    }
+
     const productId = productIdInput.value; 
 
     var quill = new Quill('#editor', {
@@ -30,6 +35,10 @@ document.addEventListener('DOMContentLoaded', () => {
                 try {
                     const data = JSON.parse(xhr.responseText);
                     
+                    if (data.product_name === undefined) {
+                        throw new Error(data.message || 'Format data produk tidak valid.');
+                    }
+                    
                     document.getElementById('product_name').value = data.product_name || '';
                     document.getElementById('category').value = data.category_id || '';
                     document.getElementById('price').value = data.price || '';
@@ -46,10 +55,10 @@ document.addEventListener('DOMContentLoaded', () => {
                         currentImage.style.display = 'none';
                     }
 
-                    formContainer.style.display = 'block';
+                    form.style.display = 'grid';
 
                 } catch (e) {
-                    showError('Gagal memproses data produk dari server.');
+                    showError(e.message || 'Gagal memproses data produk dari server.');
                     console.error("JSON Parse Error:", e);
                     console.error("Response Text:", xhr.responseText);
                 }
@@ -81,9 +90,15 @@ document.addEventListener('DOMContentLoaded', () => {
     }
 
     function showError(message) {
-        errorMessage.textContent = message;
-        errorMessage.style.display = 'block';
-        loadingMessage.style.display = 'none';
-        formContainer.style.display = 'none'; 
+        if (errorMessage) {
+            errorMessage.textContent = message;
+            errorMessage.style.display = 'block';
+        }
+        if (loadingMessage) {
+            loadingMessage.style.display = 'none';
+        }
+        if (form) {
+            form.style.display = 'none'; 
+        }
     }
 });
