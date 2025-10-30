@@ -182,8 +182,9 @@ document.addEventListener("DOMContentLoaded", ()=>{
                     </div>
                 `;
  
-
-                setupQuantityControls(product.stock, cart.quantity);
+                if (session === "BUYER") {
+                    setupQuantityControls(product.stock, cart.quantity);
+                }
 
                 // --- GANTI LOGIKA ADD TO CART ---
                 const cartBtn = document.getElementById("cart-btn");
