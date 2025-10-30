@@ -55,7 +55,7 @@ include 'api/get_discovery_product.php';
                 <label>Max Price:
                     <input type="number" name="max" placeholder="100000000" max=999999999>
                 </label>
-                <button class="filter-btn" type="submit">Filter</button>
+                <button class="filter-btn primary" type="submit">Filter</button>
             </div>
         </div>
 
@@ -64,6 +64,7 @@ include 'api/get_discovery_product.php';
             <legend></legend>
             <!-- di-handle oleh js -->
         </fieldset>
+        <button class="filter-btn backup" type="submit">Filter</button>
     </form>
 
     <!-- cardsPerPage button -->

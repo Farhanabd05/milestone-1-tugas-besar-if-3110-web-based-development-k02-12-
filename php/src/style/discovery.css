@@ -89,6 +89,14 @@ body{
     cursor: pointer;
 }
 
+.primary{
+    display:block;
+}
+
+.backup{
+    display: none;
+}
+
 /* cards per page button */
 #cardsPerPageButtons button{
     background-color: #fff;
@@ -133,4 +141,66 @@ body{
     background: #eee;
     margin: 4px;
     box-sizing: border-box;
+}
+
+/* responsif */
+@media (max-width: 400px){
+    body{
+        font-family: 'inter';
+        padding-left: 0;
+        padding-right: 0;
+    }
+
+    .discovery-header{
+        width: 100%;
+        aspect-ratio: 3 / 1;
+        border-radius: 8px;
+        background: linear-gradient(90deg, #28a745, #00c851);
+        margin: 20px auto;
+        box-sizing: border-box;
+    }
+
+    .discovery-footer{
+        width: 100%;
+        aspect-ratio: 3 / 1;
+        border-radius: 0px;
+        background: #aaa;
+        margin: 20px 0 0 0;
+        box-sizing: border-box;
+    }
+
+    .container-search-box-and-minmax{
+        flex-direction: column;
+        align-items: stretch;
+    }
+
+    .container-search-box{
+        max-width: 100%;
+    }
+
+    .container-search-box-and-minmax label {
+        width: 100%;
+    }
+
+    .filter-btn {
+        width: 100%;
+    }
+
+    .primary{
+        display:none;
+    }
+
+    .backup{
+        display: block;
+    }
+
+    #product-grid{
+        grid-template-columns: repeat(2, 1fr);
+        gap: 0px;
+    }
+
+    .product-card img{
+        width: 100%;
+        aspect-ratio: 1/1;
+    }
 }
