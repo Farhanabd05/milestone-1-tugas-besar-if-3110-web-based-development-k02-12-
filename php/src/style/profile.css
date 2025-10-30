@@ -33,7 +33,7 @@ body {
 .profile-content-wrapper {
     max-width: 1200px;
     margin: 0 auto;
-    padding: 0 16px 24px 16px;
+    padding: 20px 16px 24px 16px;
 }
 .profile-grid-container-3-col {
     display: grid;
@@ -44,6 +44,19 @@ body {
 }
 .profile-grid-container-3-col > .profile-card {
     height: 100%; 
+}
+.profile-grid-container-2-col {
+    display: grid;
+    grid-template-columns: 1fr 340px;
+    gap: 24px;
+    align-items: start;
+    max-width: 1100px;
+    margin: 0 auto 24px auto;
+}
+.buyer-sidebar {
+    display: flex;
+    flex-direction: column;
+    gap: 24px;
 }
 .profile-single-column {
     max-width: 768px;
@@ -179,24 +192,36 @@ button[type="submit"]:disabled {
 .profile-footer-wrapper {
     max-width: 100%;
     margin: 0 auto;
+    padding-bottom: 20px;
 }
 .security-section {
-    margin-top: 24px;
+    margin-top: 0;
 }
 .logout-section {
-    margin-top: 24px;
-    padding: 24px;
-    display: flex;
-    justify-content: flex-end;
+    margin-top: 0;
     background: #fff;
-    border: 1px solid #e5e5e5;
-    box-shadow: 0 4px 12px rgba(0, 0, 0, 0.05);
+}
+.buyer-sidebar .logout-section h2 {
+    border-bottom: 0;
+    padding-bottom: 0;
+}
+.buyer-sidebar .logout-section .info-row {
+    padding-top: 0;
+}
+.seller-footer .logout-section {
+     padding: 24px;
+     display: flex;
+     justify-content: flex-end;
 }
 .info-row {
     display: flex;
     justify-content: space-between;
     align-items: center;
     padding: 16px 24px;
+}
+.info-row p {
+    font-size: 14px;
+    color: #6d7588;
 }
 .info-row .label {
     font-weight: 500;
@@ -238,7 +263,8 @@ button[type="submit"]:disabled {
 .error { background-color: #f8d7da; color: #842029; border: 1px solid #f5c2c7;}
 
 @media (max-width: 992px) {
-    .profile-grid-container-3-col {
+    .profile-grid-container-3-col,
+    .profile-grid-container-2-col {
         grid-template-columns: 1fr;
     }
 }
@@ -261,7 +287,8 @@ button[type="submit"]:disabled {
         gap: 12px;
         padding: 16px;
     }
-    .info-row .action-link {
+    .info-row .action-link,
+    .info-row .btn-danger {
         width: 100%;
         text-align: center;
     }

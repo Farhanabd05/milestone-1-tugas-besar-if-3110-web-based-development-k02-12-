@@ -26,14 +26,15 @@ include 'component/navbar.php';
     
     <div class="main-container">
 
-        <div class="profile-header">
+        <!-- <div class="profile-header">
             <h1>Profil Saya</h1>
             <p>Kelola informasi akun dan toko Anda.</p>
-        </div>
+        </div> -->
 
         <div class="profile-content-wrapper">
 
             <?php if ($is_seller): ?>
+                
                 <div class="profile-grid-container-3-col">
                     
                     <div class="profile-card card-logo-uploader">
@@ -95,11 +96,29 @@ include 'component/navbar.php';
                             <div id="profile-message" class="message" style="display: none;"></div>
                         </form>
                     </div>
+                </div>
+                
+                <div class="profile-footer-wrapper">
+                    <div class="profile-card security-section">
+                        <h2>Keamanan Akun</h2>
+                        <div class="info-row">
+                            <div>
+                                <div class="label">Password</div>
+                                <div class="value">**********</div>
+                            </div>
+                            <a href="/change_password.php" class="action-link btn-secondary">Ubah Password</a>
+                        </div>
+                    </div>
 
+                    <div class="profile-card logout-section">
+                        <button type="button" id="logout-button" class="btn-danger">Logout</button>
+                    </div>
                 </div>
 
             <?php else: ?>
-                <div class="profile-single-column">
+                
+                <div class="profile-grid-container-2-col">
+                    
                     <div class="profile-card">
                         <h2>Informasi Akun</h2>
                         <form id="profile-form">
@@ -119,25 +138,29 @@ include 'component/navbar.php';
                             <div id="profile-message" class="message" style="display: none;"></div>
                         </form>
                     </div>
-                </div>
-            <?php endif; ?>
 
-            <div class="profile-footer-wrapper">
-                <div class="profile-card security-section">
-                    <h2>Keamanan Akun</h2>
-                    <div class="info-row">
-                        <div>
-                            <div class="label">Password</div>
-                            <div class="value">**********</div>
+                    <div class="buyer-sidebar">
+                        <div class="profile-card security-section">
+                            <h2>Keamanan Akun</h2>
+                            <div class="info-row">
+                                <div>
+                                    <div class="label">Password</div>
+                                    <div class="value">**********</div>
+                                </div>
+                                <a href="/change_password.php" class="action-link btn-secondary">Ubah Password</a>
+                            </div>
                         </div>
-                        <a href="/change_password.php" class="action-link btn-secondary">Ubah Password</a>
+
+                        <div class="profile-card logout-section">
+                             <h2>Logout Akun</h2>
+                            <div class="info-row">
+                                <p>Anda yakin ingin keluar?</p>
+                                <button type="button" id="logout-button" class="btn-danger">Logout</button>
+                            </div>
+                        </div>
                     </div>
                 </div>
-
-                <div class="profile-card logout-section">
-                    <button type="button" id="logout-button" class="btn-danger">Logout</button>
-                </div>
-            </div>
+            <?php endif; ?>
 
         </div>
     </div>
