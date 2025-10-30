@@ -12,34 +12,19 @@ if (!isset($_SESSION['user_id'])) {
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Ubah Password</title>
+    
+    <link rel="stylesheet" href="/style/change_password.css">
+    
     <script src="/public/change_password.js" defer></script>
-    <style>
-      
-        body { font-family: sans-serif; margin: 2em; }
-        .form-container { 
-            border: 1px solid #ccc; 
-            padding: 20px; 
-            margin-bottom: 20px; 
-            border-radius: 8px;
-            width: 400px;
-        }
-        .form-group { margin-bottom: 15px; }
-        label { display: block; margin-bottom: 5px; font-weight: bold; }
-        input[type="password"] {
-            width: 350px; padding: 8px; font-size: 1em;
-        }
-        .message { padding: 10px; border-radius: 5px; margin-top: 10px; }
-        .success { background-color: #d4edda; color: #155724; }
-        .error { background-color: #f8d7da; color: #721c24; }
-    </style>
-</head>
+    
+    </head>
 <body>
     
-    <p><a href="/profile.php">&larr; Kembali ke Profil</a></p>
+    <p><a href="/profile.php" class="back-link">&larr; Kembali ke Profil</a></p>
     
-    <h1>Ubah Password Anda</h1>
-
     <div class="form-container">
+        <h1>Ubah Password Anda</h1>
+    
         <form id="password-form">
             <div class="form-group">
                 <label for="old_password">Password Lama:</label>
