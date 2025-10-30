@@ -5,6 +5,9 @@ if (!isset($_SESSION['user_id']) || $_SESSION['role'] !== 'BUYER') {
     header('Location: /login.php');
     exit;
 }
+
+include 'api/get_navbar_data.php'; 
+include 'component/navbar.php'; 
 ?>
 
 <!DOCTYPE html>

@@ -1,0 +1,256 @@
+// update badge di navbar
+function updateNavbarCartCount(count) {
+    const cartBadge = document.getElementById('cart-badge');
+    if (cartBadge) {
+        cartBadge.textContent = count;
+        cartBadge.style.display = count > 0 ? 'inline-block' : 'none';
+    }
+}
+
+
+function loadCartData() {
+    const itemsContainer = document.getElementById('cart-items-container');
+    const summaryContainer = document.getElementById('cart-summary-container');
+    
+    // loading
+    itemsContainer.innerHTML = '<p id="loading-cart">Memuat keranjang...</p>';
+    summaryContainer.innerHTML = '<p>Memuat total...</p>';
+
+    const xhr = new XMLHttpRequest();
+    xhr.open('GET', '/api/get_cart.php', true);
+    xhr.setRequestHeader('X-Requested-With', 'XMLHttpRequest'); // header AJAX
+
+    xhr.onload = function() {
+        if (xhr.status >= 200 && xhr.status < 300) {
+            try {
+                const response = JSON.parse(xhr.responseText);
+                if (response.success) {
+                    // fungsi render
+                    renderCartItems(response.cart);
+                    renderCartSummary(response.cart);
+                    // listener stlh HTML dirender
+                    attachCartEventListeners(); 
+                } else {
+                    itemsContainer.innerHTML = `<p style="color: red;">${response.message || 'Gagal memuat keranjang.'}</p>`;
+                }
+            } catch (e) {
+                console.error("Error parsing JSON:", e);
+                itemsContainer.innerHTML = '<p style="color: red;">Format respons server tidak valid.</p>';
+            }
+        } else {
+            itemsContainer.innerHTML = `<p style="color: red;">Gagal memuat keranjang (Error: ${xhr.status}).</p>`;
+        }
+    };
+
+    xhr.onerror = function() {
+        itemsContainer.innerHTML = '<p style="color: red;">Error jaringan saat memuat keranjang.</p>';
+    };
+
+    xhr.send();
+}
+
+function renderCartItems(stores) {
+    const itemsContainer = document.getElementById('cart-items-container');
+    itemsContainer.innerHTML = ''; // (hapus loading)
+
+    if (!stores || stores.length === 0) {
+        //biarin kosong, CSS :empty::after akan menampilkan pesan
+        return;
+    }
+
+    stores.forEach(store => {
+        // Buat header toko
+        itemsContainer.innerHTML += `<h3 class="store-group">${store.store_name}</h3>`;
+        
+        // Loop item di toko
+        store.items.forEach(item => {
+            const itemSubtotal = item.price * item.quantity;
+            itemsContainer.innerHTML += `
+                <div class="item-card" id="item-card-${item.cart_item_id}">
+                    <img src="${item.thumbnail_path || '/images/products/placeholder.png'}" alt="${item.product_name}">
+                    <div class="item-info">
+                        <strong>${item.product_name}</strong>
+                        <p>Rp ${Number(item.price).toLocaleString('id-ID')}</p>
+                        <p id="subtotal-${item.cart_item_id}">Subtotal: Rp ${itemSubtotal.toLocaleString('id-ID')}</p>
+                    </div>
+                    <div class="item-actions">
+                        <input 
+                            type="number" 
+                            class="quantity-input"
+                            value="${item.quantity}" 
+                            min="1" 
+                            max="${item.stock}" 
+                            data-cart-id="${item.cart_item_id}"
+                            data-product-id="${item.product_id}"
+                            data-price="${item.price}"
+                        >
+                        <button 
+                            class="delete-item-btn" 
+                            data-cart-id="${item.cart_item_id}"
+                        >
+                            Hapus
+                        </button>
+                    </div>
+                </div>
+            `;
+        });
+    });
+}
+
+function renderCartSummary(stores) {
+    const summaryContainer = document.getElementById('cart-summary-container');
+    
+    let grandTotal = 0;
+    let totalItems = 0;
+
+    if (stores && stores.length > 0) {
+        stores.forEach(store => {
+            store.items.forEach(item => {
+                grandTotal += item.price * item.quantity;
+                totalItems += 1; // Hitung item unik (atau item.quantity jika mau total qty)
+            });
+        });
+    }
+
+    summaryContainer.innerHTML = `
+        <h3>Ringkasan Belanja</h3>
+        <p>Total Item: ${totalItems}</p>
+        <hr>
+        <h4>Total Harga: Rp ${grandTotal.toLocaleString('id-ID')}</h4>
+        <button id="checkout-btn" ${totalItems === 0 ? 'disabled' : ''}>
+            Lanjut ke Checkout
+        </button>
+    `;
+
+    // listener ke tombol checkout
+    document.getElementById('checkout-btn').addEventListener('click', () => {
+        window.location.href = '/checkout.php';
+    });
+}
+
+function attachCartEventListeners() {
+    // listener untuk tombol HAPUS
+    document.querySelectorAll('.delete-item-btn').forEach(button => {
+        button.addEventListener('click', (e) => {
+            const cartItemId = e.target.getAttribute('data-cart-id');
+            handleDeleteItem(cartItemId);
+        });
+    });
+
+    // listener untuk input Kuantitas
+    document.querySelectorAll('.quantity-input').forEach(input => {
+        input.addEventListener('change', (e) => { // 'change' lebih baik drpd 'input' agar tdk terlalu sering call API
+            const cartItemId = e.target.getAttribute('data-cart-id');
+            const productId = e.target.getAttribute('data-product-id');
+            const price = e.target.getAttribute('data-price');
+            let newQuantity = parseInt(e.target.value, 10);
+            const maxStock = parseInt(e.target.max, 10);
+            
+            // validasi
+            if (isNaN(newQuantity) || newQuantity < 0) {
+                newQuantity = 0; // Jika input aneh, set 0 (akan dihapus)
+            }
+            if (newQuantity > maxStock) {
+                newQuantity = maxStock;
+                alert(`Stok produk tidak mencukupi (tersedia: ${maxStock}).`);
+                e.target.value = newQuantity; // set input ke nilai max
+            }
+            
+            // call API update
+            handleQuantityChange(cartItemId, productId, newQuantity, price, e.target);
+        });
+    });
+}
+
+function handleQuantityChange(cartItemId, productId, newQuantity, price, inputElement) {
+    inputElement.disabled = true; // disable input
+    
+    const xhr = new XMLHttpRequest();
+    xhr.open('POST', '/api/update_cart_item.php', true);
+    xhr.setRequestHeader('Content-Type', 'application/json');
+
+    xhr.onload = function() {
+        inputElement.disabled = false; // enable lagi
+        try {
+            const response = JSON.parse(xhr.responseText);
+            if (response.success) {
+                updateNavbarCartCount(response.cartCount);
+                if (newQuantity === 0) {
+                    // Jika kuantitas 0, hapus elemen
+                    document.getElementById(`item-card-${cartItemId}`).remove();
+                } else {
+                    // update subtotal
+                    const subtotalEl = document.getElementById(`subtotal-${cartItemId}`);
+                    const newSubtotal = newQuantity * price;
+                    subtotalEl.textContent = `Subtotal: Rp ${newSubtotal.toLocaleString('id-ID')}`;
+                }
+                // reload summary untuk update grand total
+                // panggil loadCartData() lagi
+                loadCartData();
+            } else {
+                alert("Gagal update kuantitas: " + response.message);
+                 // kembalikan input ke nilai lama jika gagal
+                let oldQuantity = 1;
+                if (response.current_quantity !== undefined) {
+                    oldQuantity = response.current_quantity;
+                }
+                inputElement.value = oldQuantity;
+            }
+        } catch (e) {
+            alert("Error respons server saat update kuantitas.");
+        }
+    };
+    xhr.onerror = function() {
+        // ... error handling ...
+        inputElement.disabled = false;
+        alert("Error jaringan saat memperbarui kuantitas.");
+    };
+    
+    xhr.send(JSON.stringify({
+        product_id: productId, // api update_cart_item butuh product_id
+        quantity: newQuantity
+    }));
+}
+
+// 6. Fungsi API: HAPUS ITEM
+function handleDeleteItem(cartItemId) {
+    if (!confirm("Apakah Anda yakin ingin menghapus item ini dari keranjang?")) {
+        return;
+    }
+    
+    const itemCard = document.getElementById(`item-card-${cartItemId}`);
+    if (itemCard) itemCard.style.opacity = '0.5'; // UI feedback loading
+
+    const xhr = new XMLHttpRequest();
+    xhr.open('POST', '/api/delete_cart_item.php', true);
+    xhr.setRequestHeader('Content-Type', 'application/json');
+
+    xhr.onload = function() {
+        try {
+            const response = JSON.parse(xhr.responseText);
+            if (response.success) {
+                updateNavbarCartCount(response.cartCount);
+                // hapus elemen dari DOM
+                if (itemCard) itemCard.remove();
+                // reload data untuk update summary (cara simpel)
+                loadCartData();
+            } else {
+                alert("Gagal menghapus item: " + response.message);
+                if (itemCard) itemCard.style.opacity = '1';
+            }
+        } catch (e) {
+            alert("Error respons server saat menghapus item.");
+             if (itemCard) itemCard.style.opacity = '1';
+        }
+    };
+    xhr.onerror = function() {
+        inputElement.disabled = false;
+        alert("Error jaringan saat menghapus item.");
+    };
+    
+    xhr.send(JSON.stringify({ cart_item_id: cartItemId }));
+}
+
+
+// --- Panggil fungsi utama saat halaman dimuat ---
+document.addEventListener('DOMContentLoaded', loadCartData);

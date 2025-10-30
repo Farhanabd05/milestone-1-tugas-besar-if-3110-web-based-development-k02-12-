@@ -41,6 +41,54 @@ if ($_SESSION['role'] !== 'SELLER') {
         .status-rejected { background-color: #dc3545; }
         #loading-indicator { font-style: italic; color: #888; }
         #order-list:empty::after { content: "Tidak ada pesanan untuk ditampilkan."; color: #888; display: block; margin-top: 20px; text-align: center; }
+        .modal-overlay {
+            display: none; /* hidden by default */
+            position: fixed; 
+            z-index: 1000; 
+            left: 0;
+            top: 0;
+            width: 100%;
+            height: 100%;
+            overflow: auto; 
+            background-color: rgba(0,0,0,0.4); /* bg gelap transparan */
+        }
+        .modal-content {
+            background-color: #fefefe;
+            margin: 15% auto; /* posisi di tengah */
+            padding: 20px;
+            border: 1px solid #888;
+            width: 80%;
+            max-width: 500px;
+            border-radius: 8px;
+            box-shadow: 0 4px 8px 0 rgba(0,0,0,0.2);
+        }
+        .modal-content h3 {
+            margin-top: 0;
+        }
+        .modal-content input[type="text"],
+        .modal-content textarea {
+            width: 95%;
+            padding: 10px;
+            margin-bottom: 15px;
+            font-size: 1em;
+        }
+        .modal-actions {
+            text-align: right;
+        }
+        .modal-actions button {
+            padding: 8px 15px;
+            cursor: pointer;
+            border-radius: 5px;
+            border: 1px solid #ccc;
+        }
+        #modal-ok-btn {
+            background-color: #007bff;
+            color: white;
+            border-color: #007bff;
+        }
+        #modal-cancel-btn {    background-color: #eee;        }
+    </style>
+</head>
     </style>
 </head>
 <body>
@@ -68,5 +116,20 @@ if ($_SESSION['role'] !== 'SELLER') {
     <div id="order-list"></div>
     <div class="pagination-container" id="pagination-controls" style="text-align: center; margin-top: 20px;">
     </div>
+
+    <div id="input-modal-overlay" class="modal-overlay">
+        <div class="modal-content">
+            <h3 id="modal-title">Judul Modal</h3>
+            <div class="form-group">
+                <label for="modal-input" id="modal-label">Input:</label>
+                <textarea id="modal-input" rows="4" style="width: 95%;"></textarea>
+            </div>
+            <div class="modal-actions">
+                <button type="button" id="modal-cancel-btn">Batal</button>
+                <button type="button" id="modal-ok-btn">OK</button>
+            </div>
+        </div>
+    </div>
+</html>
 </body>
 </html>

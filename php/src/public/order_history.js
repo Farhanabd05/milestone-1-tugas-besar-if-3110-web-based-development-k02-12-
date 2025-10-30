@@ -58,7 +58,7 @@ function toggleOrderDetails(orderId) {
 }
 
 function renderOrders(orders) {
-  console.log("Memulai renderOrders. Data orders:", orders);
+    console.log("Memulai renderOrders. Data orders:", orders);
     const orderListContainer = document.getElementById('order-list');
     orderListContainer.innerHTML = ''; 
 
@@ -119,8 +119,16 @@ function renderOrders(orders) {
 
         const orderCardHtml = `
             <div class="order-card">
-                <div class="order-header"> 
-                    </div>
+                <div class="order-header">
+                    <h3>Pesanan #${order.order_id}</h3>
+                    <span class="status-badge status-${order.status}">
+                        ${order.status === 'waiting_approval' ? 'Menunggu Persetujuan' :
+                          order.status === 'approved' ? 'Disetujui' :
+                          order.status === 'on_delivery' ? 'Dalam Pengiriman' :
+                          order.status === 'received' ? 'Diterima' :
+                          order.status === 'rejected' ? 'Ditolak' : order.status}
+                    </span>
+                </div>
                 <div class="order-body">
                     ${itemsHtml}
                 </div>
@@ -132,14 +140,15 @@ function renderOrders(orders) {
                             style="margin-left: 15px; padding: 5px 10px; font-size: 0.9em;">
                         Lihat Detail
                     </button>
-                    </div>
+                </div>
 
                 <div class="order-details" 
                      id="details-${order.order_id}" 
                      style="display: none; padding: 15px; border-top: 1px solid #eee; background-color: #fdfdfd;">
                     ${detailsHtml}
                 </div>
-                ${confirmButtonHtml} </div>
+                ${confirmButtonHtml}
+            </div>
         `;
         orderListContainer.innerHTML += orderCardHtml;
     });

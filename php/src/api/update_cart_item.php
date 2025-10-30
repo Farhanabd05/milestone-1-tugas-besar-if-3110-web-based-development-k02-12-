@@ -11,7 +11,8 @@ if (!isset($_SESSION['user_id']) || $_SESSION['role'] !== 'BUYER') {
 // parse the data
 $input = json_decode(file_get_contents('php://input'), true);
 $buyerId = $_SESSION['user_id'];
-
+$productId = $input['product_id'] ?? null;
+ $quantity = $input['quantity'] ?? null;
 if ($productId === null || !is_numeric($productId) || $quantity === null || !is_numeric($quantity) || $quantity < 0){
     http_response_code(400);
     echo json_encode(['success' => false, 'message' => 'Product ID atau Quantity tidak valid']);
