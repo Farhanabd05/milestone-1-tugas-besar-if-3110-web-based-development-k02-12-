@@ -87,7 +87,7 @@ try {
     $params[] = $cardsPerPage;
     $params[] = $offset;
     $stmt = $pdo->prepare("
-        SELECT s.store_id, product_id, main_image_path, product_name, price, store_name 
+        SELECT s.store_id, product_id, main_image_path, product_name, price, store_name, p.stock
         FROM product p JOIN store s ON p.store_id = s.store_id
         WHERE p.store_id = ?
         AND price BETWEEN ? AND ?

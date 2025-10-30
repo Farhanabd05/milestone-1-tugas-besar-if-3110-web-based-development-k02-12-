@@ -27,7 +27,11 @@ if (count($products) > 0):
                         </div>
                             
                             <p class="product-name"><?= htmlspecialchars($product['product_name']) ?></p>
-                            <p class="product-price">Rp<?= number_format($product['price'], 0, ',', '.') ?> ✅</p>
+                            <?php if($product['stock'] > 0): ?>
+                                <p class="product-price">Rp<?= number_format($product['price'], 0, ',', '.') ?> ✅</p>
+                            <?php else: ?>
+                                <p class="product-price">Rp<?= number_format($product['price'], 0, ',', '.') ?> ❌</p>
+                            <?php endif;?>
                     </div>
                 </a>
                 <a href="store_details.php?store_id=<?= $product['store_id'] ?>" class="product-store-link">
