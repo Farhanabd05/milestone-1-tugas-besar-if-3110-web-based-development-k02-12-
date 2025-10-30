@@ -1,9 +1,9 @@
 // show skeleton
 function showSkeletons(){
     const container = document.getElementById("product-grid");
-    const count = parseInt(document.getElementById("cardsPerPageDisplay").textContent) || 8;
+    const count =  12;
     container.innerHTML = Array(count)
-    .fill('<div class="skeleton-card">SKELETON PLACEHOLDER</div>')
+    .fill('<div class="skeleton-card"></div>')
     .join('');
 }
 
@@ -39,7 +39,7 @@ function loadProducts(){
                 const categories = JSON.parse(catInput.value || "[]");
                 const selected = new URLSearchParams(window.location.search).getAll("categories[]");
                 const fieldset = document.getElementById("categoryFieldset");
-                fieldset.innerHTML = "<legend>Kategori</legend>";
+                fieldset.innerHTML = "<legend></legend>";
                 categories.forEach(cat=>{
                     const checked = selected.includes(String(cat.category_id)) ? "checked" : "";
                     fieldset.innerHTML += `
