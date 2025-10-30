@@ -1,4 +1,7 @@
 <?php
+session_start();
+header('Content-Type: application/json');
+
 $id = $_SESSION['user_id'] ?? null;
 $cardsPerPage = $_SESSION['cardsPerPage'] ?? 8;
 $page = isset($_GET['page']) ? max(1, (int)$_GET['page']) : 1; // menyatakan sekarang lagi di halaman ke berapa
@@ -11,7 +14,7 @@ $search = $_GET['search'] ?? '';
 
 $min = $_GET['min'] ?? 0;
 $max = $_GET['max'] ?? 100000000;
-$offset = (($page-1) * $cardsPerPage);
+$offset = max((($page-1) * $cardsPerPage), 0);
 
 // Validation
 if(!is_numeric($min)) $min = 0;
@@ -63,10 +66,10 @@ try {
         AND p.product_name ILIKE ?
     ");
     $countStmt->execute($params);
-    $totalProducts = $countStmt->fetchColumn();
+    $totalProducts = $countStmt->fetchColumn() ?? 0;
     $totalPages = ceil($totalProducts/$cardsPerPage);
     $page = min($page, $totalPages);
-    $offset = (($page-1) * $cardsPerPage);
+    $offset = max((($page-1) * $cardsPerPage), 0);
 
     $params[] = $cardsPerPage;
     $params[] = $offset;
@@ -82,6 +85,15 @@ try {
 
     $stmt->execute($params);
     $products = $stmt->fetchAll(PDO::FETCH_ASSOC);
+
+    echo json_encode([
+        'products' => $products,
+        'categories' => $categories,
+        'totalProducts' => $totalProducts,
+        'totalPages' => $totalPages,
+        'currentPage' => $page,
+        'cardsPerPage' => $cardsPerPage,
+    ]);
 } catch (Exception $e) {
     $errorMessage = $e->getMessage();
 }

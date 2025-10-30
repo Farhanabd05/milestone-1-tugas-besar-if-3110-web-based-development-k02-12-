@@ -13,7 +13,7 @@ $cardsPerPage = $_SESSION['cardsPerPage'] ?? 8;
 
 include 'api/get_navbar_data.php'; 
 include 'component/navbar.php'; 
-include 'api/get_discovery_product.php'; 
+// include 'api/get_discovery_product.php'; 
 ?>
 
 <!DOCTYPE HTML>
@@ -21,6 +21,7 @@ include 'api/get_discovery_product.php';
     <head>
         <meta charset="UTF-8">
         <meta name="viewport" content="width=device-width, initial-scale=1.0">
+        <link rel="stylesheet" href="/style/card.css">
         <link rel="stylesheet" href="/style/discovery.css">
         
         <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -76,7 +77,7 @@ include 'api/get_discovery_product.php';
         <button name="cardsPerPage" value=20>20</button>
     </div>
 
-    <h3 style="display:none" id="cardsPerPageDisplay"><?= $cardsPerPage ?></h3>
+    <!-- <h3 style="display:none" id="cardsPerPageDisplay"><?= $cardsPerPage ?></h3> -->
 
     <!-- cards -->
     <div id="product-grid">
