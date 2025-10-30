@@ -1,4 +1,6 @@
-<?php
+<!-- ouutdated -->
+
+<!-- <?php
 session_start();
 include '../api/get_store_details_info.php'; 
 
@@ -46,4 +48,4 @@ if (count($products) > 0):
 
 <input type="hidden" id="totalPages" value="<?= $totalPages ?>">
 <input type="hidden" id="currentPage" value="<?= $page ?>">
-<input type="hidden" id="categoriesJSON" value="<?= htmlspecialchars(json_encode($categories)) ?>">
+<input type="hidden" id="categoriesJSON" value="<?= htmlspecialchars(json_encode($categories)) ?>"> -->

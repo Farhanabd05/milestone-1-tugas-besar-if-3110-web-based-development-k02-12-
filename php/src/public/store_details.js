@@ -41,16 +41,59 @@ function loadProducts(){
     const params = new URLSearchParams(window.location.search);
 
     const xhr = new XMLHttpRequest();
-    xhr.open("GET", "component/store_details_cards.php?" + params.toString(), true);
+    xhr.open("GET", "api/get_store_details_info.php?" + params.toString(), true);
     
     xhr.onload = function() {
         if (xhr.status >= 200 && xhr.status < 400) {
             const html = xhr.responseText;
-            const container = document.getElementById("product-grid");
-            container.innerHTML=html
+            console.log(html);
+            try{
+                data = JSON.parse(html);
+            } catch(err){
+                console.error(err);
+                return;
+            }
 
-            const totalPages = parseInt(document.getElementById("totalPages")?.value || 1);
-            const currentPage = parseInt(document.getElementById("currentPage")?.value || 1);
+            const{products, categories, totalProducts, totalPages, currentPage, cardsPerPage} = data;
+            // const currentPage = page;
+
+            const container = document.getElementById("product-grid");
+            
+            if(!products || products.length===0){
+                // empty state
+                container.innerHTML = `<h3>Tidak ada produk yang ditemukan!</h3>`;
+                return;
+            }
+
+            const slugify = str => str.toLowerCase().replace(/[^a-z0-9]+/g, "_").replace(/^_+|_+$/g, "");
+
+            // render produk
+            container.innerHTML = products.map(product=>{
+                const storeSlug = slugify(product.store_name);
+                const productSlug = slugify(product.product_name);
+                const price = new Intl.NumberFormat('id-ID').format(product.price);
+                const stockIcon = product.stock>0 ? "✅" : "❌";
+
+                return `
+                    <div class=product-card>
+                    <a href="/${storeSlug}/${productSlug}?product_id=${product.product_id}&&store_id=${product.store_id}">
+                        <div class="product-card-inner">
+                            <div class="product-image-wrapper">
+                                <!-- <img src="${product.main_image_path}" alt="product image"> -->
+                                <!-- TODO: RETURN TO NORMAL. THIS ISDEBUGGING ONLY -->
+                                <img src="/public/uploads/products/neso.jpg" alt="product image">
+                            </div>
+                                <p class="product-name">${product.product_name}</p>
+                                <p class="product-price">Rp${price} ${stockIcon}</p>
+                        </div>
+                    </a>
+                    <a href="store_details.php?store_id=${product.store_id}" class="product-store-link">
+                        <p class="product-store">👑 ${product.store_name}</p>
+                    </a>
+                </div>
+                `;
+            }).join("");
+
             document.getElementById("paginationText").innerHTML = `
             Page 
             <input
@@ -65,9 +108,9 @@ function loadProducts(){
             `;
 
             // untuk kategori
-            const catInput = document.getElementById("categoriesJSON"); // dari php template cards product
+            const catInput = categories; // dari php template cards product
             if(catInput){
-                const categories = JSON.parse(catInput.value || "[]");
+                // const categories = JSON.parse(catInput.value || "[]");
                 const selected = new URLSearchParams(window.location.search).getAll("categories[]");
                 const fieldset = document.getElementById("categoryFieldset");
                 fieldset.innerHTML = "<legend>Kategori</legend>";
@@ -91,17 +134,17 @@ function loadProducts(){
             const pageInput = document.querySelector("input[name='page']");
             if(pageInput){
                 pageInput.addEventListener("change", e=>{
-                    goToPage(e.target.value);
+                    goToPage(e.target.value, totalPages);
                 });
             }
 
             document.getElementById("prevPageBtn").onclick = e=>{
                 e.preventDefault();
-                goToPage(currentPage-1);
+                goToPage(currentPage-1, totalPages);
             };
             document.getElementById("nextPageBtn").onclick = e=>{
                 e.preventDefault();
-                goToPage(currentPage+1);
+                goToPage(currentPage+1, totalPages);
             };
         } else {
             console.error("Gagal memuat produk");
@@ -144,7 +187,7 @@ document.addEventListener("DOMContentLoaded", () =>{
 
             xhr.onload = function() {
                 if (xhr.status >= 200 && xhr.status < 400) {
-                    document.getElementById("cardsPerPageDisplay").textContent = value;
+                    // document.getElementById("cardsPerPageDisplay").textContent = value;
                     goToPage(1);
                 } else {
                     console.error("Gagal update cardsPerPage");
@@ -183,8 +226,7 @@ function submitFilterForm(){
 // });
 
 // pagination
-function goToPage(page){
-    const total = parseInt(document.getElementById("totalPages")?.value) || 1;
+function goToPage(page, total=1){
     page = Math.max(1, Math.min(Number(page), total));
 
     const params = new URLSearchParams(window.location.search);

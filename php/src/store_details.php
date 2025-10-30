@@ -20,7 +20,7 @@ $cardsPerPage = $_SESSION['cardsPerPage'] ?? 8;
 
 include 'api/get_navbar_data.php'; 
 include 'component/navbar.php'; 
-include 'api/get_store_details_info.php'; 
+// include 'api/get_store_details_info.php'; 
 ?>
 
 <!DOCTYPE HTML>
@@ -28,6 +28,8 @@ include 'api/get_store_details_info.php';
     <head>
         <meta charset="UTF-8">
         <meta name="viewport" content="width=device-width, initial-scale=1.0">
+        
+        <link rel="stylesheet" href="/style/card.css">
         <link rel="stylesheet" href="/style/store_details.css">
         <link rel="stylesheet" href="/style/discovery.css">
         
@@ -86,7 +88,7 @@ include 'api/get_store_details_info.php';
         <button name="cardsPerPage" value=20>20</button>
     </div>
 
-    <h3 style="display:none" id="cardsPerPageDisplay"><?= $cardsPerPage ?></h3>
+    <!-- <h3 style="display:none" id="cardsPerPageDisplay"><?= $cardsPerPage ?></h3> -->
 
     <!-- cards -->
     <div id="product-grid">
