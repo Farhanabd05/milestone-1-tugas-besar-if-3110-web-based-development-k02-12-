@@ -1,9 +1,9 @@
 // show skeleton
 function showSkeletons(){
     const container = document.getElementById("product-grid");
-    const count = parseInt(document.getElementById("cardsPerPageDisplay").textContent) || 8;
+    const count = 12;
     container.innerHTML = Array(count)
-    .fill('<div class="skeleton-card">SKELETON PLACEHOLDER</div>')
+    .fill('<div class="skeleton-card"></div>')
     .join('');
 }
 
@@ -19,8 +19,10 @@ function loadStore(){
             const store = data.store;
             container.innerHTML = `
                 <img src="${store.store_logo_path}" alt="product image" width="150">
-                <h3>${store.store_name}</h3>
-                <p>${store.store_description}</p>
+                <div>
+                    <h3>${store.store_name}</h3>
+                    <p>${store.store_description}</p>
+                </div>
             `;
         } else {
             console.error("Gagal memuat info toko");

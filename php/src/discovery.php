@@ -31,6 +31,7 @@ include 'api/get_discovery_product.php';
     </head>
     <body>
     <div class="discovery-header"></div>
+    
     <!-- Filter, form hanlding -->
     <form method="get" id="searchForm">
         <div class="container-all-filter">
@@ -75,11 +76,9 @@ include 'api/get_discovery_product.php';
         <button name="cardsPerPage" value=20>20</button>
     </div>
 
-    <!-- TODO: delete this. For validation only -->
     <h3 style="display:none" id="cardsPerPageDisplay"><?= $cardsPerPage ?></h3>
 
     <!-- cards -->
-    <!-- TODO: make sure skeleton works -->
     <div id="product-grid">
         <!-- di-handle oleh js -->
     </div>

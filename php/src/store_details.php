@@ -28,7 +28,14 @@ include 'api/get_store_details_info.php';
     <head>
         <meta charset="UTF-8">
         <meta name="viewport" content="width=device-width, initial-scale=1.0">
-        <title>Product Discovery</title>
+        <link rel="stylesheet" href="/style/store_details.css">
+        <link rel="stylesheet" href="/style/discovery.css">
+        
+        <link rel="preconnect" href="https://fonts.googleapis.com">
+        <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+        <link href="https://fonts.googleapis.com/css2?family=Inter:ital,opsz,wght@0,14..32,100..900;1,14..32,100..900&family=Montserrat:ital,wght@0,100..900;1,100..900&family=Roboto:ital,wght@0,100..900;1,100..900&display=swap" rel="stylesheet">
+
+        <title>Store Details</title>
     </head>
     <body>
     <div id="storeInfo">
@@ -37,31 +44,38 @@ include 'api/get_store_details_info.php';
     <hr>
     <!-- Filter, form hanlding -->
     <form method="get" id="searchForm">
-        <!-- product name search -->
-        <input
-        type="text"
-        name="search"
-        id="searchInput"
-        placeholder="Cari produk..."
-        value="<?= htmlspecialchars($_GET['search'] ?? '')?>"
-        autocomplete="off"
-        >
-
-        <!-- price range -->
-        <label>Min Price:
-            <input type="number" name="min" placeholder="0" min=0>
-        </label>
-        <label>Max Price:
-            <input type="number" name="max" placeholder="100000000" max=999999999>
-        </label>
+        <div class="container-all-filter">
+            <!-- product name search -->
+            <div class="container-search-box-and-minmax">
+                <div class="container-search-box">
+                    <img class="search-svg" src="public/uploads/ui/search.svg" >
+                    <input
+                    type="text"
+                    name="search"
+                    id="searchInput"
+                    placeholder="Cari produk..."
+                    value="<?= htmlspecialchars($_GET['search'] ?? '')?>"
+                    autocomplete="off"
+                    >
+                </div>
+                
+                <!-- price range -->
+                <label>Min Price:
+                    <input type="number" name="min" placeholder="0" min=0>
+                </label>
+                <label>Max Price:
+                    <input type="number" name="max" placeholder="100000000" max=999999999>
+                </label>
+                <button class="filter-btn primary" type="submit">Filter</button>
+            </div>
+        </div>
 
         <!-- categorical search -->
         <fieldset id="categoryFieldset">
-            <legend>Kategori</legend>
+            <legend></legend>
             <!-- di-handle oleh js -->
         </fieldset>
-        <br>
-        <button type="submit">Filter</button>
+        <button class="filter-btn backup" type="submit">Filter</button>
     </form>
 
     <!-- cardsPerPage button -->
@@ -72,26 +86,22 @@ include 'api/get_store_details_info.php';
         <button name="cardsPerPage" value=20>20</button>
     </div>
 
-    <!-- TODO: delete this. For validation only -->
-    <h3 id="cardsPerPageDisplay" type="hidden"><?= $cardsPerPage ?></h3>
+    <h3 style="display:none" id="cardsPerPageDisplay"><?= $cardsPerPage ?></h3>
 
     <!-- cards -->
-    <!-- TODO: waktu styling, bedain yang stok = 0. Dont do inline CSS! Below is temporary -->
-    <!-- TODO: make sure skeleton works -->
-    <div id="product-grid" style="display:grid; grid-template-columns: repeat(4, 1fr)">
+    <div id="product-grid">
         <!-- di-handle oleh js -->
     </div>
 
     <!-- pagination -->
     <form id="paginationForm" method="get">
         <a id="prevPageBtn" class="page-link" href="#">Prev</a>
-        <h3 id="paginationText"></h3>
+        <p id="paginationText"></p>
         <a id="nextPageBtn" class="page-link" href="#">Next</a>
     </form>
-
-    <hr>
-    <!-- TODO: delete this -->
-    <h3>End of Page</h3>
 <script src="public/store_details.js"></script>
 </body>
+<footer>
+    <div class="discovery-footer"></div>
+</footer>
 </html>
