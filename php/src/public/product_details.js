@@ -123,7 +123,7 @@ document.addEventListener("DOMContentLoaded", ()=>{
                             
                             <div class="store-name">
                                 Terjual oleh 
-                                <a href="/store_details.php?id=${store.store_id}">${store.store_name || 'Nama Toko'}</a>
+                                <a href="/store_details.php?store_id=${store.store_id}">${store.store_name || 'Nama Toko'}</a>
                             </div>
 
                             <div class="price">Rp${Number(product.price || 0).toLocaleString('id-ID')}</div>
@@ -175,7 +175,7 @@ document.addEventListener("DOMContentLoaded", ()=>{
                 productInfoDiv.innerHTML += `
                             <div class="store-info">
                                 <h3>Tentang Toko</h3>
-                                <p><a href="/store_details.php?id=${store.store_id}">${store.store_name || 'Nama Toko'}</a></p>
+                                <p><a href="/store_details.php?store_id=${store.store_id}">${store.store_name || 'Nama Toko'}</a></p>
                                 <p>${store.store_description || 'Tidak ada deskripsi toko'}</p>
                             </div>
                         </div>
