@@ -17,6 +17,11 @@
                 </a>
             </li>
             <li>
+                <a href="order_history.php">
+                    History
+                </a>
+            </li>
+            <li>
                 <div class="nav-balance">
                     <span class="balance-amount">Rp<?= number_format($balance, 0, ',', '.') ?></span>
                     <button class="topup-btn" onclick="openTopUpModal()">Top-up</button>
