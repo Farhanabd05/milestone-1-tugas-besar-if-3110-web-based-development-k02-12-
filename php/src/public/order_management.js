@@ -4,6 +4,54 @@ const currentLimit = 4;
 let currentStatus = 'all';
 let currentSearchTerm = '';
 
+function showInputModal(title, label, callback) {
+    const modalOverlay = document.getElementById('input-modal-overlay');
+    const modalTitle = document.getElementById('modal-title');
+    const modalLabel = document.getElementById('modal-label');
+    const modalInput = document.getElementById('modal-input');
+    const modalOkBtn = document.getElementById('modal-ok-btn');
+    const modalCancelBtn = document.getElementById('modal-cancel-btn');
+
+    if (!modalOverlay || !modalTitle || !modalInput || !modalOkBtn || !modalCancelBtn || !modalLabel) {
+        console.error('Elemen modal tidak ditemukan!');
+        return;
+    }
+
+    modalTitle.textContent = title;
+    modalLabel.textContent = label;
+    modalInput.value = ''; // Kosongkan input
+    
+    modalOverlay.style.display = 'block';
+    modalInput.focus(); // Fokus ke input
+
+    //  fungsi untuk "OK"
+    modalOkBtn.onclick = function() {
+        const value = modalInput.value.trim();
+        if (value === '') {
+            // Validasi sederhana, jangan tutup modal jika kosong
+            alert('Input tidak boleh kosong.');
+            modalInput.focus();
+            return;
+        }
+        modalOverlay.style.display = 'none';
+        callback(value); 
+    };
+
+    // fungsi untuk "Batal"
+    modalCancelBtn.onclick = function() {
+        modalOverlay.style.display = 'none'; 
+    };
+    
+    modalOverlay.onclick = function(event) {
+        if (event.target === modalOverlay) {
+            modalOverlay.style.display = 'none';
+        }
+    };
+    // hentikan event bubbling agar klik di dalam modal content tidak menutup modal
+    modalOverlay.querySelector('.modal-content').onclick = function(event) {
+        event.stopPropagation();
+    };
+}
 function toggleOrderDetails(orderId) {
     const detailsDiv = document.getElementById(`details-${orderId}`);
     const button = event.target; // Tombol yang diklik
@@ -291,120 +339,126 @@ function approveOrder(orderId) {
 }
 
 function rejectOrder(orderId) {
-    const reason = prompt(`Masukkan alasan menolak pesanan #${orderId} (Wajib diisi):`);
+    // panggil modal, minta alasan
+    showInputModal(
+        `Tolak Pesanan #${orderId}`,
+        'Alasan Penolakan (Wajib Diisi):', 
+        (reason) => { 
+            
+            // Validasi 
+            if (reason === null || reason.trim() === '') {
+                alert('Alasan penolakan wajib diisi.');
+                return; 
+            }
 
-    // hentikan jika user cancel atau tidak mengisi alasan
-    if (reason === null || reason.trim() === '') {
-        if (reason !== null) { // Tampilkan pesan hanya jika tidak cancel
-            alert('Alasan penolakan wajib diisi.');
+            const cardElement = document.querySelector(`button[onclick="rejectOrder(${orderId})"]`).closest('.order-card');
+            if (!cardElement) return;
+
+            const approveButton = cardElement.querySelector('button[onclick^="approveOrder"]');
+            const rejectButton = cardElement.querySelector('button[onclick^="rejectOrder"]');
+            
+            // Disable tombol
+            if (approveButton) approveButton.disabled = true;
+            if (rejectButton) {
+                 rejectButton.disabled = true;
+                 rejectButton.textContent = 'Rejecting...';
+            }
+            
+            const xhr = new XMLHttpRequest();
+            xhr.open('POST', '/api/reject_order.php', true);
+            xhr.setRequestHeader('Content-Type', 'application/json');
+
+            xhr.onload = function() {
+                let responseData = null;
+                try {
+                    responseData = JSON.parse(xhr.responseText);
+                } catch(e) { alert('Format respons server tidak valid.'); enableButtons(); return;}
+
+                if (xhr.status >= 200 && xhr.status < 300 && responseData.success) {
+                    alert(responseData.message);
+                    const currentStatusFilter = document.getElementById('status-filter').value;
+                    fetchAndRenderOrders(currentStatusFilter, currentPage, currentSearchTerm); 
+                } else {
+                    alert('Gagal menolak pesanan: ' + (responseData.message || `Error ${xhr.status}`)); 
+                    enableButtons();
+                }
+            };
+            xhr.onerror = function() { alert('Tidak dapat terhubung ke server.'); enableButtons(); };
+            xhr.send(JSON.stringify({ order_id: orderId, reason: reason.trim() }));
+
+            function enableButtons() {
+                if (approveButton) approveButton.disabled = false;
+                if (rejectButton) {
+                     rejectButton.disabled = false;
+                     rejectButton.textContent = 'Reject';
+                }
+            }
         }
-        return; 
-    }
-
-    // cari elemen-elemen spesifik untuk order ini
-    const cardElement = event.target.closest('.order-card');
-    if (!cardElement) return;
-
-    const approveButton = cardElement.querySelector('button[onclick^="approveOrder"]');
-    const rejectButton = cardElement.querySelector('button[onclick^="rejectOrder"]');
-    const actionContainer = cardElement.querySelector('.order-actions');
-    const statusBadge = cardElement.querySelector('.status-badge');
-
-    // disable tombol
-    if (approveButton) approveButton.disabled = true;
-    if (rejectButton) {
-         rejectButton.disabled = true;
-         rejectButton.textContent = 'Rejecting...';
-    }
-
-    const xhr = new XMLHttpRequest();
-    xhr.open('POST', '/api/reject_order.php', true);
-    xhr.setRequestHeader('Content-Type', 'application/json');
-
-    xhr.onload = function() {
-        let responseData = null;
-        try {
-            responseData = JSON.parse(xhr.responseText);
-        } catch(e) { alert('Format respons server tidak valid.'); enableButtons(); return;}
-
-        if (xhr.status >= 200 && xhr.status < 300 && responseData.success) {
-            alert(responseData.message);
-
-            const currentStatusFilter = document.getElementById('status-filter').value;
-            fetchAndRenderOrders(currentStatusFilter, currentPage, currentSearchTerm); 
-        } else {
-            alert('Gagal menolak pesanan: ' + (responseData.message || `Error ${xhr.status}`)); enableButtons();
-        }
-    };
-
-    xhr.onerror = function() {alert('Tidak dapat terhubung ke server.'); enableButtons();};
-
-    // Kirim order_id DAN reason dalam format JSON
-    xhr.send(JSON.stringify({ order_id: orderId, reason: reason.trim() }));
-
-    // Fungsi helper untuk mengaktifkan tombol kembali jika error
-    function enableButtons() {
-        if (approveButton) approveButton.disabled = false;
-        if (rejectButton) {
-             rejectButton.disabled = false;
-             rejectButton.textContent = 'Reject';
-        }
-    }
+    );
 }
 
 function setDelivery(orderId) {
-    // minta estimasi waktu
-    const estimate = prompt(`Masukkan estimasi waktu sampai (misal: "2 hari", "besok", "3 jam") untuk pesanan #${orderId}:`);
+    showInputModal(
+        `Kirim Barang #${orderId}`,
+        'Estimasi waktu sampai (misal: "2 hari", "besok", "3 jam"):',
+        (estimate) => {
+            if (estimate === null || estimate.trim() === '') {
+                alert('Estimasi waktu wajib diisi.');
+                return;
+            }
 
-    if (estimate === null || estimate.trim() === '') {
-         if (estimate !== null) {
-            alert('Estimasi waktu wajib diisi.');
+            // cari tombol berdasarkan atribut onclick agar tidak bergantung pada event global
+            const deliveryButton = document.querySelector(`button[onclick="setDelivery(${orderId})"]`);
+            if (!deliveryButton) return;
+            const cardElement = deliveryButton.closest('.order-card');
+            const approveButton = cardElement ? cardElement.querySelector('button[onclick^="approveOrder"]') : null;
+            const rejectButton = cardElement ? cardElement.querySelector('button[onclick^="rejectOrder"]') : null;
+
+            // disable tombol
+            deliveryButton.disabled = true;
+            deliveryButton.textContent = 'Processing...';
+            if (approveButton) approveButton.disabled = true;
+            if (rejectButton) rejectButton.disabled = true;
+
+            const xhr = new XMLHttpRequest();
+            xhr.open('POST', '/api/set_delivery.php', true);
+            xhr.setRequestHeader('Content-Type', 'application/json');
+
+            xhr.onload = function() {
+                let responseData = null;
+                try {
+                    responseData = JSON.parse(xhr.responseText);
+                } catch (e) {
+                    alert('Format respons server tidak valid.');
+                    enableButtons();
+                    return;
+                }
+
+                if (xhr.status >= 200 && xhr.status < 300 && responseData.success) {
+                    alert(responseData.message);
+                    const currentStatusFilter = document.getElementById('status-filter').value;
+                    fetchAndRenderOrders(currentStatusFilter, currentPage, currentSearchTerm);
+                } else {
+                    alert('Gagal mengatur pengiriman: ' + (responseData.message || `Error ${xhr.status}`));
+                    enableButtons();
+                }
+            };
+
+            xhr.onerror = function() {
+                alert('Tidak dapat terhubung ke server.');
+                enableButtons();
+            };
+
+            xhr.send(JSON.stringify({ order_id: orderId, delivery_estimate: estimate.trim() }));
+
+            function enableButtons() {
+                if (deliveryButton) {
+                    deliveryButton.disabled = false;
+                    deliveryButton.textContent = 'Kirim Barang';
+                }
+                if (approveButton) approveButton.disabled = false;
+                if (rejectButton) rejectButton.disabled = false;
+            }
         }
-        return;
-    }
-
-    // ari elemen-elemen spesifik
-    const cardElement = event.target.closest('.order-card');
-    if (!cardElement) return;
-
-    const deliveryButton = cardElement.querySelector('button[onclick^="setDelivery"]');
-    const actionContainer = cardElement.querySelector('.order-actions');
-    const statusBadge = cardElement.querySelector('.status-badge');
-
-    // disable tombol
-    if (deliveryButton) {
-        deliveryButton.disabled = true;
-        deliveryButton.textContent = 'Processing...';
-    }
-
-    const xhr = new XMLHttpRequest();
-    xhr.open('POST', '/api/set_delivery.php', true);
-    xhr.setRequestHeader('Content-Type', 'application/json');
-
-    xhr.onload = function() {
-        let responseData = null;
-        try {
-            responseData = JSON.parse(xhr.responseText);
-        } catch(e) {alert('Format respons server tidak valid.'); enableButton(); return; }
-
-        if (xhr.status >= 200 && xhr.status < 300 && responseData.success) {
-            alert(responseData.message);
-            const currentStatusFilter = document.getElementById('status-filter').value;
-            fetchAndRenderOrders(currentStatusFilter, currentPage, currentSearchTerm); 
-
-        } else {
-            alert('Gagal mengatur pengiriman: ' + (responseData.message || `Error ${xhr.status}`)); enableButton();
-        }
-    };
-
-    xhr.onerror = function() { alert('Tidak dapat terhubung ke server.'); enableButton();};
-
-    xhr.send(JSON.stringify({ order_id: orderId, delivery_estimate: estimate.trim() }));
-
-    function enableButton() {
-        if (deliveryButton) {
-             deliveryButton.disabled = false;
-             deliveryButton.textContent = 'Kirim Barang';
-        }
-    }
+    );
 }
