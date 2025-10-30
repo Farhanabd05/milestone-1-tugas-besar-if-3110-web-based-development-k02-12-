@@ -29,6 +29,7 @@ include 'component/navbar.php';
         <link rel="stylesheet" href="/style/product_details.css">
     </head>
     <body>
+        <div id="toast-container"></div>
         <div class="container">
             <div id="product-details">
                 <!-- dihandle js -->

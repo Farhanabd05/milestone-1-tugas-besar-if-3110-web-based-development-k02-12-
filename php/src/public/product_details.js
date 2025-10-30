@@ -140,7 +140,7 @@ document.addEventListener("DOMContentLoaded", ()=>{
                             
                             <div class="quantity-control">
                                 <button id="dec-btn">−</button>
-                                <input id="quantity-input" type="number" value="0" min="0" max="${product.stock || 0}" readonly>
+                                <input id="quantity-input" type="number" value="${cart.quantity}" min="0" max="${product.stock || 0}" readonly>
                                 <button id="inc-btn">+</button>
                             </div>
                      </div>
@@ -210,7 +210,8 @@ document.addEventListener("DOMContentLoaded", ()=>{
                                 try {
                                     const updateData = JSON.parse(xhrUpdateCart.responseText);
                                     if (updateData.success) {
-                                        alert(updateData.message); // alert sementara
+                                        // alert(updateData.message); // alert sementara
+                                        showToast(updateData.message);
                                         updateNavbarCartCount(updateData.cartCount); 
                                     } else {
                                         alert("Gagal: " + updateData.message);
@@ -257,3 +258,24 @@ document.addEventListener("DOMContentLoaded", ()=>{
     xhrLoad.send();
 
 });
+
+// toast
+function showToast(message, duration=3000){
+    const container = document.getElementById('toast-container');
+
+    const toast = document.createElement('div');
+    toast.className = 'toast';
+    toast.innerText = message;
+    container.appendChild(toast);
+
+    setTimeout(() => {
+        toast.classList.add('show');
+    }, 50);
+
+    setTimeout(() => {
+        toast.classList.remove('show');
+        setTimeout(() => {
+            container.removeChild(toast);
+        }, 300);
+    }, duration);
+}
