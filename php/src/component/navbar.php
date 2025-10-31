@@ -1,12 +1,12 @@
 <link rel="stylesheet" href="/style/navbar.css">
 <nav>
      <ul>
-         <li class="nav-logo">
-             <a href="/discovery.php">
+        <li class="nav-logo">
+            <a href="/discovery.php">
                  <div class="logo-placeholder">N</div>
                  NimonsPedia
-             </a>
-         </li>
+            </a>
+        </li>  
         <?php if ($userRole === 'BUYER'): ?>
             <li class="nav-cart">
                 <a href="/cart.php">
@@ -16,6 +16,18 @@
                     </span>
                 </a>
             </li>
+        <?php endif; ?>
+        
+        <li class="hamburger-container">
+            <button class="hamburger" onclick="toggleMobileMenu()">
+                <span></span>
+                <span></span>
+                <span></span>
+            </button>
+        </li>
+        
+        <!-- Desktop Menu Items -->
+        <?php if ($userRole === 'BUYER'): ?>
             <li>
                 <a href="order_history.php">
                     History
@@ -50,6 +62,43 @@
              </li>
          <?php endif; ?>
      </ul>
+     
+     <!-- Mobile Menu Dropdown -->
+     <div class="mobile-menu" id="mobile-menu">
+         <ul>
+             <?php if ($userRole === 'BUYER'): ?>
+                 <li>
+                     <a href="order_history.php">History</a>
+                 </li>
+                 <li>
+                     <div class="nav-balance">
+                         <span class="balance-amount">Rp<?= number_format($balance, 0, ',', '.') ?></span>
+                         <button class="topup-btn" onclick="openTopUpModal()">Top-up</button>
+                     </div>
+                 </li>
+                 <li><a href="/profile.php">Profil</a></li> 
+                 <li><a href="#" class="btn-logout" onclick="logout()">Keluar</a></li>
+     
+             <?php elseif ($userRole === 'SELLER'): ?>
+                 <li><a href="/dashboard.php">Dashboard</a></li>
+                 <li><a href="/product_management.php">Produk</a></li>
+                 <li><a href="/order_management.php">Orders</a></li>
+                 <li>
+                     <div class="nav-balance">
+                         <span>💰 Saldo:</span>
+                         <span class="balance-amount">Rp<?= number_format($storeBalance, 0, ',', '.') ?></span>
+                     </div>
+                 </li>
+                 <li><a href="#" class="btn-logout" onclick="logout()">Keluar</a></li>
+     
+             <?php else: ?>
+                 <li class="nav-auth">
+                     <a href="/login.php" class="btn-login">Masuk</a>
+                     <a href="/register.php" class="btn-register">Daftar</a>
+                 </li>
+             <?php endif; ?>
+         </ul>
+     </div>
  </nav>
 
 <div id="topup-modal-overlay" class="modal-overlay">
@@ -71,6 +120,35 @@
     </div>
 </div>
 <script>
+    function toggleMobileMenu() {
+        const hamburger = document.querySelector('.hamburger');
+        const mobileMenu = document.getElementById('mobile-menu');
+        
+        hamburger.classList.toggle('active');
+        mobileMenu.classList.toggle('active');
+    }
+    
+    // Close mobile menu when clicking outside
+    document.addEventListener('click', function(event) {
+        const hamburger = document.querySelector('.hamburger');
+        const mobileMenu = document.getElementById('mobile-menu');
+        const nav = document.querySelector('nav');
+        
+        if (!nav.contains(event.target) && mobileMenu.classList.contains('active')) {
+            hamburger.classList.remove('active');
+            mobileMenu.classList.remove('active');
+        }
+    });
+    
+    // Close mobile menu when clicking menu item
+    document.querySelectorAll('.mobile-menu a').forEach(link => {
+        link.addEventListener('click', function() {
+            const hamburger = document.querySelector('.hamburger');
+            const mobileMenu = document.getElementById('mobile-menu');
+            hamburger.classList.remove('active');
+            mobileMenu.classList.remove('active');
+        });
+    });
     function logout() {
         if (confirm('Apakah Anda yakin ingin logout?')) {
             const xhr = new XMLHttpRequest();
