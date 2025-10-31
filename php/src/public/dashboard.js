@@ -50,7 +50,7 @@ document.addEventListener('DOMContentLoaded', () => {
                     statsGridContainer.innerHTML += createStatCard('Total Produk Aktif', stats.total_products ?? 0);
                     statsGridContainer.innerHTML += createStatCard('Pesanan Pending', stats.pending_orders ?? 0);
                     statsGridContainer.innerHTML += createStatCard('Produk Stok Menipis (<10)', stats.low_stock_products ?? 0);
-                    statsGridContainer.innerHTML += createStatCard('Total Pendapatan (Received)', `Rp ${(stats.total_revenue ?? 0).toLocaleString('id-ID')}`);
+                    statsGridContainer.innerHTML += createStatCard('Pesanan Selesai (Diterima)', stats.completed_orders ?? 0);
 
                 } else {
                     // tampilin pesan error dari API jika success = false

@@ -142,10 +142,6 @@ function renderOrders(orders) {
                     ${itemsHtml}
                 </div>
                 <div class="order-footer">
-                    <div>
-                        <strong>Total Pesanan:</strong>
-                        <span class="total-amount">Rp ${Number(order.total_price || 0).toLocaleString('id-ID')}</span>
-                    </div>
                     <button type="button" 
                             onclick="toggleOrderDetails(${order.order_id})">
                         Lihat Detail
