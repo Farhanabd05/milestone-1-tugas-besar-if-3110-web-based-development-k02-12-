@@ -103,7 +103,5 @@ include 'component/navbar.php';
     </form>
 <script src="public/store_details.js"></script>
 </body>
-<footer>
-    <div class="discovery-footer"></div>
-</footer>
+<?php include 'component/footer.php'?>
 </html>
