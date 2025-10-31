@@ -17,20 +17,8 @@ include 'component/navbar.php';
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Dashboard Seller</title>
     <script src="/public/dashboard.js" defer></script>
-
-    <style>
-        body { font-family: sans-serif; margin: 2em; background-color: #f8f9fa; }
-        .dashboard-container { max-width: 900px; margin: auto; background-color: #fff; padding: 20px; border-radius: 8px; box-shadow: 0 2px 4px rgba(0,0,0,0.1); }
-        .store-info { border-bottom: 1px solid #eee; padding-bottom: 15px; margin-bottom: 20px; }
-        .stats-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 15px; margin-bottom: 25px; }
-        .stat-card { border: 1px solid #ddd; border-radius: 5px; padding: 15px; text-align: center; background-color: #f9f9f9; }
-        .stat-card h3 { margin-top: 0; margin-bottom: 5px; font-size: 1.1em; color: #555; }
-        .stat-card .value { font-size: 1.8em; font-weight: bold; color: #333; }
-        .actions-container { display: flex; gap: 10px; flex-wrap: wrap; }
-        .actions-container button { padding: 10px 15px; font-size: 1em; cursor: pointer; background-color: #007bff; color: white; border: none; border-radius: 5px; }
-        .actions-container button:hover { background-color: #0056b3; }
-        #loading-stats { color: #888; font-style: italic; }
-    </style>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href='style/dashboard.css'>
 </head>
 <body>
 
