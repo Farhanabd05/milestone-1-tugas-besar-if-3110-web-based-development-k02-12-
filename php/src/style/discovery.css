@@ -6,7 +6,6 @@ body{
 
 .discovery-header{
     width: 100%;
-    
     aspect-ratio: 5 / 1;
     border-radius: 8px;
     background: linear-gradient(90deg, #28a745, #00c851);
@@ -15,6 +14,7 @@ body{
 }
 .discovery-header img{
     width: 100%;
+    height: 100%;
     object-fit: cover;
 }
 
