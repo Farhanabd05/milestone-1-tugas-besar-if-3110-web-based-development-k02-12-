@@ -16,6 +16,9 @@ body{
 
 .discovery-footer{
     width: 100%;
+    padding-left: 8px;
+    padding-right: 8px;
+
     aspect-ratio: 5 / 1;
     border-radius: 0px;
     background: #aaa;
@@ -182,6 +185,10 @@ body{
         width: 100%;
     }
 
+    .container-search-box {
+        width: 90% ;
+    }
+
     .filter-btn {
         width: 100%;
     }
@@ -195,7 +202,7 @@ body{
     }
 
     #product-grid{
-        grid-template-columns: repeat(2, 1fr);
+        grid-template-columns: repeat(2, minmax(150px, 1fr));
         gap: 0px;
     }
 
