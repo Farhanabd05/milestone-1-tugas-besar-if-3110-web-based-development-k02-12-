@@ -23,9 +23,7 @@ if (count($products) > 0):
                 <a href="/<?= $storeSlug ?>/<?= $productSlug ?>?product_id=<?= $product['product_id'] ?>&&store_id=<?= $product['store_id'] ?>">
                     <div class="product-card-inner">
                         <div class="product-image-wrapper">
-                            <!-- <img src="<?= htmlspecialchars($product['main_image_path']) ?>" alt="product image"> -->
-                            <!-- TODO: RETURN TO NORMAL. THIS ISDEBUGGING ONLY -->
-                            <img src="/public/uploads/products/neso.jpg" alt="product image">
+                            <img src="<?= htmlspecialchars($product['main_image_path']) ?>" alt="product image">
                         </div>
                             
                             <p class="product-name"><?= htmlspecialchars($product['product_name']) ?></p>

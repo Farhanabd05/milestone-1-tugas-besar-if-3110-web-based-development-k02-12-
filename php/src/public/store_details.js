@@ -18,7 +18,7 @@ function loadStore(){
             const container = document.getElementById("storeInfo");
             const store = data.store;
             container.innerHTML = `
-                <img src="${store.store_logo_path}" alt="product image" width="150">
+                <img src="${store.store_logo_path}" alt="product image" width="150"  onerror="this.onerror=null; this.src='/public/uploads/ui/placeholder.png'">
                 <div>
                     <h3>${store.store_name}</h3>
                     <p>${store.store_description}</p>
@@ -79,9 +79,7 @@ function loadProducts(){
                     <a href="/${storeSlug}/${productSlug}?product_id=${product.product_id}&&store_id=${product.store_id}">
                         <div class="product-card-inner">
                             <div class="product-image-wrapper">
-                                <!-- <img src="${product.main_image_path}" alt="product image"> -->
-                                <!-- TODO: RETURN TO NORMAL. THIS ISDEBUGGING ONLY -->
-                                <img src="/public/uploads/products/neso.jpg" alt="product image">
+                                <img src="${product.main_image_path}" alt="product image" onerror="this.onerror=null; this.src='/public/uploads/ui/placeholder.png'">
                             </div>
                                 <p class="product-name">${product.product_name}</p>
                                 <p class="product-price">Rp${price} ${stockIcon}</p>

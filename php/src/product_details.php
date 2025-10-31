@@ -35,10 +35,6 @@ include 'component/navbar.php';
                 <!-- dihandle js -->
             </div>
         </div>
-
-    <!-- TODO: -->
-    <!-- Mekanisme add to cart -->
-    <!-- toast notification after adding to cart -->
     <script src="/public/product_details.js"></script>
     </body>
 </html>

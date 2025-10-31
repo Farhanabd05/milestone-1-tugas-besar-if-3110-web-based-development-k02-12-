@@ -111,9 +111,10 @@ document.addEventListener("DOMContentLoaded", ()=>{
                         <!-- Image Section -->
                         <div class="image-section">
                             <img 
-                                src="${product.main_image_path || '/images/products/placeholder.png'}" 
+                                src="${product.main_image_path}" 
                                 alt="${product.product_name || 'Product'}" 
                                 class="product-image"
+                                onerror="this.onerror=null; this.src='/public/uploads/ui/placeholder.png'"
                             >
                         </div>
 

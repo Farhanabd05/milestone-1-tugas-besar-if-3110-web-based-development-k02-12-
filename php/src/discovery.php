@@ -31,7 +31,9 @@ include 'component/navbar.php';
         <title>Product Discovery</title>
     </head>
     <body>
-    <div class="discovery-header"></div>
+    <div class="discovery-header">
+        <img src="/public/uploads/ui/banner.png">
+    </div>
     
     <!-- Filter, form hanlding -->
     <form method="get" id="searchForm">
