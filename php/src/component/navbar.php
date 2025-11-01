@@ -2,10 +2,18 @@
 <nav>
      <ul>
         <li class="nav-logo">
-            <a href="/discovery.php">
-                 <div class="logo-placeholder">N</div>
-                 NimonsPedia
-            </a>
+            <?php if ($userRole === 'BUYER'): ?>
+                <a href="/discovery.php">
+                    <div class="logo-placeholder">N</div>
+                    NimonsPedia
+                </a>
+            <?php endif; ?>
+            <?php if ($userRole === 'SELLER'): ?>
+                <a href="/dashboard.php">
+                    <div class="logo-placeholder">N</div>
+                    NimonsPedia
+                </a>
+            <?php endif; ?>
         </li>  
         <?php if ($userRole === 'BUYER'): ?>
             <li class="nav-cart">
