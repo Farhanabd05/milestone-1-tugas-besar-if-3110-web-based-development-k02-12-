@@ -44,7 +44,7 @@ document.addEventListener('DOMContentLoaded', () => {
                         storeInfoContainer.innerHTML = `
                             <h2>${stats.store_info.store_name || 'Nama Toko'}</h2>
                             <p>${stats.store_info.store_description || '<i>Deskripsi belum diisi.</i>'}</p>
-                            <p><strong>Saldo Toko:</strong> Rp ${(stats.store_info.balance || 0).toLocaleString('id-ID')}</p>
+                            <p><strong>Total Pendapatan:</strong> Rp ${(stats.store_info.balance || 0).toLocaleString('id-ID')}</p>
                             `;
                     } else {
                          storeInfoContainer.innerHTML = '<p style="color:red;">Gagal memuat info toko.</p>';
@@ -116,7 +116,7 @@ document.addEventListener('DOMContentLoaded', () => {
 
         // data Rangkuman Toko
         csvContent += `Nama Toko,"${stats.store_info.store_name}"\n`;
-        csvContent += `Saldo Toko,${stats.store_info.balance}\n`;
+        csvContent += `Total Pendapatan,${stats.store_info.balance}\n`;
         
         // data Statistik
         csvContent += `Total Produk Aktif,${stats.total_products}\n`;
