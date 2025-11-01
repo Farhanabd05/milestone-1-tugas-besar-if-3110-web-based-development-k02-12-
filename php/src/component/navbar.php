@@ -5,24 +5,29 @@
             <?php if ($userRole === 'BUYER'): ?>
                 <a href="/discovery.php">
                     <div class="logo-placeholder">N</div>
-                    NimonsPedia
                 </a>
             <?php endif; ?>
             <?php if ($userRole === 'SELLER'): ?>
                 <a href="/dashboard.php">
                     <div class="logo-placeholder">N</div>
-                    NimonsPedia
                 </a>
             <?php endif; ?>
         </li>  
         <?php if ($userRole === 'BUYER'): ?>
             <li class="nav-cart">
                 <a href="/cart.php">
-                    Keranjang
+                    <!-- MENGGUNAKAN ICON SVG YANG ADA DI PATH public/icons/cart.svg -->
+                    <img src="../style/icons/shopping-cart.svg" alt="Keranjang" class="icon">
                     <span id="cart-badge" style="display: <?= $cartCount > 0 ? 'inline-block' : 'none' ?>;">
                          <?= $cartCount ?>
                     </span>
                 </a>
+            </li>
+            <li class="nav-balance-mobile">
+                <div class="nav-balance">
+                    <span class="balance-amount" data-balance="<?= $balance ?>">Rp<?= number_format($balance, 0, ',', '.') ?></span>
+                    <button class="topup-btn" onclick="openTopUpModal()">+</button>
+                </div>
             </li>
         <?php endif; ?>
         
@@ -37,16 +42,17 @@
         <!-- Desktop Menu Items -->
         <?php if ($userRole === 'BUYER'): ?>
             <li>
-                <a href="order_history.php">
+                <a href="/order_history.php">
                     History
                 </a>
             </li>
-            <li>
-                <div class="nav-balance">
-                    <span class="balance-amount">Rp<?= number_format($balance, 0, ',', '.') ?></span>
-                    <button class="topup-btn" onclick="openTopUpModal()">Top-up</button>
-                </div>
-            </li>
+            <li class="nav-balance-desktop">
+                 <div class="nav-balance">
+                    <span class="balance-amount" data-balance="<?= $balance ?>">Rp<?= number_format($balance, 0, ',', '.') ?></span>
+                    <button class="topup-btn" onclick="openTopUpModal()">+</button>
+                 </div>
+             </li>
+
             <li><a href="/profile.php"> Profil</a></li> 
             <li><a href="#" class="btn-logout" onclick="logout()">Keluar</a></li>
 
@@ -76,13 +82,7 @@
          <ul>
              <?php if ($userRole === 'BUYER'): ?>
                  <li>
-                     <a href="order_history.php">History</a>
-                 </li>
-                 <li>
-                     <div class="nav-balance">
-                         <span class="balance-amount">Rp<?= number_format($balance, 0, ',', '.') ?></span>
-                         <button class="topup-btn" onclick="openTopUpModal()">Top-up</button>
-                     </div>
+                     <a href="/order_history.php">History</a>
                  </li>
                  <li><a href="/profile.php">Profil</a></li> 
                  <li><a href="#" class="btn-logout" onclick="logout()">Keluar</a></li>
@@ -261,4 +261,37 @@
             event.stopPropagation(); // hentikan klik di konten agar tidak menutup modal
         };
     }
+    // Format balance untuk mobile (50K, 1.2M, dll)
+    function formatBalanceMobile() {
+        if (window.innerWidth <= 1024) {
+            const balanceElements = document.querySelectorAll('.nav-balance-mobile .balance-amount');
+            balanceElements.forEach(el => {
+                const rawBalance = parseFloat(el.getAttribute('data-balance'));
+                if (isNaN(rawBalance)) return;
+                
+                let formatted;
+                if (rawBalance >= 1000000) {
+                    formatted = (rawBalance / 1000000).toFixed(1).replace('.0', '') + 'M';
+                } else if (rawBalance >= 1000) {
+                    formatted = (rawBalance / 1000).toFixed(1).replace('.0', '') + 'K';
+                } else {
+                    formatted = rawBalance.toString();
+                }
+                
+                el.textContent = 'Rp' + formatted;
+            });
+        } else {
+            // Kembalikan format lengkap untuk desktop
+            const balanceElements = document.querySelectorAll('.balance-amount');
+            balanceElements.forEach(el => {
+                const rawBalance = parseFloat(el.getAttribute('data-balance'));
+                if (isNaN(rawBalance)) return;
+                el.textContent = 'Rp' + rawBalance.toLocaleString('id-ID');
+            });
+        }
+    }
+    
+    // Jalankan saat load dan resize
+    formatBalanceMobile();
+    window.addEventListener('resize', formatBalanceMobile);
 </script>

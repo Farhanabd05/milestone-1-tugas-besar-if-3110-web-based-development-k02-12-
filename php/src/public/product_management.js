@@ -83,15 +83,17 @@ document.addEventListener('DOMContentLoaded', () => {
         products.forEach(p => {
             tableHtml += `
                 <tr id="product-row-${p.product_id}">
-                    <td><img src="${p.main_image_path || '/images/placeholder.png'}" alt="${p.product_name}"></td>
+                    <td><img class="product-image" src="${p.main_image_path || '/images/placeholder.png'}" alt="${p.product_name}"></td>
                     <td>${escapeHTML(p.product_name)}</td>
                     <td>${escapeHTML(p.category_name) || '-'}</td>
                     <td>Rp ${Number(p.price).toLocaleString('id-ID')}</td>
                     <td>${p.stock}</td>
                     <td class="actions">
-                        <a href="/edit_product.php?product_id=${p.product_id}" class="btn-edit">Edit</a>
+                        <a href="/edit_product.php?product_id=${p.product_id}" class="btn-edit">
+                            <img src="../style/icons/pen-line.svg" alt="Edit" style="width:20px; height:20px;">
+                        </a>
                         <button type="button" class="btn-delete delete-button" data-product-id="${p.product_id}" data-product-name="${escapeHTML(p.product_name)}">
-                            Hapus
+                            <img src="../style/icons/trash-white.svg" alt="Hapus" style="width:20px; height:20px;">
                         </button>
                     </td>
                 </tr>
@@ -135,8 +137,8 @@ document.addEventListener('DOMContentLoaded', () => {
     });
 
     productListContainer.addEventListener('click', (e) => {
-        if (e.target && e.target.classList.contains('delete-button')) {
-            const button = e.target;
+        const button = e.target.closest('.delete-button');
+        if (button) {
             const productId = button.dataset.productId;
             const productName = button.dataset.productName;
             handleDeleteProduct(productId, productName, button);

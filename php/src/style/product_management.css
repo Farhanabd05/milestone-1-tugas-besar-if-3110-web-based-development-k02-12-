@@ -119,19 +119,31 @@ select:focus {
     background-color: #f9f9f9;
 }
 
-#product-list img { 
-    width: 80px; 
-    height: 80px; 
-    object-fit: cover; 
-    border-radius: 8px; 
+#product-list .product-image {
+    width: 80px;
+    height: 80px;
+    object-fit: cover;
+    border-radius: 8px;
     border: 1px solid #e5e5e5;
+}
+
+#product-list .actions img {
+    width: 20px;
+    height: 20px;
+    display: block;
+    border: none;
 }
 #product-list .actions {
     text-align: left;
+    display: flex;
+    gap: 8px;
+    align-items: center;
 }
 #product-list .actions a, 
 #product-list .actions button {
-    margin-right: 8px; 
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
     padding: 8px 12px; 
     text-decoration: none; 
     cursor: pointer;
@@ -153,7 +165,8 @@ select:focus {
 }
 #product-list .actions .btn-delete { 
     background-color: #dc3545; 
-    color: white; 
+    color: white;
+    border: none;
 }
 #product-list .actions .btn-delete:hover {
     background-color: #c82333;

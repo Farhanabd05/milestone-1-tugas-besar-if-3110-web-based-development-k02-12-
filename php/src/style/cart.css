@@ -65,14 +65,19 @@ body {
 .item-card:last-child {
     border-bottom: none;
 }
-.item-card img { 
+.item-card .cart-image { 
     width: 80px; 
     height: 80px; 
     object-fit: cover; 
     border-radius: 8px;
     border: 1px solid #e5e5e5;
 }
-
+.item-card .button .img {
+    width: 80px; 
+    height: 80px; 
+    object-fit: cover; 
+    border: none;
+}
 /* Info Item (Nama, Harga, Subtotal) */
 .item-info {
     flex: 1;
@@ -103,15 +108,62 @@ body {
     gap: 12px;
     align-items: flex-end;
 }
-.item-actions .quantity-input { 
-    width: 60px; 
-    text-align: center; 
-    padding: 8px;
-    font-size: 14px;
+
+.item-actions .quantity-control { 
+    display: flex; 
+    align-items: center; 
+    gap: 0; 
     border: 1px solid #e5e5e5;
-    border-radius: 6px;
-    font-family: 'Inter', sans-serif;
+    border-radius: 8px;
+    overflow: hidden;
+    background: white;
 }
+
+.item-actions .qty-btn { 
+    width: 32px; 
+    height: 32px; 
+    border: none;
+    background: white; 
+    color: #00AA5B; 
+    font-size: 18px; 
+    font-weight: 600;
+    cursor: pointer; 
+    transition: all 0.2s;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+}
+
+.item-actions .qty-btn:hover { 
+    background: #f7f7f7; 
+}
+
+.item-actions .qty-btn:active {
+    background: #e5e5e5;
+}
+
+.item-actions .quantity-input { 
+    width: 50px; 
+    height: 32px;
+    text-align: center; 
+    padding: 0;
+    font-size: 14px;
+    font-weight: 600;
+    border: none;
+    border-left: 1px solid #e5e5e5;
+    border-right: 1px solid #e5e5e5;
+    font-family: 'Inter', sans-serif;
+    background: white;
+    -moz-appearance: textfield; /* Hapus panah di Firefox */
+}
+
+/* Hapus panah di Chrome, Safari, Edge */
+.item-actions .quantity-input::-webkit-outer-spin-button,
+.item-actions .quantity-input::-webkit-inner-spin-button {
+    -webkit-appearance: none;
+    margin: 0;
+}
+
 .item-actions .delete-item-btn { 
     background-color: transparent;
     color: #ff4747;

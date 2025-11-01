@@ -428,3 +428,49 @@ nav a:hover {
         padding: 1px 5px;
     }
 }
+
+.icon {
+    width: 20px;
+    height: 20px;
+}
+
+.nav-balance-mobile {
+    display: none; /* hidden di desktop */
+}
+
+.nav-balance-desktop {
+    display: flex; /* visible di desktop */
+}
+
+@media (max-width: 1024px) {
+    .nav-balance-mobile {
+        display: flex !important;
+        margin-left: auto;
+        margin-right: 0;
+    }
+    
+    .nav-balance-desktop {
+        display: none !important;
+    }
+    
+    .nav-balance-mobile .nav-balance {
+        padding: 6px 12px;
+        gap: 6px;
+        font-size: 12px;
+    }
+    
+    .nav-balance-mobile .balance-amount {
+        font-size: 12px;
+        font-weight: 700;
+    }
+    
+    .nav-balance-mobile .topup-btn {
+        padding: 4px 10px;
+        font-size: 14px;
+        min-width: 28px;
+    }
+    
+    .nav-cart {
+        margin-left: 0;
+    }
+}

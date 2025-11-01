@@ -51,44 +51,46 @@ function loadCartData() {
 
 function renderCartItems(stores) {
     const itemsContainer = document.getElementById('cart-items-container');
-    itemsContainer.innerHTML = ''; // (hapus loading)
+    itemsContainer.innerHTML = '';
 
     if (!stores || stores.length === 0) {
-        //biarin kosong, CSS :empty::after akan menampilkan pesan
         return;
     }
 
     stores.forEach(store => {
-        // Buat header toko
         itemsContainer.innerHTML += `<h3 class="store-group">${store.store_name}</h3>`;
         
-        // Loop item di toko
         store.items.forEach(item => {
             const itemSubtotal = item.price * item.quantity;
             itemsContainer.innerHTML += `
                 <div class="item-card" id="item-card-${item.cart_item_id}">
-                    <img src="${item.thumbnail_path || '/images/products/placeholder.png'}" alt="${item.product_name}">
+                    <img class="cart-image" src="${item.thumbnail_path || '/images/products/placeholder.png'}" alt="${item.product_name}">
                     <div class="item-info">
                         <strong>${item.product_name}</strong>
                         <p>Rp ${Number(item.price).toLocaleString('id-ID')}</p>
                         <p id="subtotal-${item.cart_item_id}">Subtotal: Rp ${itemSubtotal.toLocaleString('id-ID')}</p>
                     </div>
                     <div class="item-actions">
-                        <input 
-                            type="number" 
-                            class="quantity-input"
-                            value="${item.quantity}" 
-                            min="1" 
-                            max="${item.stock}" 
-                            data-cart-id="${item.cart_item_id}"
-                            data-product-id="${item.product_id}"
-                            data-price="${item.price}"
-                        >
+                        <div class="quantity-control">
+                            <button class="qty-btn qty-dec" data-cart-id="${item.cart_item_id}" data-product-id="${item.product_id}" data-price="${item.price}" data-max="${item.stock}">−</button>
+                            <input 
+                                type="number" 
+                                class="quantity-input"
+                                value="${item.quantity}" 
+                                min="1" 
+                                max="${item.stock}" 
+                                data-cart-id="${item.cart_item_id}"
+                                data-product-id="${item.product_id}"
+                                data-price="${item.price}"
+                                data-max="${item.stock}"
+                            >
+                            <button class="qty-btn qty-inc" data-cart-id="${item.cart_item_id}" data-product-id="${item.product_id}" data-price="${item.price}" data-max="${item.stock}">+</button>
+                        </div>
                         <button 
                             class="delete-item-btn" 
                             data-cart-id="${item.cart_item_id}"
                         >
-                            Hapus
+                            <img src="../style/icons/trash-red.svg" alt="Hapus" class="trash-icon" style="width:20px; height:20px; color: red;">
                         </button>
                     </div>
                 </div>
@@ -129,7 +131,7 @@ function renderCartSummary(stores) {
 }
 
 function attachCartEventListeners() {
-    // listener untuk tombol HAPUS
+    // Listener untuk tombol HAPUS
     document.querySelectorAll('.delete-item-btn').forEach(button => {
         button.addEventListener('click', (e) => {
             const cartItemId = e.target.getAttribute('data-cart-id');
@@ -137,27 +139,55 @@ function attachCartEventListeners() {
         });
     });
 
-    // listener untuk input Kuantitas
-    document.querySelectorAll('.quantity-input').forEach(input => {
-        input.addEventListener('change', (e) => { // 'change' lebih baik drpd 'input' agar tdk terlalu sering call API
+    // Listener untuk tombol + dan -
+    document.querySelectorAll('.qty-btn').forEach(button => {
+        button.addEventListener('click', (e) => {
             const cartItemId = e.target.getAttribute('data-cart-id');
             const productId = e.target.getAttribute('data-product-id');
             const price = e.target.getAttribute('data-price');
-            let newQuantity = parseInt(e.target.value, 10);
-            const maxStock = parseInt(e.target.max, 10);
+            const maxStock = parseInt(e.target.getAttribute('data-max'), 10);
             
-            // validasi
-            if (isNaN(newQuantity) || newQuantity < 0) {
-                newQuantity = 0; // Jika input aneh, set 0 (akan dihapus)
+            const input = e.target.parentElement.querySelector('.quantity-input');
+            let currentQty = parseInt(input.value, 10);
+            
+            if (e.target.classList.contains('qty-inc')) {
+                if (currentQty < maxStock) {
+                    currentQty++;
+                } else {
+                    alert(`Stok produk tidak mencukupi (tersedia: ${maxStock}).`);
+                    return;
+                }
+            } else if (e.target.classList.contains('qty-dec')) {
+                if (currentQty > 1) {
+                    currentQty--;
+                }
             }
-            if (newQuantity > maxStock) {
-                newQuantity = maxStock;
+            
+            input.value = currentQty;
+            handleQuantityChange(cartItemId, productId, currentQty, price, input);
+        });
+    });
+
+    // Listener untuk input manual
+    document.querySelectorAll('.quantity-input').forEach(input => {
+        input.addEventListener('change', (e) => {
+            const cartItemId = e.target.getAttribute('data-cart-id');
+            const productId = e.target.getAttribute('data-product-id');
+            const price = e.target.getAttribute('data-price');
+            const maxStock = parseInt(e.target.getAttribute('data-max'), 10);
+            
+            let newQty = parseInt(e.target.value, 10);
+            
+            // Validasi input
+            if (isNaN(newQty) || newQty < 1) {
+                newQty = 1;
+            } else if (newQty > maxStock) {
                 alert(`Stok produk tidak mencukupi (tersedia: ${maxStock}).`);
-                e.target.value = newQuantity; // set input ke nilai max
+                newQty = maxStock;
             }
             
-            // call API update
-            handleQuantityChange(cartItemId, productId, newQuantity, price, e.target);
+            e.target.value = newQty;
+            handleQuantityChange(cartItemId, productId, newQty, price, e.target);
         });
     });
 }
