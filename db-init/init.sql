@@ -27,13 +27,44 @@ CREATE TYPE order_status AS ENUM ('waiting_approval', 'approved', 'rejected', 'o
     
 
     CREATE TABLE Product (
-        product_id SERIAL PRIMARY KEY, store_id INT NOT NULL, product_name VARCHAR(255) NOT NULL,
-        description TEXT, price INT NOT NULL CHECK (price >= 0), stock INT NOT NULL DEFAULT 0 CHECK (stock >= 0),
-        main_image_path VARCHAR(255), created_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
-        updated_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP, deleted_at TIMESTAMP NULL,
+        product_id SERIAL PRIMARY KEY, 
+        store_id INT NOT NULL, 
+        product_name VARCHAR(255) NOT NULL,
+        description TEXT, 
+        price INT NOT NULL CHECK (price >= 0), 
+        stock INT NOT NULL DEFAULT 0 CHECK (stock >= 0),
+        main_image_path VARCHAR(255), 
+        
+        tags TEXT[] NULL, -- KOLOM TAG BARU (PostgreSQL Array)
+        
+        created_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
+        updated_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP, 
+        deleted_at TIMESTAMP NULL,
+        
+        search_vector tsvector,
+        
         FOREIGN KEY (store_id) REFERENCES Store(store_id)
     );
-    
+
+    -- BUAT FUNCTION UNTUK UPDATE SEARCH VECTOR
+    CREATE OR REPLACE FUNCTION update_product_search_vector()
+    RETURNS TRIGGER AS $$
+    BEGIN
+        NEW.search_vector := to_tsvector('english', 
+            COALESCE(NEW.product_name, '') || ' ' || 
+            COALESCE(NEW.description, '') || ' ' || 
+            COALESCE(array_to_string(NEW.tags, ' '), '')
+        );
+        RETURN NEW;
+    END;
+    $$ LANGUAGE plpgsql IMMUTABLE;
+
+    -- BUAT TRIGGER UNTUK AUTO-UPDATE
+    CREATE TRIGGER product_search_vector_update
+    BEFORE INSERT OR UPDATE ON Product
+    FOR EACH ROW
+    EXECUTE FUNCTION update_product_search_vector();
+        
 
     CREATE TABLE Cart_Item (
         cart_item_id SERIAL PRIMARY KEY, buyer_id INT NOT NULL, product_id INT NOT NULL,
@@ -84,340 +115,330 @@ INSERT INTO Category (name) VALUES ('Mainan & Hobi');
 INSERT INTO Category (name) VALUES ('Otomotif');
 
 --- 2. PENGGUNA (BUYER & SELLER) ---
-INSERT INTO Users (email, password, role, name, address, balance) VALUES ('buyer1@nimon.com', 'hashed_password', 'BUYER', 'drg. Almira Mulyani', 'Gg. Ir. H. Djuanda No. 4, Prabumulih, Nusa Tenggara Timur 71339', 18362790);
-INSERT INTO Users (email, password, role, name, address, balance) VALUES ('buyer2@nimon.com', 'hashed_password', 'BUYER', 'Olivia Wibowo', 'Gg. Waringin No. 3, Banda Aceh, KU 26084', 7700910);
-INSERT INTO Users (email, password, role, name, address, balance) VALUES ('buyer3@nimon.com', 'hashed_password', 'BUYER', 'R.M. Pranawa Sitorus, S.IP', 'Jalan Joyoboyo No. 2, Depok, KR 26969', 19297630);
-INSERT INTO Users (email, password, role, name, address, balance) VALUES ('buyer4@nimon.com', 'hashed_password', 'BUYER', 'Bakda Anggraini', 'Gg. Yos Sudarso No. 4, Cirebon, Kepulauan Riau 81068', 17410860);
-INSERT INTO Users (email, password, role, name, address, balance) VALUES ('buyer5@nimon.com', 'hashed_password', 'BUYER', 'Gamani Maheswara, S.E.I', 'Gang Tubagus Ismail No. 4, Sibolga, Lampung 56684', 13466850);
-INSERT INTO Users (email, password, role, name, address, balance) VALUES ('buyer6@nimon.com', 'hashed_password', 'BUYER', 'Sutan Gadang Purwanti', 'Jl. Abdul Muis No. 6, Tasikmalaya, JT 26487', 16779620);
-INSERT INTO Users (email, password, role, name, address, balance) VALUES ('buyer7@nimon.com', 'hashed_password', 'BUYER', 'dr. Lanang Pudjiastuti', 'Jalan Rajawali Timur No. 48, Langsa, Banten 58713', 18198080);
-INSERT INTO Users (email, password, role, name, address, balance) VALUES ('buyer8@nimon.com', 'hashed_password', 'BUYER', 'R.M. Dono Simanjuntak', 'Jalan Jakarta No. 85, Palopo, KB 36658', 17932530);
-INSERT INTO Users (email, password, role, name, address, balance) VALUES ('buyer9@nimon.com', 'hashed_password', 'BUYER', 'Gawati Nuraini', 'Jl. Indragiri No. 97, Bengkulu, DKI Jakarta 47886', 9511650);
-INSERT INTO Users (email, password, role, name, address, balance) VALUES ('buyer10@nimon.com', 'hashed_password', 'BUYER', 'Mahdi Latupono', 'Jl. Jamika No. 017, Depok, RI 86405', 8914730);
-INSERT INTO Users (email, password, role, name, address, balance) VALUES ('buyer11@nimon.com', 'hashed_password', 'BUYER', 'Dalimin Nainggolan, S.H.', 'Jl. Joyoboyo No. 93, Sungai Penuh, Maluku Utara 74380', 16370020);
-INSERT INTO Users (email, password, role, name, address, balance) VALUES ('buyer12@nimon.com', 'hashed_password', 'BUYER', 'Dadi Kusumo, S.E.', 'Jl. Jamika No. 245, Pekalongan, Kepulauan Bangka Belitung 58343', 12023060);
-INSERT INTO Users (email, password, role, name, address, balance) VALUES ('buyer13@nimon.com', 'hashed_password', 'BUYER', 'Karsana Astuti', 'Gg. Dipenogoro No. 6, Probolinggo, AC 59712', 10824200);
-INSERT INTO Users (email, password, role, name, address, balance) VALUES ('buyer14@nimon.com', 'hashed_password', 'BUYER', 'Laksana Mustofa, S.E.I', 'Jl. Pasteur No. 4, Sungai Penuh, ST 73415', 7686660);
-INSERT INTO Users (email, password, role, name, address, balance) VALUES ('buyer15@nimon.com', 'hashed_password', 'BUYER', 'Baktiono Anggraini', 'Jl. PHH. Mustofa No. 883, Mojokerto, Kalimantan Utara 19468', 3661100);
-INSERT INTO Users (email, password, role, name, address, balance) VALUES ('buyer16@nimon.com', 'hashed_password', 'BUYER', 'Vera Prayoga, M.Ak', 'Jalan Cikapayang No. 83, Tanjungbalai, Sumatera Selatan 60482', 20);
-INSERT INTO Users (email, password, role, name, address, balance) VALUES ('buyer17@nimon.com', 'hashed_password', 'BUYER', 'Gara Usamah', 'Gang Asia Afrika No. 10, Sungai Penuh, YO 53498', 11465060);
-INSERT INTO Users (email, password, role, name, address, balance) VALUES ('buyer18@nimon.com', 'hashed_password', 'BUYER', 'Kariman Suwarno', 'Jl. Soekarno Hatta No. 40, Bima, Jambi 57307', 7793840);
-INSERT INTO Users (email, password, role, name, address, balance) VALUES ('buyer19@nimon.com', 'hashed_password', 'BUYER', 'Ratih Mansur', 'Jl. Wonoayu No. 83, Tidore Kepulauan, ST 11898', 6812210);
-INSERT INTO Users (email, password, role, name, address, balance) VALUES ('buyer20@nimon.com', 'hashed_password', 'BUYER', 'Asirwada Farida', 'Gang Kutisari Selatan No. 672, Tangerang, JB 64698', 2357710);
-INSERT INTO Users (email, password, role, name, address, balance) VALUES ('seller21@nimon.com', 'hashed_password', 'SELLER', 'Xanana Siregar, S.E.', 'Jl. H.J Maemunah No. 4, Kupang, Sulawesi Tengah 32337', 0);
-INSERT INTO Users (email, password, role, name, address, balance) VALUES ('seller22@nimon.com', 'hashed_password', 'SELLER', 'Yance Anggriawan, M.M.', 'Jalan Cikutra Barat No. 047, Kota Administrasi Jakarta Timur, Jawa Barat 85423', 0);
-INSERT INTO Users (email, password, role, name, address, balance) VALUES ('seller23@nimon.com', 'hashed_password', 'SELLER', 'Hartana Kurniawan, S.T.', 'Jl. Cikutra Timur No. 4, Sungai Penuh, BT 59894', 0);
-INSERT INTO Users (email, password, role, name, address, balance) VALUES ('seller24@nimon.com', 'hashed_password', 'SELLER', 'Drs. Ibrahim Widiastuti', 'Jalan Sukajadi No. 18, Cilegon, BB 55051', 0);
-INSERT INTO Users (email, password, role, name, address, balance) VALUES ('seller25@nimon.com', 'hashed_password', 'SELLER', 'Cakrajiya Prasetya', 'Jalan Tubagus Ismail No. 9, Palembang, BT 26824', 0);
+INSERT INTO Users (email, password, role, name, address, balance) VALUES ('buyer1@nimon.com', 'hashed_password', 'BUYER', 'Cecep Andriani', 'Gg. Cempaka No. 0, Tegal, Riau 69837', 5149620);
+INSERT INTO Users (email, password, role, name, address, balance) VALUES ('buyer2@nimon.com', 'hashed_password', 'BUYER', 'Ganda Jailani', 'Gg. Antapani Lama No. 532, Padang Sidempuan, Sulawesi Selatan 95316', 7023210);
+INSERT INTO Users (email, password, role, name, address, balance) VALUES ('buyer3@nimon.com', 'hashed_password', 'BUYER', 'Paris Lazuardi', 'Gang Cikutra Timur No. 380, Tebingtinggi, PA 39406', 19965070);
+INSERT INTO Users (email, password, role, name, address, balance) VALUES ('buyer4@nimon.com', 'hashed_password', 'BUYER', 'Drs. Gandi Sihombing', 'Jalan Sentot Alibasa No. 85, Singkawang, YO 80182', 19618100);
+INSERT INTO Users (email, password, role, name, address, balance) VALUES ('buyer5@nimon.com', 'hashed_password', 'BUYER', 'Kairav Anggraini, M.M.', 'Jl. Moch. Ramdan No. 3, Bima, KI 48604', 650470);
+INSERT INTO Users (email, password, role, name, address, balance) VALUES ('buyer6@nimon.com', 'hashed_password', 'BUYER', 'T. Wira Adriansyah, S.Pt', 'Jalan Ir. H. Djuanda No. 550, Ambon, Maluku 33897', 12773890);
+INSERT INTO Users (email, password, role, name, address, balance) VALUES ('buyer7@nimon.com', 'hashed_password', 'BUYER', 'Ajiman Uwais', 'Jalan Medokan Ayu No. 904, Pangkalpinang, SB 85943', 16737370);
+INSERT INTO Users (email, password, role, name, address, balance) VALUES ('buyer8@nimon.com', 'hashed_password', 'BUYER', 'drg. Kasiyah Prasetyo, S.Gz', 'Jalan Ahmad Dahlan No. 038, Gorontalo, MA 39990', 3046290);
+INSERT INTO Users (email, password, role, name, address, balance) VALUES ('buyer9@nimon.com', 'hashed_password', 'BUYER', 'Yahya Najmudin', 'Jl. Moch. Ramdan No. 983, Pasuruan, JI 54314', 2652910);
+INSERT INTO Users (email, password, role, name, address, balance) VALUES ('buyer10@nimon.com', 'hashed_password', 'BUYER', 'Icha Wahyuni', 'Gang Kendalsari No. 525, Tual, PA 53786', 17359620);
+INSERT INTO Users (email, password, role, name, address, balance) VALUES ('buyer11@nimon.com', 'hashed_password', 'BUYER', 'Dinda Rajasa, S.H.', 'Gg. Suryakencana No. 8, Bontang, Sulawesi Tenggara 25223', 9237210);
+INSERT INTO Users (email, password, role, name, address, balance) VALUES ('buyer12@nimon.com', 'hashed_password', 'BUYER', 'Jaeman Usada', 'Jalan Ronggowarsito No. 50, Bandung, SS 89645', 958630);
+INSERT INTO Users (email, password, role, name, address, balance) VALUES ('buyer13@nimon.com', 'hashed_password', 'BUYER', 'Zelaya Sitompul', 'Gg. W.R. Supratman No. 6, Parepare, JI 82746', 3197730);
+INSERT INTO Users (email, password, role, name, address, balance) VALUES ('buyer14@nimon.com', 'hashed_password', 'BUYER', 'Najwa Wibisono, S.E.', 'Jl. Kebonjati No. 505, Bontang, Aceh 80136', 15587540);
+INSERT INTO Users (email, password, role, name, address, balance) VALUES ('buyer15@nimon.com', 'hashed_password', 'BUYER', 'Estiono Pranowo', 'Gg. Bangka Raya No. 05, Bima, NT 37719', 10068790);
+INSERT INTO Users (email, password, role, name, address, balance) VALUES ('buyer16@nimon.com', 'hashed_password', 'BUYER', 'Karen Nugroho, S.Pd', 'Jl. Pacuan Kuda No. 05, Palembang, BE 43440', 19242510);
+INSERT INTO Users (email, password, role, name, address, balance) VALUES ('buyer17@nimon.com', 'hashed_password', 'BUYER', 'R.A. Olivia Permadi, S.E.', 'Jalan HOS. Cokroaminoto No. 30, Samarinda, Nusa Tenggara Barat 48497', 7363170);
+INSERT INTO Users (email, password, role, name, address, balance) VALUES ('buyer18@nimon.com', 'hashed_password', 'BUYER', 'Arsipatra Widiastuti, M.Pd', 'Jalan Ciwastra No. 30, Medan, PB 07411', 2873590);
+INSERT INTO Users (email, password, role, name, address, balance) VALUES ('buyer19@nimon.com', 'hashed_password', 'BUYER', 'Adikara Simbolon', 'Jalan Laswi No. 27, Manado, JA 59381', 14334790);
+INSERT INTO Users (email, password, role, name, address, balance) VALUES ('buyer20@nimon.com', 'hashed_password', 'BUYER', 'Karma Prastuti', 'Jalan Sukajadi No. 434, Padang Sidempuan, Sumatera Selatan 52398', 10942570);
+INSERT INTO Users (email, password, role, name, address, balance) VALUES ('seller21@nimon.com', 'hashed_password', 'SELLER', 'dr. Michelle Hakim, S.E.', 'Jalan Siliwangi No. 21, Metro, KR 48433', 0);
+INSERT INTO Users (email, password, role, name, address, balance) VALUES ('seller22@nimon.com', 'hashed_password', 'SELLER', 'Ghani Megantara', 'Jl. M.H Thamrin No. 21, Tual, Kepulauan Riau 10059', 0);
+INSERT INTO Users (email, password, role, name, address, balance) VALUES ('seller23@nimon.com', 'hashed_password', 'SELLER', 'Ellis Susanti, S.Sos', 'Gang Antapani Lama No. 757, Palembang, YO 91481', 0);
+INSERT INTO Users (email, password, role, name, address, balance) VALUES ('seller24@nimon.com', 'hashed_password', 'SELLER', 'R.M. Galuh Mahendra, S.Farm', 'Gg. Antapani Lama No. 149, Solok, BT 52401', 0);
+INSERT INTO Users (email, password, role, name, address, balance) VALUES ('seller25@nimon.com', 'hashed_password', 'SELLER', 'Rahmi Ardianto', 'Gang Cikutra Timur No. 80, Palu, YO 86941', 0);
 
 --- 3. TOKO (MILIK SELLER) ---
-INSERT INTO Store (user_id, store_name, store_description, store_logo_path, balance) VALUES (21, 'Perum Andriani Tbk', '<b>Open-architected demand-driven benchmark</b>', '/images/store/fake_logo.png', 0);
-INSERT INTO Store (user_id, store_name, store_description, store_logo_path, balance) VALUES (22, 'PT Hakim', '<b>Grass-roots demand-driven array</b>', '/images/store/fake_logo.png', 0);
-INSERT INTO Store (user_id, store_name, store_description, store_logo_path, balance) VALUES (23, 'UD Saefullah Maryati', '<b>Open-source tertiary hardware</b>', '/images/store/fake_logo.png', 0);
-INSERT INTO Store (user_id, store_name, store_description, store_logo_path, balance) VALUES (24, 'PD Prayoga Riyanti', '<b>Visionary context-sensitive Local Area Network</b>', '/images/store/fake_logo.png', 0);
-INSERT INTO Store (user_id, store_name, store_description, store_logo_path, balance) VALUES (25, 'CV Uyainah Rajata', '<b>Stand-alone reciprocal data-warehouse</b>', '/images/store/fake_logo.png', 0);
+INSERT INTO Store (user_id, store_name, store_description, store_logo_path, balance) VALUES (21, 'PD Kusumo Wacana', '<b>De-engineered maximized Local Area Network</b>', '/images/store/fake_logo.png', 0);
+INSERT INTO Store (user_id, store_name, store_description, store_logo_path, balance) VALUES (22, 'PT Saptono Tbk', '<b>Switchable transitional service-desk</b>', '/images/store/fake_logo.png', 0);
+INSERT INTO Store (user_id, store_name, store_description, store_logo_path, balance) VALUES (23, 'CV Susanti Prasasta', '<b>Ergonomic methodical project</b>', '/images/store/fake_logo.png', 0);
+INSERT INTO Store (user_id, store_name, store_description, store_logo_path, balance) VALUES (24, 'PD Rajata Zulkarnain', '<b>Re-contextualized bi-directional application</b>', '/images/store/fake_logo.png', 0);
+INSERT INTO Store (user_id, store_name, store_description, store_logo_path, balance) VALUES (25, 'Perum Sirait', '<b>Synergistic demand-driven capability</b>', '/images/store/fake_logo.png', 0);
 
 --- 4. PRODUK (MILIK TOKO) ---
-INSERT INTO Product (store_id, product_name, description, price, stock, main_image_path) VALUES (1, 'Innovate Front-End Channels', 'Quae eveniet exercitationem. Recusandae autem ea voluptatem esse odit. Repellendus eius aspernatur deserunt.', 390553, 192, '/images/products/fake_product.png');
-INSERT INTO Product (store_id, product_name, description, price, stock, main_image_path) VALUES (1, 'Monetize Visionary E-Commerce', 'Illum aperiam maiores accusamus beatae.
-Ducimus occaecati illo optio. Ad nostrum quia ut ipsum. Pariatur aperiam vitae labore nobis.
-Quas voluptatum voluptatum odio. Error fugit deleniti totam.', 318756, 179, '/images/products/fake_product.png');
-INSERT INTO Product (store_id, product_name, description, price, stock, main_image_path) VALUES (1, 'Enable Leading-Edge Eyeballs', 'Ullam saepe placeat quod labore praesentium vero. Impedit sequi labore culpa animi vel repudiandae. Iste impedit facilis sunt numquam qui harum perspiciatis.', 359164, 160, '/images/products/fake_product.png');
-INSERT INTO Product (store_id, product_name, description, price, stock, main_image_path) VALUES (1, 'Productize Frictionless Metrics', 'Sequi atque maiores veritatis eveniet. Sunt illum repellat aliquid aliquid laboriosam. Non dolorem ipsum voluptas. Cumque sint dicta officia non velit.
-Blanditiis pariatur dolor eius in cumque sed.', 70770, 190, '/images/products/fake_product.png');
-INSERT INTO Product (store_id, product_name, description, price, stock, main_image_path) VALUES (1, 'Cultivate Efficient Methodologies', 'Corporis provident illum natus. Consequatur praesentium enim sit soluta laborum. Quae maxime fuga.', 423402, 89, '/images/products/fake_product.png');
-INSERT INTO Product (store_id, product_name, description, price, stock, main_image_path) VALUES (1, 'Revolutionize Cross-Platform Markets', 'Eaque facilis quae dolorem officia reprehenderit non. Cupiditate nobis rem dolorem et quisquam eos.', 86347, 137, '/images/products/fake_product.png');
-INSERT INTO Product (store_id, product_name, description, price, stock, main_image_path) VALUES (1, 'Innovate Back-End Technologies', 'Eaque aliquid cupiditate hic. Quae id dolore et dolorum dolor nesciunt.
-Nisi laudantium quod totam. Nihil nostrum nobis nostrum necessitatibus error.', 100836, 71, '/images/products/fake_product.png');
-INSERT INTO Product (store_id, product_name, description, price, stock, main_image_path) VALUES (1, 'Facilitate B2B Bandwidth', 'Qui voluptatem est quo vitae ab. Eum quaerat quisquam vero velit laudantium dolore.
-Voluptatum officia quam in. Provident fugiat minus aspernatur totam.', 184705, 31, '/images/products/fake_product.png');
-INSERT INTO Product (store_id, product_name, description, price, stock, main_image_path) VALUES (1, 'Morph Customized E-Commerce', 'Enim voluptatum nostrum non. Reiciendis molestias voluptas exercitationem ullam odio rem. Iusto adipisci fuga sunt.', 36101, 200, '/images/products/fake_product.png');
-INSERT INTO Product (store_id, product_name, description, price, stock, main_image_path) VALUES (1, 'E-Enable Dynamic Synergies', 'Vero repudiandae voluptatum nulla assumenda tempora. Veniam natus nam dolorem.
-Itaque eligendi rem cumque ex nemo neque. Dolore laborum asperiores ipsam vero eos. Harum corporis numquam.', 385921, 19, '/images/products/fake_product.png');
-INSERT INTO Product (store_id, product_name, description, price, stock, main_image_path) VALUES (2, 'Strategize Collaborative Technologies', 'Dicta quam expedita sit placeat ut est. Eaque provident voluptas corrupti quibusdam quia.', 276820, 141, '/images/products/fake_product.png');
-INSERT INTO Product (store_id, product_name, description, price, stock, main_image_path) VALUES (2, 'Engineer User-Centric Architectures', 'Maiores accusantium quidem. Occaecati quisquam neque necessitatibus dignissimos veniam aperiam.', 407242, 96, '/images/products/fake_product.png');
-INSERT INTO Product (store_id, product_name, description, price, stock, main_image_path) VALUES (2, 'Iterate Dynamic Content', 'Qui blanditiis eligendi ducimus quia quisquam. Doloribus maiores vero error similique. Blanditiis nemo laborum.
-Rerum ratione voluptates impedit. Doloremque eos nam dolore.', 153605, 3, '/images/products/fake_product.png');
-INSERT INTO Product (store_id, product_name, description, price, stock, main_image_path) VALUES (2, 'Enhance Cutting-Edge Platforms', 'Vero porro sunt vitae dolorem corrupti saepe. Ipsum aliquam ea cumque iure in quasi voluptatem.', 288118, 4, '/images/products/fake_product.png');
-INSERT INTO Product (store_id, product_name, description, price, stock, main_image_path) VALUES (2, 'Extend Visionary Mindshare', 'A quidem molestiae. Animi assumenda magni voluptate nisi alias.
-Totam amet sed corporis sint asperiores voluptatem nulla. Similique maiores asperiores pariatur. Dolorum aliquid reprehenderit amet.', 326243, 102, '/images/products/fake_product.png');
-INSERT INTO Product (store_id, product_name, description, price, stock, main_image_path) VALUES (2, 'Evolve Bleeding-Edge E-Services', 'Beatae sed porro quasi beatae quisquam quibusdam. Perspiciatis voluptatibus magnam quaerat vero at vitae. Pariatur quas totam.
-Eaque rerum minus repellat.
-Sunt inventore tempora iusto in ratione ut.', 47712, 190, '/images/products/fake_product.png');
-INSERT INTO Product (store_id, product_name, description, price, stock, main_image_path) VALUES (2, 'Scale Granular Mindshare', 'Nobis ullam modi id. Dolorum molestias maxime laborum reiciendis excepturi at. Eligendi iste neque magni alias.
-Blanditiis iusto labore quod eos. Natus repellat enim.', 91326, 22, '/images/products/fake_product.png');
-INSERT INTO Product (store_id, product_name, description, price, stock, main_image_path) VALUES (2, 'Morph Proactive Experiences', 'Voluptas ipsa fugit laborum. Incidunt quia illo necessitatibus.
-Doloribus porro ipsam rem. Ullam magni laboriosam aut odio.', 303374, 67, '/images/products/fake_product.png');
-INSERT INTO Product (store_id, product_name, description, price, stock, main_image_path) VALUES (2, 'Syndicate Collaborative Action-Items', 'Aut illo nihil distinctio laborum. Incidunt praesentium nihil necessitatibus.
-Reprehenderit voluptas quasi sed.', 406587, 132, '/images/products/fake_product.png');
-INSERT INTO Product (store_id, product_name, description, price, stock, main_image_path) VALUES (2, 'Facilitate Frictionless Initiatives', 'Modi doloribus vitae non aliquid. Perspiciatis voluptates nesciunt dolore similique in. Ad veniam velit ab.', 441633, 169, '/images/products/fake_product.png');
-INSERT INTO Product (store_id, product_name, description, price, stock, main_image_path) VALUES (3, 'Repurpose E-Business Systems', 'Eos esse eum quaerat cupiditate dolore. Hic quaerat corporis inventore.', 46726, 87, '/images/products/fake_product.png');
-INSERT INTO Product (store_id, product_name, description, price, stock, main_image_path) VALUES (3, 'Engage Next-Generation Content', 'Facilis quo ullam tenetur vel. Provident nostrum maxime eligendi accusamus enim placeat ab. Cum ad nemo ea.', 138068, 84, '/images/products/fake_product.png');
-INSERT INTO Product (store_id, product_name, description, price, stock, main_image_path) VALUES (3, 'Utilize Leading-Edge Info-Mediaries', 'Voluptates ad corporis excepturi corporis voluptas fuga. Ullam culpa totam quos voluptate porro.
-Laudantium quisquam sint commodi aperiam. Sint maiores quos voluptas praesentium quos.', 478113, 13, '/images/products/fake_product.png');
-INSERT INTO Product (store_id, product_name, description, price, stock, main_image_path) VALUES (3, 'Syndicate Intuitive Platforms', 'Optio quas corporis praesentium. Velit maxime est magnam et amet.', 258195, 197, '/images/products/fake_product.png');
-INSERT INTO Product (store_id, product_name, description, price, stock, main_image_path) VALUES (3, 'Re-Intermediate Intuitive Functionalities', 'Amet autem labore ad est facilis. Occaecati illum odio velit provident placeat. Alias omnis magnam exercitationem iusto aliquam placeat.', 247316, 114, '/images/products/fake_product.png');
-INSERT INTO Product (store_id, product_name, description, price, stock, main_image_path) VALUES (3, 'Embrace Strategic Roi', 'Magni sunt aspernatur quam. Eaque velit temporibus culpa amet. In libero aliquid.
-In voluptate voluptates totam. Consequuntur officia alias ut.', 324905, 92, '/images/products/fake_product.png');
-INSERT INTO Product (store_id, product_name, description, price, stock, main_image_path) VALUES (3, 'Empower Scalable Portals', 'Rem quis assumenda nam ducimus voluptatum molestiae. Perspiciatis odio fugit sed. Ut commodi ullam voluptatum necessitatibus.', 464124, 76, '/images/products/fake_product.png');
-INSERT INTO Product (store_id, product_name, description, price, stock, main_image_path) VALUES (3, 'Aggregate Web-Enabled Initiatives', 'Dolores quisquam nemo quidem veritatis. Blanditiis tempora commodi quaerat ut. Blanditiis rem autem a commodi. Aspernatur facere eligendi et.', 367208, 6, '/images/products/fake_product.png');
-INSERT INTO Product (store_id, product_name, description, price, stock, main_image_path) VALUES (3, 'Generate Frictionless Channels', 'Reiciendis nulla facere eius eaque pariatur.
-Reiciendis modi ratione laboriosam quae minus mollitia quam. Dolor tenetur recusandae sunt nisi dolor.', 261432, 111, '/images/products/fake_product.png');
-INSERT INTO Product (store_id, product_name, description, price, stock, main_image_path) VALUES (3, 'Matrix Transparent Metrics', 'Velit cumque delectus fugiat eaque mollitia. Ut vero delectus voluptatibus.
-Similique nostrum eius fugiat itaque. Illum excepturi dolorum et. Praesentium mollitia at inventore amet harum tenetur.', 209326, 193, '/images/products/fake_product.png');
-INSERT INTO Product (store_id, product_name, description, price, stock, main_image_path) VALUES (4, 'Reinvent Vertical Networks', 'Dolorum recusandae voluptatibus facere nobis totam nemo. Tempore eius ratione. Minus praesentium ad deserunt recusandae consequuntur esse.', 339549, 70, '/images/products/fake_product.png');
-INSERT INTO Product (store_id, product_name, description, price, stock, main_image_path) VALUES (4, 'Embrace Compelling Supply-Chains', 'Aperiam voluptatum nulla eveniet ipsum. Autem expedita dolorum autem. Voluptatibus libero dicta porro fuga.', 16655, 128, '/images/products/fake_product.png');
-INSERT INTO Product (store_id, product_name, description, price, stock, main_image_path) VALUES (4, 'Productize Killer Portals', 'Excepturi quibusdam veniam. Expedita impedit dolores. Unde cupiditate eaque nihil.
-Officia officiis dolores quam. Dolor quae laudantium autem minus distinctio esse. Facere ipsum culpa dolor quidem.', 337718, 102, '/images/products/fake_product.png');
-INSERT INTO Product (store_id, product_name, description, price, stock, main_image_path) VALUES (4, 'Grow Customized Mindshare', 'Reiciendis sint voluptatum temporibus nesciunt. Aperiam adipisci ratione natus possimus.', 463175, 91, '/images/products/fake_product.png');
-INSERT INTO Product (store_id, product_name, description, price, stock, main_image_path) VALUES (4, 'Deliver Robust Eyeballs', 'Fugiat inventore provident.
-Eos eum voluptatibus reprehenderit.
-Quo perferendis dignissimos delectus perspiciatis quibusdam. Laboriosam voluptatum nam repellat. Et eos omnis.
-Qui deserunt eaque.', 272724, 75, '/images/products/fake_product.png');
-INSERT INTO Product (store_id, product_name, description, price, stock, main_image_path) VALUES (4, 'Seize Intuitive Platforms', 'Vero asperiores autem dicta. Laborum molestias eius officia. Corporis nisi sed corrupti.
-Officia asperiores atque molestiae sed adipisci. Et voluptatibus sapiente.', 496304, 171, '/images/products/fake_product.png');
-INSERT INTO Product (store_id, product_name, description, price, stock, main_image_path) VALUES (4, 'Re-Intermediate Dynamic Metrics', 'Consequuntur eius ullam quo tempore consectetur autem. Optio voluptatibus asperiores dolorem.', 365904, 130, '/images/products/fake_product.png');
-INSERT INTO Product (store_id, product_name, description, price, stock, main_image_path) VALUES (4, 'Enhance Intuitive Roi', 'Quisquam soluta quidem est.
-Molestias a ducimus laudantium odit animi.
-Aspernatur doloribus delectus nesciunt natus voluptate numquam. Labore ducimus ad cumque. Neque animi et ipsa deserunt eligendi.', 198853, 155, '/images/products/fake_product.png');
-INSERT INTO Product (store_id, product_name, description, price, stock, main_image_path) VALUES (4, 'Strategize Killer Convergence', 'Assumenda numquam magni voluptatibus alias. Est itaque quasi vitae aliquam alias reprehenderit. Non eveniet ipsum quod.', 467648, 89, '/images/products/fake_product.png');
-INSERT INTO Product (store_id, product_name, description, price, stock, main_image_path) VALUES (4, 'Enable Ubiquitous Initiatives', 'Non dolor nihil rem saepe temporibus iure. Aut incidunt voluptatem corrupti veniam cumque. Voluptate pariatur consequatur consectetur.
-Vel aspernatur voluptatem a voluptates veritatis.', 299667, 150, '/images/products/fake_product.png');
-INSERT INTO Product (store_id, product_name, description, price, stock, main_image_path) VALUES (5, 'Aggregate Efficient Paradigms', 'Quia ducimus modi. Culpa modi aperiam.
-Est tempora iste quaerat. Architecto porro maiores doloribus deleniti distinctio sunt. Praesentium accusamus commodi error.', 230428, 1, '/images/products/fake_product.png');
-INSERT INTO Product (store_id, product_name, description, price, stock, main_image_path) VALUES (5, 'Transform Out-Of-The-Box Communities', 'Modi excepturi distinctio at quod fugiat ipsam. Asperiores officia earum accusantium recusandae.', 241023, 56, '/images/products/fake_product.png');
-INSERT INTO Product (store_id, product_name, description, price, stock, main_image_path) VALUES (5, 'Incentivize One-To-One Communities', 'Ducimus impedit quas eos tenetur fugit tempore. Aliquam inventore repellendus consequatur veniam dolorem.
-Est expedita ipsa enim voluptatem cumque. Nobis voluptatum cum porro consequatur voluptate.', 80580, 195, '/images/products/fake_product.png');
-INSERT INTO Product (store_id, product_name, description, price, stock, main_image_path) VALUES (5, 'Evolve One-To-One Synergies', 'Quis fuga aliquam veniam eveniet earum. Voluptatibus ea quasi incidunt.
-Ut placeat quidem atque. Commodi nisi beatae velit iusto.', 106690, 139, '/images/products/fake_product.png');
-INSERT INTO Product (store_id, product_name, description, price, stock, main_image_path) VALUES (5, 'Streamline Killer Portals', 'Similique enim delectus et suscipit iusto mollitia aliquid. Minus eius corrupti atque reiciendis non. Ducimus quod omnis deleniti laborum temporibus.', 388263, 92, '/images/products/fake_product.png');
-INSERT INTO Product (store_id, product_name, description, price, stock, main_image_path) VALUES (5, 'Reinvent Mission-Critical E-Business', 'Saepe eius cupiditate reprehenderit. Quia fuga cum sint debitis.', 337398, 192, '/images/products/fake_product.png');
-INSERT INTO Product (store_id, product_name, description, price, stock, main_image_path) VALUES (5, 'Scale Best-Of-Breed Methodologies', 'Quae magni pariatur consequuntur. Dignissimos facilis sapiente facere magnam ducimus magnam. Earum cum inventore corporis magni ullam placeat eaque. Quas ipsum quod ipsum magnam minus aliquam porro.', 52716, 177, '/images/products/fake_product.png');
-INSERT INTO Product (store_id, product_name, description, price, stock, main_image_path) VALUES (5, 'Productize 24/7 Convergence', 'Officia adipisci pariatur iusto. Doloremque sunt perspiciatis possimus. Occaecati sunt nostrum cum doloribus.', 242057, 155, '/images/products/fake_product.png');
-INSERT INTO Product (store_id, product_name, description, price, stock, main_image_path) VALUES (5, 'Innovate User-Centric Info-Mediaries', 'Qui dicta corrupti architecto fuga autem. Voluptatem delectus sint nisi.
-Quod necessitatibus quisquam iusto eligendi. Rerum iste pariatur.', 1698, 7, '/images/products/fake_product.png');
-INSERT INTO Product (store_id, product_name, description, price, stock, main_image_path) VALUES (5, 'Target Global E-Business', 'Voluptatum architecto maxime possimus maiores. Laboriosam labore vitae.
-Similique quae repellat animi at rerum quod.
-Quae laudantium praesentium repudiandae sapiente.', 264164, 55, '/images/products/fake_product.png');
+INSERT INTO Product (store_id, product_name, description, price, stock, main_image_path, tags) VALUES (1, 'Samsung 34" Ultrawide Monitor Kuning 484', 'Curved ultrawide monitor for immersive gaming and productivity. 100Hz refresh rate. QLED technology.', 282181, 39, '/images/products/fake_product.png', ARRAY['monitor', 'samsung', 'elektronik', 'komputer', 'ultrawide', 'gaming', 'curved']);
+INSERT INTO Product (store_id, product_name, description, price, stock, main_image_path, tags) VALUES (1, 'Yamaha F310 Acoustic Guitar Merah 967', 'Best-selling acoustic guitar for beginners. Great tone and quality. Includes a free gig bag.', 293314, 162, '/images/products/fake_product.png', ARRAY['hobi', 'alat musik', 'gitar', 'yamaha', 'acoustic']);
+INSERT INTO Product (store_id, product_name, description, price, stock, main_image_path, tags) VALUES (1, 'Indomie Mi Goreng (Carton) Biru laut 764', 'A full carton of 40 packs of Indomie Mi Goreng instant noodles. The classic flavor.', 82847, 188, '/images/products/fake_product.png', ARRAY['makanan', 'mie instan', 'sembako', 'indomie']);
+INSERT INTO Product (store_id, product_name, description, price, stock, main_image_path, tags) VALUES (1, 'ASUS Zenbook Duo (2024) Ungu tua 531', 'Dual-screen innovation for multitasking. Lightweight and powerful with Intel Core Ultra 9 processor and 32GB RAM. OLED screen.', 429186, 151, '/images/products/fake_product.png', ARRAY['laptop', 'asus', 'elektronik', 'komputer', 'zenbook', 'dual screen', 'intel', 'oled']);
+INSERT INTO Product (store_id, product_name, description, price, stock, main_image_path, tags) VALUES (1, 'Shell Helix Car Engine Oil 1L Magenta 840', 'Shell Helix HX7 1L synthetic car engine oil. Helps keep engines clean and running efficiently.', 329766, 51, '/images/products/fake_product.png', ARRAY['otomotif', 'oli', 'mobil', 'spare part', 'shell', 'oil']);
+INSERT INTO Product (store_id, product_name, description, price, stock, main_image_path, tags) VALUES (1, 'Facial Serum with Niacinamide Zaitun 933', 'Brightening facial serum with 10% Niacinamide and Zinc. Helps reduce dark spots.', 24172, 51, '/images/products/fake_product.png', ARRAY['kecantikan', 'skincare', 'kesehatan', 'wajah', 'serum', 'niacinamide']);
+INSERT INTO Product (store_id, product_name, description, price, stock, main_image_path, tags) VALUES (1, 'Legion 15 Gaming Laptop Emas 339', 'High-performance gaming laptop with Intel Core i7, Nvidia RTX 4060 VGA, and 16GB RAM. 165Hz screen.', 128917, 146, '/images/products/fake_product.png', ARRAY['laptop', 'gaming', 'lenovo', 'elektronik', 'komputer', 'ram', 'vga', 'nvidia', 'intel']);
+INSERT INTO Product (store_id, product_name, description, price, stock, main_image_path, tags) VALUES (1, 'Original Potato Chips Snack Biru laut 144', 'Classic salted original potato chips. Crispy, crunchy, and delicious snack.', 289619, 99, '/images/products/fake_product.png', ARRAY['makanan', 'snack', 'ringan', 'potato', 'chips']);
+INSERT INTO Product (store_id, product_name, description, price, stock, main_image_path, tags) VALUES (1, 'KYT Full Face Helmet Hijau 352', 'Full face motorcycle helmet from KYT. SNI and DOT certified. Aerodynamic design.', 237112, 4, '/images/products/fake_product.png', ARRAY['otomotif', 'helm', 'motor', 'aksesoris motor', 'kyt', 'helmet']);
+INSERT INTO Product (store_id, product_name, description, price, stock, main_image_path, tags) VALUES (1, 'Men''s Cotton Combed T-Shirt Magenta 144', 'Soft and comfortable plain t-shirt. Made from 100% Cotton Combed 30s material.', 304399, 9, '/images/products/fake_product.png', ARRAY['pakaian', 'kaos', 'fashion', 'pria', 'cotton', 'shirt']);
+INSERT INTO Product (store_id, product_name, description, price, stock, main_image_path, tags) VALUES (2, 'Chicken Nugget Frozen Food 500gr Nila 959', 'Delicious chicken nuggets. Frozen food, easy to cook. 500gr pack.', 239292, 135, '/images/products/fake_product.png', ARRAY['makanan', 'beku', 'frozen food', 'ayam', 'nugget']);
+INSERT INTO Product (store_id, product_name, description, price, stock, main_image_path, tags) VALUES (2, 'Samsung 34" Ultrawide Monitor Ungu 537', 'Curved ultrawide monitor for immersive gaming and productivity. 100Hz refresh rate. QLED technology.', 306945, 96, '/images/products/fake_product.png', ARRAY['monitor', 'samsung', 'elektronik', 'komputer', 'ultrawide', 'gaming', 'curved']);
+INSERT INTO Product (store_id, product_name, description, price, stock, main_image_path, tags) VALUES (2, 'HP Spectre x360 14 Merah marun 151', 'Premium 2-in-1 convertible laptop. Folds into a tablet. Luxury design, long battery life. Touchscreen included.', 22376, 47, '/images/products/fake_product.png', ARRAY['laptop', 'hp', 'elektronik', 'komputer', '2-in-1', 'convertible', 'tablet', 'touchscreen']);
+INSERT INTO Product (store_id, product_name, description, price, stock, main_image_path, tags) VALUES (2, 'Men''s Mountain Sandals Merah marun 903', 'Durable outdoor sandals for hiking and adventures. Strong grip and comfortable straps.', 211742, 51, '/images/products/fake_product.png', ARRAY['sandal', 'fashion', 'pria', 'outdoor', 'hiking']);
+INSERT INTO Product (store_id, product_name, description, price, stock, main_image_path, tags) VALUES (2, 'Green Tea Bags (25 bags) Perak 533', 'Premium green tea bags. Rich in antioxidants. A healthy and refreshing drink.', 116185, 97, '/images/products/fake_product.png', ARRAY['makanan', 'minuman', 'teh', 'sehat', 'tea']);
+INSERT INTO Product (store_id, product_name, description, price, stock, main_image_path, tags) VALUES (2, 'Catan Board Game Abu-abu 732', 'The classic strategy board game. Trade, build, and settle the island of Catan.', 465630, 121, '/images/products/fake_product.png', ARRAY['mainan', 'hobi', 'board game', 'koleksi', 'catan']);
+INSERT INTO Product (store_id, product_name, description, price, stock, main_image_path, tags) VALUES (2, 'Indomie Mi Goreng (Carton) Biru 124', 'A full carton of 40 packs of Indomie Mi Goreng instant noodles. The classic flavor.', 262765, 62, '/images/products/fake_product.png', ARRAY['makanan', 'mie instan', 'sembako', 'indomie']);
+INSERT INTO Product (store_id, product_name, description, price, stock, main_image_path, tags) VALUES (2, 'Chicken Nugget Frozen Food 500gr Hijau tua 760', 'Delicious chicken nuggets. Frozen food, easy to cook. 500gr pack.', 342509, 90, '/images/products/fake_product.png', ARRAY['makanan', 'beku', 'frozen food', 'ayam', 'nugget']);
+INSERT INTO Product (store_id, product_name, description, price, stock, main_image_path, tags) VALUES (2, 'Corsa Tubeless Motorcycle Tire Coklat 259', 'Corsa Platinum R99 tubeless tire for motorcycles. Excellent grip on wet and dry roads.', 71758, 48, '/images/products/fake_product.png', ARRAY['otomotif', 'ban', 'motor', 'spare part', 'corsa', 'tire']);
+INSERT INTO Product (store_id, product_name, description, price, stock, main_image_path, tags) VALUES (2, 'Macbook Pro 14 Inch M3 Coklat tua 262', 'Blazing-fast M3 Pro chip for creative professionals. Liquid Retina XDR display. Thin aluminum design. 18GB RAM.', 388888, 56, '/images/products/fake_product.png', ARRAY['laptop', 'apple', 'macbook', 'elektronik', 'komputer', 'pro', 'm3']);
+INSERT INTO Product (store_id, product_name, description, price, stock, main_image_path, tags) VALUES (3, 'Men''s Flannel Long-Sleeve Shirt Putih 295', 'Classic plaid flannel shirt. Soft cotton material. Perfect for casual wear.', 18660, 168, '/images/products/fake_product.png', ARRAY['pakaian', 'kemeja', 'fashion', 'pria', 'flannel', 'shirt']);
+INSERT INTO Product (store_id, product_name, description, price, stock, main_image_path, tags) VALUES (3, 'Logitech MX Master 3S Mouse Jingga 317', 'Wireless performance mouse for productivity. MagSpeed scrolling. Quiet click. 8K DPI sensor.', 72725, 22, '/images/products/fake_product.png', ARRAY['mouse', 'logitech', 'aksesoris', 'komputer', 'wireless', 'bluetooth']);
+INSERT INTO Product (store_id, product_name, description, price, stock, main_image_path, tags) VALUES (3, 'Catan Board Game Kuning 598', 'The classic strategy board game. Trade, build, and settle the island of Catan.', 133273, 46, '/images/products/fake_product.png', ARRAY['mainan', 'hobi', 'board game', 'koleksi', 'catan']);
+INSERT INTO Product (store_id, product_name, description, price, stock, main_image_path, tags) VALUES (3, 'Dell XPS 13 Ultrabook Biru dongker 126', 'The ultimate Windows ultrabook. InfinityEdge bezel-less display, compact body. Intel Core i5 processor.', 122848, 116, '/images/products/fake_product.png', ARRAY['laptop', 'dell', 'elektronik', 'komputer', 'ultrabook', 'intel']);
+INSERT INTO Product (store_id, product_name, description, price, stock, main_image_path, tags) VALUES (3, 'Men''s Slim Fit Jeans Magenta 306', 'Modern slim fit stretch denim jeans. Comfortable and stylish for daily use.', 481894, 166, '/images/products/fake_product.png', ARRAY['pakaian', 'celana', 'jeans', 'fashion', 'pria', 'slim fit']);
+INSERT INTO Product (store_id, product_name, description, price, stock, main_image_path, tags) VALUES (3, 'Men''s Cotton Combed T-Shirt Coklat tua 315', 'Soft and comfortable plain t-shirt. Made from 100% Cotton Combed 30s material.', 452276, 111, '/images/products/fake_product.png', ARRAY['pakaian', 'kaos', 'fashion', 'pria', 'cotton', 'shirt']);
+INSERT INTO Product (store_id, product_name, description, price, stock, main_image_path, tags) VALUES (3, 'Men''s Slim Fit Jeans Nila 997', 'Modern slim fit stretch denim jeans. Comfortable and stylish for daily use.', 445446, 137, '/images/products/fake_product.png', ARRAY['pakaian', 'celana', 'jeans', 'fashion', 'pria', 'slim fit']);
+INSERT INTO Product (store_id, product_name, description, price, stock, main_image_path, tags) VALUES (3, 'Samsung Galaxy S24 Ultra Biru dongker 384', 'Flagship smartphone with S Pen included. 200MP camera with incredible zoom. Galaxy AI features. Best Android phone.', 349884, 192, '/images/products/fake_product.png', ARRAY['smartphone', 'samsung', 'gadget', 'elektronik', 'hp', 's pen', 'ai', 'android']);
+INSERT INTO Product (store_id, product_name, description, price, stock, main_image_path, tags) VALUES (3, 'HP Spectre x360 14 Zaitun 983', 'Premium 2-in-1 convertible laptop. Folds into a tablet. Luxury design, long battery life. Touchscreen included.', 211425, 103, '/images/products/fake_product.png', ARRAY['laptop', 'hp', 'elektronik', 'komputer', '2-in-1', 'convertible', 'tablet', 'touchscreen']);
+INSERT INTO Product (store_id, product_name, description, price, stock, main_image_path, tags) VALUES (3, 'Indomie Mi Goreng (Carton) Merah 192', 'A full carton of 40 packs of Indomie Mi Goreng instant noodles. The classic flavor.', 174052, 96, '/images/products/fake_product.png', ARRAY['makanan', 'mie instan', 'sembako', 'indomie']);
+INSERT INTO Product (store_id, product_name, description, price, stock, main_image_path, tags) VALUES (4, 'Dell XPS 13 Ultrabook Biru muda 997', 'The ultimate Windows ultrabook. InfinityEdge bezel-less display, compact body. Intel Core i5 processor.', 339000, 31, '/images/products/fake_product.png', ARRAY['laptop', 'dell', 'elektronik', 'komputer', 'ultrabook', 'intel']);
+INSERT INTO Product (store_id, product_name, description, price, stock, main_image_path, tags) VALUES (4, 'KYT Full Face Helmet Merah marun 338', 'Full face motorcycle helmet from KYT. SNI and DOT certified. Aerodynamic design.', 55980, 46, '/images/products/fake_product.png', ARRAY['otomotif', 'helm', 'motor', 'aksesoris motor', 'kyt', 'helmet']);
+INSERT INTO Product (store_id, product_name, description, price, stock, main_image_path, tags) VALUES (4, 'Men''s Slim Fit Jeans Emas 142', 'Modern slim fit stretch denim jeans. Comfortable and stylish for daily use.', 265203, 13, '/images/products/fake_product.png', ARRAY['pakaian', 'celana', 'jeans', 'fashion', 'pria', 'slim fit']);
+INSERT INTO Product (store_id, product_name, description, price, stock, main_image_path, tags) VALUES (4, 'ASUS Zenbook Duo (2024) Jingga 980', 'Dual-screen innovation for multitasking. Lightweight and powerful with Intel Core Ultra 9 processor and 32GB RAM. OLED screen.', 350169, 190, '/images/products/fake_product.png', ARRAY['laptop', 'asus', 'elektronik', 'komputer', 'zenbook', 'dual screen', 'intel', 'oled']);
+INSERT INTO Product (store_id, product_name, description, price, stock, main_image_path, tags) VALUES (4, 'Women''s Oversized Hoodie Biru 609', 'Cozy oversized fleece hoodie. Perfect for a relaxed and stylish look.', 327728, 118, '/images/products/fake_product.png', ARRAY['pakaian', 'jaket', 'fashion', 'wanita', 'hoodie', 'oversized']);
+INSERT INTO Product (store_id, product_name, description, price, stock, main_image_path, tags) VALUES (4, 'Legion 15 Gaming Laptop Coklat 218', 'High-performance gaming laptop with Intel Core i7, Nvidia RTX 4060 VGA, and 16GB RAM. 165Hz screen.', 163364, 163, '/images/products/fake_product.png', ARRAY['laptop', 'gaming', 'lenovo', 'elektronik', 'komputer', 'ram', 'vga', 'nvidia', 'intel']);
+INSERT INTO Product (store_id, product_name, description, price, stock, main_image_path, tags) VALUES (4, 'Samsung Galaxy S24 Ultra Putih 258', 'Flagship smartphone with S Pen included. 200MP camera with incredible zoom. Galaxy AI features. Best Android phone.', 176660, 139, '/images/products/fake_product.png', ARRAY['smartphone', 'samsung', 'gadget', 'elektronik', 'hp', 's pen', 'ai', 'android']);
+INSERT INTO Product (store_id, product_name, description, price, stock, main_image_path, tags) VALUES (4, 'Legion 15 Gaming Laptop Hijau 331', 'High-performance gaming laptop with Intel Core i7, Nvidia RTX 4060 VGA, and 16GB RAM. 165Hz screen.', 98089, 27, '/images/products/fake_product.png', ARRAY['laptop', 'gaming', 'lenovo', 'elektronik', 'komputer', 'ram', 'vga', 'nvidia', 'intel']);
+INSERT INTO Product (store_id, product_name, description, price, stock, main_image_path, tags) VALUES (4, 'Casio G-Shock Watch Hijau muda 305', 'Classic G-Shock digital watch. Shock resistant and 200M water resistant.', 146503, 112, '/images/products/fake_product.png', ARRAY['jam tangan', 'fashion', 'aksesoris', 'pria', 'casio', 'g-shock', 'watch']);
+INSERT INTO Product (store_id, product_name, description, price, stock, main_image_path, tags) VALUES (4, 'Casio G-Shock Watch Biru dongker 870', 'Classic G-Shock digital watch. Shock resistant and 200M water resistant.', 201222, 176, '/images/products/fake_product.png', ARRAY['jam tangan', 'fashion', 'aksesoris', 'pria', 'casio', 'g-shock', 'watch']);
+INSERT INTO Product (store_id, product_name, description, price, stock, main_image_path, tags) VALUES (5, 'Macbook Pro 14 Inch M3 Biru dongker 734', 'Blazing-fast M3 Pro chip for creative professionals. Liquid Retina XDR display. Thin aluminum design. 18GB RAM.', 319371, 73, '/images/products/fake_product.png', ARRAY['laptop', 'apple', 'macbook', 'elektronik', 'komputer', 'pro', 'm3']);
+INSERT INTO Product (store_id, product_name, description, price, stock, main_image_path, tags) VALUES (5, 'Macbook Pro 14 Inch M3 Hijau tua 477', 'Blazing-fast M3 Pro chip for creative professionals. Liquid Retina XDR display. Thin aluminum design. 18GB RAM.', 272330, 82, '/images/products/fake_product.png', ARRAY['laptop', 'apple', 'macbook', 'elektronik', 'komputer', 'pro', 'm3']);
+INSERT INTO Product (store_id, product_name, description, price, stock, main_image_path, tags) VALUES (5, 'Catan Board Game Hijau tua 233', 'The classic strategy board game. Trade, build, and settle the island of Catan.', 208332, 186, '/images/products/fake_product.png', ARRAY['mainan', 'hobi', 'board game', 'koleksi', 'catan']);
+INSERT INTO Product (store_id, product_name, description, price, stock, main_image_path, tags) VALUES (5, 'Samsung Galaxy S24 Ultra Emas 652', 'Flagship smartphone with S Pen included. 200MP camera with incredible zoom. Galaxy AI features. Best Android phone.', 496712, 152, '/images/products/fake_product.png', ARRAY['smartphone', 'samsung', 'gadget', 'elektronik', 'hp', 's pen', 'ai', 'android']);
+INSERT INTO Product (store_id, product_name, description, price, stock, main_image_path, tags) VALUES (5, 'Samsung 34" Ultrawide Monitor Biru laut 405', 'Curved ultrawide monitor for immersive gaming and productivity. 100Hz refresh rate. QLED technology.', 262547, 116, '/images/products/fake_product.png', ARRAY['monitor', 'samsung', 'elektronik', 'komputer', 'ultrawide', 'gaming', 'curved']);
+INSERT INTO Product (store_id, product_name, description, price, stock, main_image_path, tags) VALUES (5, 'KYT Full Face Helmet Hijau tua 644', 'Full face motorcycle helmet from KYT. SNI and DOT certified. Aerodynamic design.', 247115, 90, '/images/products/fake_product.png', ARRAY['otomotif', 'helm', 'motor', 'aksesoris motor', 'kyt', 'helmet']);
+INSERT INTO Product (store_id, product_name, description, price, stock, main_image_path, tags) VALUES (5, 'Gayo Arabica Coffee Beans 100gr Hijau tua 574', 'Freshly roasted 100% Gayo Arabica coffee beans. Medium roast. Notes of fruit and spice.', 136227, 30, '/images/products/fake_product.png', ARRAY['makanan', 'minuman', 'kopi', 'sembako', 'arabica', 'gayo', 'coffee']);
+INSERT INTO Product (store_id, product_name, description, price, stock, main_image_path, tags) VALUES (5, 'Men''s Cotton Combed T-Shirt Perak 636', 'Soft and comfortable plain t-shirt. Made from 100% Cotton Combed 30s material.', 22075, 68, '/images/products/fake_product.png', ARRAY['pakaian', 'kaos', 'fashion', 'pria', 'cotton', 'shirt']);
+INSERT INTO Product (store_id, product_name, description, price, stock, main_image_path, tags) VALUES (5, 'Shell Helix Car Engine Oil 1L Ungu 851', 'Shell Helix HX7 1L synthetic car engine oil. Helps keep engines clean and running efficiently.', 382089, 27, '/images/products/fake_product.png', ARRAY['otomotif', 'oli', 'mobil', 'spare part', 'shell', 'oil']);
+INSERT INTO Product (store_id, product_name, description, price, stock, main_image_path, tags) VALUES (5, 'Samsung 34" Ultrawide Monitor Putih 509', 'Curved ultrawide monitor for immersive gaming and productivity. 100Hz refresh rate. QLED technology.', 428741, 107, '/images/products/fake_product.png', ARRAY['monitor', 'samsung', 'elektronik', 'komputer', 'ultrawide', 'gaming', 'curved']);
 
 --- 5. KATEGORI PRODUK ---
 INSERT INTO Category_Item (category_id, product_id) VALUES (3, 1);
-INSERT INTO Category_Item (category_id, product_id) VALUES (5, 1);
 INSERT INTO Category_Item (category_id, product_id) VALUES (1, 2);
-INSERT INTO Category_Item (category_id, product_id) VALUES (5, 3);
-INSERT INTO Category_Item (category_id, product_id) VALUES (5, 4);
+INSERT INTO Category_Item (category_id, product_id) VALUES (5, 2);
+INSERT INTO Category_Item (category_id, product_id) VALUES (4, 3);
+INSERT INTO Category_Item (category_id, product_id) VALUES (1, 3);
 INSERT INTO Category_Item (category_id, product_id) VALUES (1, 4);
-INSERT INTO Category_Item (category_id, product_id) VALUES (1, 5);
-INSERT INTO Category_Item (category_id, product_id) VALUES (5, 6);
-INSERT INTO Category_Item (category_id, product_id) VALUES (5, 7);
+INSERT INTO Category_Item (category_id, product_id) VALUES (2, 5);
+INSERT INTO Category_Item (category_id, product_id) VALUES (4, 5);
+INSERT INTO Category_Item (category_id, product_id) VALUES (4, 6);
+INSERT INTO Category_Item (category_id, product_id) VALUES (2, 6);
+INSERT INTO Category_Item (category_id, product_id) VALUES (4, 7);
 INSERT INTO Category_Item (category_id, product_id) VALUES (2, 7);
-INSERT INTO Category_Item (category_id, product_id) VALUES (1, 8);
-INSERT INTO Category_Item (category_id, product_id) VALUES (1, 9);
-INSERT INTO Category_Item (category_id, product_id) VALUES (2, 9);
+INSERT INTO Category_Item (category_id, product_id) VALUES (2, 8);
+INSERT INTO Category_Item (category_id, product_id) VALUES (5, 9);
+INSERT INTO Category_Item (category_id, product_id) VALUES (2, 10);
 INSERT INTO Category_Item (category_id, product_id) VALUES (3, 10);
-INSERT INTO Category_Item (category_id, product_id) VALUES (4, 11);
+INSERT INTO Category_Item (category_id, product_id) VALUES (1, 11);
 INSERT INTO Category_Item (category_id, product_id) VALUES (5, 12);
-INSERT INTO Category_Item (category_id, product_id) VALUES (3, 13);
+INSERT INTO Category_Item (category_id, product_id) VALUES (2, 12);
+INSERT INTO Category_Item (category_id, product_id) VALUES (4, 13);
 INSERT INTO Category_Item (category_id, product_id) VALUES (2, 13);
-INSERT INTO Category_Item (category_id, product_id) VALUES (5, 14);
-INSERT INTO Category_Item (category_id, product_id) VALUES (4, 15);
+INSERT INTO Category_Item (category_id, product_id) VALUES (1, 14);
+INSERT INTO Category_Item (category_id, product_id) VALUES (5, 15);
 INSERT INTO Category_Item (category_id, product_id) VALUES (2, 15);
-INSERT INTO Category_Item (category_id, product_id) VALUES (1, 16);
-INSERT INTO Category_Item (category_id, product_id) VALUES (5, 16);
-INSERT INTO Category_Item (category_id, product_id) VALUES (2, 17);
+INSERT INTO Category_Item (category_id, product_id) VALUES (3, 16);
 INSERT INTO Category_Item (category_id, product_id) VALUES (1, 17);
-INSERT INTO Category_Item (category_id, product_id) VALUES (5, 18);
-INSERT INTO Category_Item (category_id, product_id) VALUES (4, 18);
-INSERT INTO Category_Item (category_id, product_id) VALUES (1, 19);
-INSERT INTO Category_Item (category_id, product_id) VALUES (3, 19);
-INSERT INTO Category_Item (category_id, product_id) VALUES (2, 20);
-INSERT INTO Category_Item (category_id, product_id) VALUES (4, 20);
-INSERT INTO Category_Item (category_id, product_id) VALUES (5, 21);
+INSERT INTO Category_Item (category_id, product_id) VALUES (2, 18);
+INSERT INTO Category_Item (category_id, product_id) VALUES (4, 19);
+INSERT INTO Category_Item (category_id, product_id) VALUES (3, 20);
+INSERT INTO Category_Item (category_id, product_id) VALUES (1, 20);
 INSERT INTO Category_Item (category_id, product_id) VALUES (2, 21);
-INSERT INTO Category_Item (category_id, product_id) VALUES (4, 22);
-INSERT INTO Category_Item (category_id, product_id) VALUES (4, 23);
+INSERT INTO Category_Item (category_id, product_id) VALUES (4, 21);
+INSERT INTO Category_Item (category_id, product_id) VALUES (3, 22);
+INSERT INTO Category_Item (category_id, product_id) VALUES (2, 22);
 INSERT INTO Category_Item (category_id, product_id) VALUES (1, 23);
-INSERT INTO Category_Item (category_id, product_id) VALUES (2, 24);
-INSERT INTO Category_Item (category_id, product_id) VALUES (4, 24);
+INSERT INTO Category_Item (category_id, product_id) VALUES (4, 23);
+INSERT INTO Category_Item (category_id, product_id) VALUES (3, 24);
+INSERT INTO Category_Item (category_id, product_id) VALUES (1, 24);
 INSERT INTO Category_Item (category_id, product_id) VALUES (4, 25);
-INSERT INTO Category_Item (category_id, product_id) VALUES (3, 25);
 INSERT INTO Category_Item (category_id, product_id) VALUES (5, 26);
-INSERT INTO Category_Item (category_id, product_id) VALUES (2, 26);
-INSERT INTO Category_Item (category_id, product_id) VALUES (1, 27);
+INSERT INTO Category_Item (category_id, product_id) VALUES (3, 27);
 INSERT INTO Category_Item (category_id, product_id) VALUES (1, 28);
 INSERT INTO Category_Item (category_id, product_id) VALUES (5, 29);
-INSERT INTO Category_Item (category_id, product_id) VALUES (1, 29);
-INSERT INTO Category_Item (category_id, product_id) VALUES (3, 30);
-INSERT INTO Category_Item (category_id, product_id) VALUES (1, 31);
-INSERT INTO Category_Item (category_id, product_id) VALUES (2, 32);
-INSERT INTO Category_Item (category_id, product_id) VALUES (1, 32);
-INSERT INTO Category_Item (category_id, product_id) VALUES (3, 33);
+INSERT INTO Category_Item (category_id, product_id) VALUES (3, 29);
+INSERT INTO Category_Item (category_id, product_id) VALUES (2, 30);
+INSERT INTO Category_Item (category_id, product_id) VALUES (3, 31);
+INSERT INTO Category_Item (category_id, product_id) VALUES (4, 31);
+INSERT INTO Category_Item (category_id, product_id) VALUES (5, 32);
 INSERT INTO Category_Item (category_id, product_id) VALUES (4, 33);
-INSERT INTO Category_Item (category_id, product_id) VALUES (1, 34);
-INSERT INTO Category_Item (category_id, product_id) VALUES (3, 35);
+INSERT INTO Category_Item (category_id, product_id) VALUES (4, 34);
+INSERT INTO Category_Item (category_id, product_id) VALUES (2, 34);
 INSERT INTO Category_Item (category_id, product_id) VALUES (5, 35);
-INSERT INTO Category_Item (category_id, product_id) VALUES (2, 36);
-INSERT INTO Category_Item (category_id, product_id) VALUES (1, 36);
-INSERT INTO Category_Item (category_id, product_id) VALUES (2, 37);
-INSERT INTO Category_Item (category_id, product_id) VALUES (5, 37);
+INSERT INTO Category_Item (category_id, product_id) VALUES (5, 36);
+INSERT INTO Category_Item (category_id, product_id) VALUES (3, 37);
+INSERT INTO Category_Item (category_id, product_id) VALUES (1, 37);
 INSERT INTO Category_Item (category_id, product_id) VALUES (4, 38);
 INSERT INTO Category_Item (category_id, product_id) VALUES (1, 38);
-INSERT INTO Category_Item (category_id, product_id) VALUES (4, 39);
-INSERT INTO Category_Item (category_id, product_id) VALUES (2, 40);
+INSERT INTO Category_Item (category_id, product_id) VALUES (2, 39);
+INSERT INTO Category_Item (category_id, product_id) VALUES (5, 39);
 INSERT INTO Category_Item (category_id, product_id) VALUES (4, 40);
-INSERT INTO Category_Item (category_id, product_id) VALUES (3, 41);
+INSERT INTO Category_Item (category_id, product_id) VALUES (3, 40);
 INSERT INTO Category_Item (category_id, product_id) VALUES (5, 41);
-INSERT INTO Category_Item (category_id, product_id) VALUES (1, 42);
-INSERT INTO Category_Item (category_id, product_id) VALUES (5, 42);
-INSERT INTO Category_Item (category_id, product_id) VALUES (5, 43);
+INSERT INTO Category_Item (category_id, product_id) VALUES (1, 41);
+INSERT INTO Category_Item (category_id, product_id) VALUES (3, 42);
+INSERT INTO Category_Item (category_id, product_id) VALUES (1, 43);
 INSERT INTO Category_Item (category_id, product_id) VALUES (3, 43);
-INSERT INTO Category_Item (category_id, product_id) VALUES (2, 44);
-INSERT INTO Category_Item (category_id, product_id) VALUES (2, 45);
-INSERT INTO Category_Item (category_id, product_id) VALUES (5, 45);
-INSERT INTO Category_Item (category_id, product_id) VALUES (4, 46);
-INSERT INTO Category_Item (category_id, product_id) VALUES (1, 46);
-INSERT INTO Category_Item (category_id, product_id) VALUES (3, 47);
-INSERT INTO Category_Item (category_id, product_id) VALUES (3, 48);
+INSERT INTO Category_Item (category_id, product_id) VALUES (5, 44);
+INSERT INTO Category_Item (category_id, product_id) VALUES (3, 44);
+INSERT INTO Category_Item (category_id, product_id) VALUES (4, 45);
+INSERT INTO Category_Item (category_id, product_id) VALUES (3, 46);
+INSERT INTO Category_Item (category_id, product_id) VALUES (5, 47);
+INSERT INTO Category_Item (category_id, product_id) VALUES (4, 47);
+INSERT INTO Category_Item (category_id, product_id) VALUES (5, 48);
 INSERT INTO Category_Item (category_id, product_id) VALUES (2, 49);
-INSERT INTO Category_Item (category_id, product_id) VALUES (5, 49);
+INSERT INTO Category_Item (category_id, product_id) VALUES (3, 49);
+INSERT INTO Category_Item (category_id, product_id) VALUES (1, 50);
 INSERT INTO Category_Item (category_id, product_id) VALUES (5, 50);
 
 --- 6. ISI KERANJANG (CART) ---
-INSERT INTO Cart_Item (buyer_id, product_id, quantity) VALUES (2, 30, 3);
-INSERT INTO Cart_Item (buyer_id, product_id, quantity) VALUES (5, 11, 3);
-INSERT INTO Cart_Item (buyer_id, product_id, quantity) VALUES (14, 49, 2);
-INSERT INTO Cart_Item (buyer_id, product_id, quantity) VALUES (14, 37, 2);
-INSERT INTO Cart_Item (buyer_id, product_id, quantity) VALUES (17, 29, 2);
-INSERT INTO Cart_Item (buyer_id, product_id, quantity) VALUES (15, 45, 3);
-INSERT INTO Cart_Item (buyer_id, product_id, quantity) VALUES (3, 45, 1);
-INSERT INTO Cart_Item (buyer_id, product_id, quantity) VALUES (19, 21, 2);
-INSERT INTO Cart_Item (buyer_id, product_id, quantity) VALUES (13, 15, 2);
-INSERT INTO Cart_Item (buyer_id, product_id, quantity) VALUES (9, 44, 2);
-INSERT INTO Cart_Item (buyer_id, product_id, quantity) VALUES (19, 24, 2);
+INSERT INTO Cart_Item (buyer_id, product_id, quantity) VALUES (16, 47, 1);
+INSERT INTO Cart_Item (buyer_id, product_id, quantity) VALUES (13, 43, 1);
+INSERT INTO Cart_Item (buyer_id, product_id, quantity) VALUES (1, 41, 2);
+INSERT INTO Cart_Item (buyer_id, product_id, quantity) VALUES (1, 49, 1);
+INSERT INTO Cart_Item (buyer_id, product_id, quantity) VALUES (18, 4, 1);
+INSERT INTO Cart_Item (buyer_id, product_id, quantity) VALUES (20, 30, 3);
+INSERT INTO Cart_Item (buyer_id, product_id, quantity) VALUES (16, 45, 1);
+INSERT INTO Cart_Item (buyer_id, product_id, quantity) VALUES (1, 7, 1);
+INSERT INTO Cart_Item (buyer_id, product_id, quantity) VALUES (13, 25, 3);
+INSERT INTO Cart_Item (buyer_id, product_id, quantity) VALUES (16, 21, 2);
+INSERT INTO Cart_Item (buyer_id, product_id, quantity) VALUES (17, 30, 1);
+INSERT INTO Cart_Item (buyer_id, product_id, quantity) VALUES (20, 36, 1);
+INSERT INTO Cart_Item (buyer_id, product_id, quantity) VALUES (12, 1, 2);
+INSERT INTO Cart_Item (buyer_id, product_id, quantity) VALUES (7, 29, 3);
+INSERT INTO Cart_Item (buyer_id, product_id, quantity) VALUES (2, 21, 1);
+INSERT INTO Cart_Item (buyer_id, product_id, quantity) VALUES (20, 9, 2);
+INSERT INTO Cart_Item (buyer_id, product_id, quantity) VALUES (20, 25, 1);
+INSERT INTO Cart_Item (buyer_id, product_id, quantity) VALUES (8, 40, 2);
+INSERT INTO Cart_Item (buyer_id, product_id, quantity) VALUES (13, 22, 3);
+INSERT INTO Cart_Item (buyer_id, product_id, quantity) VALUES (6, 7, 3);
+INSERT INTO Cart_Item (buyer_id, product_id, quantity) VALUES (20, 44, 3);
+INSERT INTO Cart_Item (buyer_id, product_id, quantity) VALUES (20, 30, 1);
 INSERT INTO Cart_Item (buyer_id, product_id, quantity) VALUES (16, 8, 2);
-INSERT INTO Cart_Item (buyer_id, product_id, quantity) VALUES (12, 39, 3);
-INSERT INTO Cart_Item (buyer_id, product_id, quantity) VALUES (11, 27, 3);
-INSERT INTO Cart_Item (buyer_id, product_id, quantity) VALUES (15, 39, 3);
-INSERT INTO Cart_Item (buyer_id, product_id, quantity) VALUES (10, 26, 1);
-INSERT INTO Cart_Item (buyer_id, product_id, quantity) VALUES (12, 19, 3);
-INSERT INTO Cart_Item (buyer_id, product_id, quantity) VALUES (6, 29, 2);
-INSERT INTO Cart_Item (buyer_id, product_id, quantity) VALUES (13, 26, 2);
-INSERT INTO Cart_Item (buyer_id, product_id, quantity) VALUES (19, 49, 2);
-INSERT INTO Cart_Item (buyer_id, product_id, quantity) VALUES (5, 50, 3);
-INSERT INTO Cart_Item (buyer_id, product_id, quantity) VALUES (15, 2, 2);
-INSERT INTO Cart_Item (buyer_id, product_id, quantity) VALUES (1, 1, 1);
-INSERT INTO Cart_Item (buyer_id, product_id, quantity) VALUES (20, 24, 1);
-INSERT INTO Cart_Item (buyer_id, product_id, quantity) VALUES (8, 35, 2);
-INSERT INTO Cart_Item (buyer_id, product_id, quantity) VALUES (19, 48, 3);
-INSERT INTO Cart_Item (buyer_id, product_id, quantity) VALUES (10, 46, 3);
-INSERT INTO Cart_Item (buyer_id, product_id, quantity) VALUES (8, 37, 1);
-INSERT INTO Cart_Item (buyer_id, product_id, quantity) VALUES (15, 16, 1);
-INSERT INTO Cart_Item (buyer_id, product_id, quantity) VALUES (18, 23, 3);
+INSERT INTO Cart_Item (buyer_id, product_id, quantity) VALUES (16, 8, 1);
+INSERT INTO Cart_Item (buyer_id, product_id, quantity) VALUES (10, 23, 2);
+INSERT INTO Cart_Item (buyer_id, product_id, quantity) VALUES (2, 41, 2);
+INSERT INTO Cart_Item (buyer_id, product_id, quantity) VALUES (11, 40, 2);
+INSERT INTO Cart_Item (buyer_id, product_id, quantity) VALUES (19, 45, 3);
+INSERT INTO Cart_Item (buyer_id, product_id, quantity) VALUES (7, 35, 1);
+INSERT INTO Cart_Item (buyer_id, product_id, quantity) VALUES (17, 19, 2);
 
 --- 7. RIWAYAT PESANAN (ORDER) ---
-INSERT INTO "Order" (buyer_id, store_id, total_price, shipping_address, status, created_at, confirmed_at, delivery_time, received_at) VALUES (11, 1, 0, 'Jl. Joyoboyo No. 93, Sungai Penuh, Maluku Utara 74380', 'received', '2025-07-28 11:40:52', '2025-08-01 17:02:49', '2025-09-23 02:41:00', '2025-09-23 11:43:37');
-INSERT INTO Order_Items (order_id, product_id, quantity, price_at_order, subtotal) VALUES (1, 1, 3, 390553, 1171659);
-INSERT INTO Order_Items (order_id, product_id, quantity, price_at_order, subtotal) VALUES (1, 2, 1, 318756, 318756);
-INSERT INTO Order_Items (order_id, product_id, quantity, price_at_order, subtotal) VALUES (1, 1, 1, 390553, 390553);
-UPDATE "Order" SET total_price = 1880968 WHERE order_id = 1;
-UPDATE Store SET balance = balance + 1880968 WHERE store_id = 1;
-INSERT INTO "Order" (buyer_id, store_id, total_price, shipping_address, status, created_at, confirmed_at) VALUES (7, 1, 0, 'Jalan Rajawali Timur No. 48, Langsa, Banten 58713', 'approved', '2025-01-09 08:29:05', '2025-03-10 21:17:45');
-INSERT INTO Order_Items (order_id, product_id, quantity, price_at_order, subtotal) VALUES (2, 5, 3, 423402, 1270206);
-INSERT INTO Order_Items (order_id, product_id, quantity, price_at_order, subtotal) VALUES (2, 3, 1, 359164, 359164);
-INSERT INTO Order_Items (order_id, product_id, quantity, price_at_order, subtotal) VALUES (2, 3, 1, 359164, 359164);
-INSERT INTO Order_Items (order_id, product_id, quantity, price_at_order, subtotal) VALUES (2, 9, 3, 36101, 108303);
-INSERT INTO Order_Items (order_id, product_id, quantity, price_at_order, subtotal) VALUES (2, 5, 3, 423402, 1270206);
-UPDATE "Order" SET total_price = 3367043 WHERE order_id = 2;
-INSERT INTO "Order" (buyer_id, store_id, total_price, shipping_address, status, created_at, confirmed_at) VALUES (2, 4, 0, 'Gg. Waringin No. 3, Banda Aceh, KU 26084', 'approved', '2025-08-21 05:02:55', '2025-08-23 14:58:01');
-INSERT INTO Order_Items (order_id, product_id, quantity, price_at_order, subtotal) VALUES (3, 34, 1, 463175, 463175);
-INSERT INTO Order_Items (order_id, product_id, quantity, price_at_order, subtotal) VALUES (3, 32, 2, 16655, 33310);
-UPDATE "Order" SET total_price = 496485 WHERE order_id = 3;
-INSERT INTO "Order" (buyer_id, store_id, total_price, shipping_address, status, created_at, confirmed_at, reject_reason) VALUES (16, 5, 0, 'Jalan Cikapayang No. 83, Tanjungbalai, Sumatera Selatan 60482', 'rejected', '2025-10-17 12:42:05', '2025-10-25 05:05:57', 'Minus tempore voluptates iure fugit.');
-INSERT INTO Order_Items (order_id, product_id, quantity, price_at_order, subtotal) VALUES (4, 41, 3, 230428, 691284);
-UPDATE "Order" SET total_price = 691284 WHERE order_id = 4;
-INSERT INTO "Order" (buyer_id, store_id, total_price, shipping_address, status, created_at, confirmed_at, delivery_time, received_at) VALUES (10, 4, 0, 'Jl. Jamika No. 017, Depok, RI 86405', 'received', '2025-05-15 11:33:44', '2025-09-26 12:06:01', '2025-09-26 14:51:11', '2025-10-08 11:14:27');
-INSERT INTO Order_Items (order_id, product_id, quantity, price_at_order, subtotal) VALUES (5, 31, 3, 339549, 1018647);
-UPDATE "Order" SET total_price = 1018647 WHERE order_id = 5;
-UPDATE Store SET balance = balance + 1018647 WHERE store_id = 4;
-INSERT INTO "Order" (buyer_id, store_id, total_price, shipping_address, status, created_at, confirmed_at, delivery_time, received_at) VALUES (1, 5, 0, 'Gg. Ir. H. Djuanda No. 4, Prabumulih, Nusa Tenggara Timur 71339', 'received', '2025-04-13 21:06:17', '2025-05-27 20:00:45', '2025-07-20 19:12:54', '2025-10-09 05:06:26');
-INSERT INTO Order_Items (order_id, product_id, quantity, price_at_order, subtotal) VALUES (6, 50, 3, 264164, 792492);
-INSERT INTO Order_Items (order_id, product_id, quantity, price_at_order, subtotal) VALUES (6, 47, 2, 52716, 105432);
-INSERT INTO Order_Items (order_id, product_id, quantity, price_at_order, subtotal) VALUES (6, 46, 3, 337398, 1012194);
-INSERT INTO Order_Items (order_id, product_id, quantity, price_at_order, subtotal) VALUES (6, 45, 2, 388263, 776526);
-INSERT INTO Order_Items (order_id, product_id, quantity, price_at_order, subtotal) VALUES (6, 49, 3, 1698, 5094);
-UPDATE "Order" SET total_price = 2691738 WHERE order_id = 6;
-UPDATE Store SET balance = balance + 2691738 WHERE store_id = 5;
-INSERT INTO "Order" (buyer_id, store_id, total_price, shipping_address, status, created_at, confirmed_at, reject_reason) VALUES (6, 5, 0, 'Jl. Abdul Muis No. 6, Tasikmalaya, JT 26487', 'rejected', '2025-05-31 06:20:24', '2025-08-20 20:33:43', 'Ratione ad vero alias consequatur.');
-INSERT INTO Order_Items (order_id, product_id, quantity, price_at_order, subtotal) VALUES (7, 45, 3, 388263, 1164789);
-UPDATE "Order" SET total_price = 1164789 WHERE order_id = 7;
-INSERT INTO "Order" (buyer_id, store_id, total_price, shipping_address, status, created_at) VALUES (10, 2, 0, 'Jl. Jamika No. 017, Depok, RI 86405', 'waiting_approval', '2025-10-11 03:00:37');
-INSERT INTO Order_Items (order_id, product_id, quantity, price_at_order, subtotal) VALUES (8, 18, 3, 303374, 910122);
-UPDATE "Order" SET total_price = 910122 WHERE order_id = 8;
-INSERT INTO "Order" (buyer_id, store_id, total_price, shipping_address, status, created_at, confirmed_at, reject_reason) VALUES (10, 2, 0, 'Jl. Jamika No. 017, Depok, RI 86405', 'rejected', '2025-06-19 03:09:44', '2025-09-15 08:45:45', 'Dolore maiores ratione.');
-INSERT INTO Order_Items (order_id, product_id, quantity, price_at_order, subtotal) VALUES (9, 14, 2, 288118, 576236);
-UPDATE "Order" SET total_price = 576236 WHERE order_id = 9;
-INSERT INTO "Order" (buyer_id, store_id, total_price, shipping_address, status, created_at, confirmed_at, reject_reason) VALUES (3, 1, 0, 'Jalan Joyoboyo No. 2, Depok, KR 26969', 'rejected', '2025-06-05 03:25:58', '2025-08-14 22:53:51', 'Distinctio sapiente maiores quis ipsum atque.');
-INSERT INTO Order_Items (order_id, product_id, quantity, price_at_order, subtotal) VALUES (10, 9, 1, 36101, 36101);
-UPDATE "Order" SET total_price = 36101 WHERE order_id = 10;
-INSERT INTO "Order" (buyer_id, store_id, total_price, shipping_address, status, created_at) VALUES (9, 3, 0, 'Jl. Indragiri No. 97, Bengkulu, DKI Jakarta 47886', 'waiting_approval', '2025-07-31 18:28:02');
-INSERT INTO Order_Items (order_id, product_id, quantity, price_at_order, subtotal) VALUES (11, 22, 1, 138068, 138068);
-INSERT INTO Order_Items (order_id, product_id, quantity, price_at_order, subtotal) VALUES (11, 28, 3, 367208, 1101624);
-INSERT INTO Order_Items (order_id, product_id, quantity, price_at_order, subtotal) VALUES (11, 24, 1, 258195, 258195);
-UPDATE "Order" SET total_price = 1497887 WHERE order_id = 11;
-INSERT INTO "Order" (buyer_id, store_id, total_price, shipping_address, status, created_at, confirmed_at, delivery_time, received_at) VALUES (10, 1, 0, 'Jl. Jamika No. 017, Depok, RI 86405', 'received', '2025-07-25 01:26:15', '2025-10-16 12:40:01', '2025-10-24 11:38:04', '2025-10-26 15:46:46');
-INSERT INTO Order_Items (order_id, product_id, quantity, price_at_order, subtotal) VALUES (12, 7, 1, 100836, 100836);
-INSERT INTO Order_Items (order_id, product_id, quantity, price_at_order, subtotal) VALUES (12, 7, 2, 100836, 201672);
-UPDATE "Order" SET total_price = 302508 WHERE order_id = 12;
-UPDATE Store SET balance = balance + 302508 WHERE store_id = 1;
-INSERT INTO "Order" (buyer_id, store_id, total_price, shipping_address, status, created_at, confirmed_at) VALUES (10, 4, 0, 'Jl. Jamika No. 017, Depok, RI 86405', 'approved', '2025-01-14 08:15:29', '2025-09-09 18:38:26');
-INSERT INTO Order_Items (order_id, product_id, quantity, price_at_order, subtotal) VALUES (13, 39, 1, 467648, 467648);
-UPDATE "Order" SET total_price = 467648 WHERE order_id = 13;
-INSERT INTO "Order" (buyer_id, store_id, total_price, shipping_address, status, created_at, confirmed_at, reject_reason) VALUES (2, 4, 0, 'Gg. Waringin No. 3, Banda Aceh, KU 26084', 'rejected', '2025-02-14 17:42:19', '2025-10-11 06:12:17', 'Ducimus itaque nostrum quisquam molestias atque.');
-INSERT INTO Order_Items (order_id, product_id, quantity, price_at_order, subtotal) VALUES (14, 36, 3, 496304, 1488912);
-UPDATE "Order" SET total_price = 1488912 WHERE order_id = 14;
-INSERT INTO "Order" (buyer_id, store_id, total_price, shipping_address, status, created_at, confirmed_at) VALUES (18, 4, 0, 'Jl. Soekarno Hatta No. 40, Bima, Jambi 57307', 'approved', '2025-09-24 07:43:17', '2025-10-10 14:24:46');
-INSERT INTO Order_Items (order_id, product_id, quantity, price_at_order, subtotal) VALUES (15, 33, 3, 337718, 1013154);
-UPDATE "Order" SET total_price = 1013154 WHERE order_id = 15;
-INSERT INTO "Order" (buyer_id, store_id, total_price, shipping_address, status, created_at, confirmed_at, delivery_time) VALUES (16, 3, 0, 'Jalan Cikapayang No. 83, Tanjungbalai, Sumatera Selatan 60482', 'on_delivery', '2025-06-29 21:12:27', '2025-08-06 19:53:03', '2025-10-02 13:25:25');
-INSERT INTO Order_Items (order_id, product_id, quantity, price_at_order, subtotal) VALUES (16, 25, 2, 247316, 494632);
-INSERT INTO Order_Items (order_id, product_id, quantity, price_at_order, subtotal) VALUES (16, 29, 1, 261432, 261432);
-INSERT INTO Order_Items (order_id, product_id, quantity, price_at_order, subtotal) VALUES (16, 24, 3, 258195, 774585);
-UPDATE "Order" SET total_price = 1530649 WHERE order_id = 16;
-INSERT INTO "Order" (buyer_id, store_id, total_price, shipping_address, status, created_at, confirmed_at, delivery_time, received_at) VALUES (9, 4, 0, 'Jl. Indragiri No. 97, Bengkulu, DKI Jakarta 47886', 'received', '2025-07-31 22:50:12', '2025-10-19 22:30:44', '2025-10-24 08:53:25', '2025-10-25 19:04:59');
-INSERT INTO Order_Items (order_id, product_id, quantity, price_at_order, subtotal) VALUES (17, 38, 3, 198853, 596559);
-UPDATE "Order" SET total_price = 596559 WHERE order_id = 17;
-UPDATE Store SET balance = balance + 596559 WHERE store_id = 4;
-INSERT INTO "Order" (buyer_id, store_id, total_price, shipping_address, status, created_at) VALUES (18, 2, 0, 'Jl. Soekarno Hatta No. 40, Bima, Jambi 57307', 'waiting_approval', '2025-01-21 20:54:34');
-INSERT INTO Order_Items (order_id, product_id, quantity, price_at_order, subtotal) VALUES (18, 18, 2, 303374, 606748);
-UPDATE "Order" SET total_price = 606748 WHERE order_id = 18;
-INSERT INTO "Order" (buyer_id, store_id, total_price, shipping_address, status, created_at, confirmed_at, delivery_time) VALUES (15, 4, 0, 'Jl. PHH. Mustofa No. 883, Mojokerto, Kalimantan Utara 19468', 'on_delivery', '2025-06-04 08:25:45', '2025-08-10 17:28:21', '2025-09-16 13:57:33');
-INSERT INTO Order_Items (order_id, product_id, quantity, price_at_order, subtotal) VALUES (19, 38, 1, 198853, 198853);
-UPDATE "Order" SET total_price = 198853 WHERE order_id = 19;
-INSERT INTO "Order" (buyer_id, store_id, total_price, shipping_address, status, created_at, confirmed_at) VALUES (13, 5, 0, 'Gg. Dipenogoro No. 6, Probolinggo, AC 59712', 'approved', '2025-06-06 21:11:57', '2025-08-03 21:18:16');
-INSERT INTO Order_Items (order_id, product_id, quantity, price_at_order, subtotal) VALUES (20, 42, 3, 241023, 723069);
-INSERT INTO Order_Items (order_id, product_id, quantity, price_at_order, subtotal) VALUES (20, 47, 3, 52716, 158148);
-INSERT INTO Order_Items (order_id, product_id, quantity, price_at_order, subtotal) VALUES (20, 49, 3, 1698, 5094);
-UPDATE "Order" SET total_price = 886311 WHERE order_id = 20;
-INSERT INTO "Order" (buyer_id, store_id, total_price, shipping_address, status, created_at, confirmed_at, delivery_time, received_at) VALUES (12, 1, 0, 'Jl. Jamika No. 245, Pekalongan, Kepulauan Bangka Belitung 58343', 'received', '2025-01-31 15:17:02', '2025-04-16 16:45:45', '2025-06-20 01:23:32', '2025-06-24 17:55:04');
-INSERT INTO Order_Items (order_id, product_id, quantity, price_at_order, subtotal) VALUES (21, 3, 3, 359164, 1077492);
-UPDATE "Order" SET total_price = 1077492 WHERE order_id = 21;
-UPDATE Store SET balance = balance + 1077492 WHERE store_id = 1;
-INSERT INTO "Order" (buyer_id, store_id, total_price, shipping_address, status, created_at, confirmed_at) VALUES (14, 5, 0, 'Jl. Pasteur No. 4, Sungai Penuh, ST 73415', 'approved', '2025-04-22 14:41:54', '2025-10-05 02:59:06');
-INSERT INTO Order_Items (order_id, product_id, quantity, price_at_order, subtotal) VALUES (22, 44, 3, 106690, 320070);
-UPDATE "Order" SET total_price = 320070 WHERE order_id = 22;
-INSERT INTO "Order" (buyer_id, store_id, total_price, shipping_address, status, created_at, confirmed_at) VALUES (2, 4, 0, 'Gg. Waringin No. 3, Banda Aceh, KU 26084', 'approved', '2025-08-13 17:06:58', '2025-10-04 10:40:42');
-INSERT INTO Order_Items (order_id, product_id, quantity, price_at_order, subtotal) VALUES (23, 33, 1, 337718, 337718);
-INSERT INTO Order_Items (order_id, product_id, quantity, price_at_order, subtotal) VALUES (23, 37, 3, 365904, 1097712);
-INSERT INTO Order_Items (order_id, product_id, quantity, price_at_order, subtotal) VALUES (23, 37, 1, 365904, 365904);
-UPDATE "Order" SET total_price = 1801334 WHERE order_id = 23;
-INSERT INTO "Order" (buyer_id, store_id, total_price, shipping_address, status, created_at) VALUES (8, 3, 0, 'Jalan Jakarta No. 85, Palopo, KB 36658', 'waiting_approval', '2025-10-07 00:29:08');
-INSERT INTO Order_Items (order_id, product_id, quantity, price_at_order, subtotal) VALUES (24, 24, 2, 258195, 516390);
-INSERT INTO Order_Items (order_id, product_id, quantity, price_at_order, subtotal) VALUES (24, 23, 3, 478113, 1434339);
-UPDATE "Order" SET total_price = 1950729 WHERE order_id = 24;
-INSERT INTO "Order" (buyer_id, store_id, total_price, shipping_address, status, created_at, confirmed_at, reject_reason) VALUES (11, 3, 0, 'Jl. Joyoboyo No. 93, Sungai Penuh, Maluku Utara 74380', 'rejected', '2025-01-16 17:33:13', '2025-06-07 05:40:14', 'Corrupti iste aspernatur aliquid doloremque.');
-INSERT INTO Order_Items (order_id, product_id, quantity, price_at_order, subtotal) VALUES (25, 30, 3, 209326, 627978);
-INSERT INTO Order_Items (order_id, product_id, quantity, price_at_order, subtotal) VALUES (25, 23, 3, 478113, 1434339);
-INSERT INTO Order_Items (order_id, product_id, quantity, price_at_order, subtotal) VALUES (25, 26, 3, 324905, 974715);
-INSERT INTO Order_Items (order_id, product_id, quantity, price_at_order, subtotal) VALUES (25, 25, 2, 247316, 494632);
-INSERT INTO Order_Items (order_id, product_id, quantity, price_at_order, subtotal) VALUES (25, 28, 2, 367208, 734416);
-UPDATE "Order" SET total_price = 4266080 WHERE order_id = 25;
+INSERT INTO "Order" (buyer_id, store_id, total_price, shipping_address, status, created_at, confirmed_at, delivery_time, received_at) VALUES (6, 5, 0, 'Jalan Ir. H. Djuanda No. 550, Ambon, Maluku 33897', 'received', '2025-07-07 10:52:28', '2025-07-26 18:10:14', '2025-10-30 12:03:59', '2025-11-01 03:00:43');
+INSERT INTO Order_Items (order_id, product_id, quantity, price_at_order, subtotal) VALUES (1, 48, 2, 22075, 44150);
+INSERT INTO Order_Items (order_id, product_id, quantity, price_at_order, subtotal) VALUES (1, 46, 3, 247115, 741345);
+INSERT INTO Order_Items (order_id, product_id, quantity, price_at_order, subtotal) VALUES (1, 48, 2, 22075, 44150);
+UPDATE "Order" SET total_price = 829645 WHERE order_id = 1;
+UPDATE Store SET balance = balance + 829645 WHERE store_id = 5;
+INSERT INTO "Order" (buyer_id, store_id, total_price, shipping_address, status, created_at, confirmed_at, delivery_time, received_at) VALUES (10, 2, 0, 'Gang Kendalsari No. 525, Tual, PA 53786', 'received', '2025-07-17 19:19:13', '2025-09-08 17:00:56', '2025-10-31 13:06:23', '2025-11-01 06:13:24');
+INSERT INTO Order_Items (order_id, product_id, quantity, price_at_order, subtotal) VALUES (2, 17, 3, 262765, 788295);
+INSERT INTO Order_Items (order_id, product_id, quantity, price_at_order, subtotal) VALUES (2, 20, 2, 388888, 777776);
+UPDATE "Order" SET total_price = 1566071 WHERE order_id = 2;
+UPDATE Store SET balance = balance + 1566071 WHERE store_id = 2;
+INSERT INTO "Order" (buyer_id, store_id, total_price, shipping_address, status, created_at) VALUES (12, 4, 0, 'Jalan Ronggowarsito No. 50, Bandung, SS 89645', 'waiting_approval', '2025-10-01 13:22:21');
+INSERT INTO Order_Items (order_id, product_id, quantity, price_at_order, subtotal) VALUES (3, 37, 2, 176660, 353320);
+INSERT INTO Order_Items (order_id, product_id, quantity, price_at_order, subtotal) VALUES (3, 36, 1, 163364, 163364);
+INSERT INTO Order_Items (order_id, product_id, quantity, price_at_order, subtotal) VALUES (3, 37, 2, 176660, 353320);
+INSERT INTO Order_Items (order_id, product_id, quantity, price_at_order, subtotal) VALUES (3, 35, 3, 327728, 983184);
+INSERT INTO Order_Items (order_id, product_id, quantity, price_at_order, subtotal) VALUES (3, 34, 1, 350169, 350169);
+UPDATE "Order" SET total_price = 2203357 WHERE order_id = 3;
+INSERT INTO "Order" (buyer_id, store_id, total_price, shipping_address, status, created_at, confirmed_at, delivery_time) VALUES (20, 3, 0, 'Jalan Sukajadi No. 434, Padang Sidempuan, Sumatera Selatan 52398', 'on_delivery', '2025-04-27 12:40:38', '2025-05-25 18:07:15', '2025-08-10 17:36:08');
+INSERT INTO Order_Items (order_id, product_id, quantity, price_at_order, subtotal) VALUES (4, 23, 3, 133273, 399819);
+INSERT INTO Order_Items (order_id, product_id, quantity, price_at_order, subtotal) VALUES (4, 21, 1, 18660, 18660);
+INSERT INTO Order_Items (order_id, product_id, quantity, price_at_order, subtotal) VALUES (4, 25, 1, 481894, 481894);
+INSERT INTO Order_Items (order_id, product_id, quantity, price_at_order, subtotal) VALUES (4, 28, 3, 349884, 1049652);
+UPDATE "Order" SET total_price = 1950025 WHERE order_id = 4;
+INSERT INTO "Order" (buyer_id, store_id, total_price, shipping_address, status, created_at, confirmed_at, delivery_time) VALUES (15, 4, 0, 'Gg. Bangka Raya No. 05, Bima, NT 37719', 'on_delivery', '2025-03-29 16:11:56', '2025-05-13 16:21:31', '2025-06-02 23:08:43');
+INSERT INTO Order_Items (order_id, product_id, quantity, price_at_order, subtotal) VALUES (5, 35, 2, 327728, 655456);
+INSERT INTO Order_Items (order_id, product_id, quantity, price_at_order, subtotal) VALUES (5, 31, 3, 339000, 1017000);
+INSERT INTO Order_Items (order_id, product_id, quantity, price_at_order, subtotal) VALUES (5, 37, 2, 176660, 353320);
+UPDATE "Order" SET total_price = 2025776 WHERE order_id = 5;
+INSERT INTO "Order" (buyer_id, store_id, total_price, shipping_address, status, created_at) VALUES (4, 2, 0, 'Jalan Sentot Alibasa No. 85, Singkawang, YO 80182', 'waiting_approval', '2025-05-06 11:20:18');
+INSERT INTO Order_Items (order_id, product_id, quantity, price_at_order, subtotal) VALUES (6, 17, 1, 262765, 262765);
+INSERT INTO Order_Items (order_id, product_id, quantity, price_at_order, subtotal) VALUES (6, 16, 3, 465630, 1396890);
+INSERT INTO Order_Items (order_id, product_id, quantity, price_at_order, subtotal) VALUES (6, 17, 1, 262765, 262765);
+INSERT INTO Order_Items (order_id, product_id, quantity, price_at_order, subtotal) VALUES (6, 13, 3, 22376, 67128);
+INSERT INTO Order_Items (order_id, product_id, quantity, price_at_order, subtotal) VALUES (6, 13, 1, 22376, 22376);
+UPDATE "Order" SET total_price = 2011924 WHERE order_id = 6;
+INSERT INTO "Order" (buyer_id, store_id, total_price, shipping_address, status, created_at, confirmed_at, reject_reason) VALUES (1, 5, 0, 'Gg. Cempaka No. 0, Tegal, Riau 69837', 'rejected', '2025-08-02 12:58:48', '2025-10-24 22:38:33', 'Ratione dolores sint expedita quaerat nulla.');
+INSERT INTO Order_Items (order_id, product_id, quantity, price_at_order, subtotal) VALUES (7, 43, 3, 208332, 624996);
+INSERT INTO Order_Items (order_id, product_id, quantity, price_at_order, subtotal) VALUES (7, 41, 3, 319371, 958113);
+INSERT INTO Order_Items (order_id, product_id, quantity, price_at_order, subtotal) VALUES (7, 49, 2, 382089, 764178);
+UPDATE "Order" SET total_price = 2347287 WHERE order_id = 7;
+INSERT INTO "Order" (buyer_id, store_id, total_price, shipping_address, status, created_at, confirmed_at, delivery_time, received_at) VALUES (2, 4, 0, 'Gg. Antapani Lama No. 532, Padang Sidempuan, Sulawesi Selatan 95316', 'received', '2025-08-28 14:20:48', '2025-09-20 08:36:55', '2025-10-28 07:59:59', '2025-10-30 16:01:15');
+INSERT INTO Order_Items (order_id, product_id, quantity, price_at_order, subtotal) VALUES (8, 39, 1, 146503, 146503);
+INSERT INTO Order_Items (order_id, product_id, quantity, price_at_order, subtotal) VALUES (8, 39, 3, 146503, 439509);
+UPDATE "Order" SET total_price = 586012 WHERE order_id = 8;
+UPDATE Store SET balance = balance + 586012 WHERE store_id = 4;
+INSERT INTO "Order" (buyer_id, store_id, total_price, shipping_address, status, created_at, confirmed_at, reject_reason) VALUES (18, 4, 0, 'Jalan Ciwastra No. 30, Medan, PB 07411', 'rejected', '2025-03-15 18:57:06', '2025-07-26 07:46:45', 'Quia ab et aliquam aliquam velit.');
+INSERT INTO Order_Items (order_id, product_id, quantity, price_at_order, subtotal) VALUES (9, 37, 1, 176660, 176660);
+INSERT INTO Order_Items (order_id, product_id, quantity, price_at_order, subtotal) VALUES (9, 35, 1, 327728, 327728);
+INSERT INTO Order_Items (order_id, product_id, quantity, price_at_order, subtotal) VALUES (9, 38, 3, 98089, 294267);
+INSERT INTO Order_Items (order_id, product_id, quantity, price_at_order, subtotal) VALUES (9, 40, 2, 201222, 402444);
+UPDATE "Order" SET total_price = 1201099 WHERE order_id = 9;
+INSERT INTO "Order" (buyer_id, store_id, total_price, shipping_address, status, created_at, confirmed_at, delivery_time, received_at) VALUES (3, 2, 0, 'Gang Cikutra Timur No. 380, Tebingtinggi, PA 39406', 'received', '2025-07-06 04:10:38', '2025-09-12 21:59:56', '2025-09-28 15:50:52', '2025-10-23 06:42:00');
+INSERT INTO Order_Items (order_id, product_id, quantity, price_at_order, subtotal) VALUES (10, 13, 3, 22376, 67128);
+INSERT INTO Order_Items (order_id, product_id, quantity, price_at_order, subtotal) VALUES (10, 16, 1, 465630, 465630);
+INSERT INTO Order_Items (order_id, product_id, quantity, price_at_order, subtotal) VALUES (10, 13, 2, 22376, 44752);
+INSERT INTO Order_Items (order_id, product_id, quantity, price_at_order, subtotal) VALUES (10, 17, 2, 262765, 525530);
+UPDATE "Order" SET total_price = 1103040 WHERE order_id = 10;
+UPDATE Store SET balance = balance + 1103040 WHERE store_id = 2;
+INSERT INTO "Order" (buyer_id, store_id, total_price, shipping_address, status, created_at, confirmed_at) VALUES (5, 4, 0, 'Jl. Moch. Ramdan No. 3, Bima, KI 48604', 'approved', '2025-08-31 21:17:53', '2025-10-14 16:57:16');
+INSERT INTO Order_Items (order_id, product_id, quantity, price_at_order, subtotal) VALUES (11, 40, 3, 201222, 603666);
+UPDATE "Order" SET total_price = 603666 WHERE order_id = 11;
+INSERT INTO "Order" (buyer_id, store_id, total_price, shipping_address, status, created_at, confirmed_at, reject_reason) VALUES (3, 1, 0, 'Gang Cikutra Timur No. 380, Tebingtinggi, PA 39406', 'rejected', '2025-10-23 10:22:42', '2025-10-24 13:13:24', 'Fugit voluptatum vel ad ea veritatis.');
+INSERT INTO Order_Items (order_id, product_id, quantity, price_at_order, subtotal) VALUES (12, 9, 3, 237112, 711336);
+INSERT INTO Order_Items (order_id, product_id, quantity, price_at_order, subtotal) VALUES (12, 3, 1, 82847, 82847);
+UPDATE "Order" SET total_price = 794183 WHERE order_id = 12;
+INSERT INTO "Order" (buyer_id, store_id, total_price, shipping_address, status, created_at, confirmed_at, reject_reason) VALUES (15, 4, 0, 'Gg. Bangka Raya No. 05, Bima, NT 37719', 'rejected', '2025-09-16 22:21:46', '2025-09-30 14:07:14', 'Exercitationem fugit numquam minima voluptatem.');
+INSERT INTO Order_Items (order_id, product_id, quantity, price_at_order, subtotal) VALUES (13, 32, 2, 55980, 111960);
+INSERT INTO Order_Items (order_id, product_id, quantity, price_at_order, subtotal) VALUES (13, 37, 2, 176660, 353320);
+INSERT INTO Order_Items (order_id, product_id, quantity, price_at_order, subtotal) VALUES (13, 36, 2, 163364, 326728);
+UPDATE "Order" SET total_price = 792008 WHERE order_id = 13;
+INSERT INTO "Order" (buyer_id, store_id, total_price, shipping_address, status, created_at) VALUES (4, 2, 0, 'Jalan Sentot Alibasa No. 85, Singkawang, YO 80182', 'waiting_approval', '2025-02-23 12:09:27');
+INSERT INTO Order_Items (order_id, product_id, quantity, price_at_order, subtotal) VALUES (14, 17, 1, 262765, 262765);
+INSERT INTO Order_Items (order_id, product_id, quantity, price_at_order, subtotal) VALUES (14, 17, 2, 262765, 525530);
+INSERT INTO Order_Items (order_id, product_id, quantity, price_at_order, subtotal) VALUES (14, 13, 2, 22376, 44752);
+UPDATE "Order" SET total_price = 833047 WHERE order_id = 14;
+INSERT INTO "Order" (buyer_id, store_id, total_price, shipping_address, status, created_at, confirmed_at, delivery_time) VALUES (15, 2, 0, 'Gg. Bangka Raya No. 05, Bima, NT 37719', 'on_delivery', '2025-10-12 03:47:47', '2025-10-15 11:01:41', '2025-10-25 14:14:34');
+INSERT INTO Order_Items (order_id, product_id, quantity, price_at_order, subtotal) VALUES (15, 11, 2, 239292, 478584);
+INSERT INTO Order_Items (order_id, product_id, quantity, price_at_order, subtotal) VALUES (15, 15, 2, 116185, 232370);
+INSERT INTO Order_Items (order_id, product_id, quantity, price_at_order, subtotal) VALUES (15, 12, 2, 306945, 613890);
+INSERT INTO Order_Items (order_id, product_id, quantity, price_at_order, subtotal) VALUES (15, 19, 1, 71758, 71758);
+INSERT INTO Order_Items (order_id, product_id, quantity, price_at_order, subtotal) VALUES (15, 15, 2, 116185, 232370);
+UPDATE "Order" SET total_price = 1628972 WHERE order_id = 15;
+INSERT INTO "Order" (buyer_id, store_id, total_price, shipping_address, status, created_at, confirmed_at, delivery_time, received_at) VALUES (8, 5, 0, 'Jalan Ahmad Dahlan No. 038, Gorontalo, MA 39990', 'received', '2025-10-02 21:48:26', '2025-10-13 02:06:20', '2025-10-16 11:55:21', '2025-10-18 10:31:19');
+INSERT INTO Order_Items (order_id, product_id, quantity, price_at_order, subtotal) VALUES (16, 47, 2, 136227, 272454);
+UPDATE "Order" SET total_price = 272454 WHERE order_id = 16;
+UPDATE Store SET balance = balance + 272454 WHERE store_id = 5;
+INSERT INTO "Order" (buyer_id, store_id, total_price, shipping_address, status, created_at) VALUES (11, 5, 0, 'Gg. Suryakencana No. 8, Bontang, Sulawesi Tenggara 25223', 'waiting_approval', '2025-05-04 04:36:53');
+INSERT INTO Order_Items (order_id, product_id, quantity, price_at_order, subtotal) VALUES (17, 50, 3, 428741, 1286223);
+INSERT INTO Order_Items (order_id, product_id, quantity, price_at_order, subtotal) VALUES (17, 48, 3, 22075, 66225);
+UPDATE "Order" SET total_price = 1352448 WHERE order_id = 17;
+INSERT INTO "Order" (buyer_id, store_id, total_price, shipping_address, status, created_at, confirmed_at, delivery_time) VALUES (16, 2, 0, 'Jl. Pacuan Kuda No. 05, Palembang, BE 43440', 'on_delivery', '2025-04-02 12:36:52', '2025-07-26 16:53:08', '2025-09-06 16:58:52');
+INSERT INTO Order_Items (order_id, product_id, quantity, price_at_order, subtotal) VALUES (18, 11, 2, 239292, 478584);
+INSERT INTO Order_Items (order_id, product_id, quantity, price_at_order, subtotal) VALUES (18, 15, 1, 116185, 116185);
+UPDATE "Order" SET total_price = 594769 WHERE order_id = 18;
+INSERT INTO "Order" (buyer_id, store_id, total_price, shipping_address, status, created_at, confirmed_at, reject_reason) VALUES (1, 1, 0, 'Gg. Cempaka No. 0, Tegal, Riau 69837', 'rejected', '2025-03-20 04:10:49', '2025-05-08 02:35:28', 'Pariatur iusto iure.');
+INSERT INTO Order_Items (order_id, product_id, quantity, price_at_order, subtotal) VALUES (19, 4, 1, 429186, 429186);
+INSERT INTO Order_Items (order_id, product_id, quantity, price_at_order, subtotal) VALUES (19, 4, 2, 429186, 858372);
+INSERT INTO Order_Items (order_id, product_id, quantity, price_at_order, subtotal) VALUES (19, 8, 1, 289619, 289619);
+UPDATE "Order" SET total_price = 1577177 WHERE order_id = 19;
+INSERT INTO "Order" (buyer_id, store_id, total_price, shipping_address, status, created_at, confirmed_at, delivery_time) VALUES (7, 4, 0, 'Jalan Medokan Ayu No. 904, Pangkalpinang, SB 85943', 'on_delivery', '2025-01-17 14:56:56', '2025-02-04 07:05:46', '2025-03-08 00:24:26');
+INSERT INTO Order_Items (order_id, product_id, quantity, price_at_order, subtotal) VALUES (20, 37, 3, 176660, 529980);
+INSERT INTO Order_Items (order_id, product_id, quantity, price_at_order, subtotal) VALUES (20, 33, 1, 265203, 265203);
+INSERT INTO Order_Items (order_id, product_id, quantity, price_at_order, subtotal) VALUES (20, 40, 2, 201222, 402444);
+INSERT INTO Order_Items (order_id, product_id, quantity, price_at_order, subtotal) VALUES (20, 33, 2, 265203, 530406);
+UPDATE "Order" SET total_price = 1728033 WHERE order_id = 20;
+INSERT INTO "Order" (buyer_id, store_id, total_price, shipping_address, status, created_at, confirmed_at, delivery_time) VALUES (13, 4, 0, 'Gg. W.R. Supratman No. 6, Parepare, JI 82746', 'on_delivery', '2025-04-05 06:24:50', '2025-09-02 17:34:06', '2025-11-04 21:51:01');
+INSERT INTO Order_Items (order_id, product_id, quantity, price_at_order, subtotal) VALUES (21, 36, 1, 163364, 163364);
+UPDATE "Order" SET total_price = 163364 WHERE order_id = 21;
+INSERT INTO "Order" (buyer_id, store_id, total_price, shipping_address, status, created_at, confirmed_at) VALUES (18, 4, 0, 'Jalan Ciwastra No. 30, Medan, PB 07411', 'approved', '2025-09-13 14:57:38', '2025-09-16 01:08:44');
+INSERT INTO Order_Items (order_id, product_id, quantity, price_at_order, subtotal) VALUES (22, 34, 1, 350169, 350169);
+UPDATE "Order" SET total_price = 350169 WHERE order_id = 22;
+INSERT INTO "Order" (buyer_id, store_id, total_price, shipping_address, status, created_at, confirmed_at) VALUES (14, 1, 0, 'Jl. Kebonjati No. 505, Bontang, Aceh 80136', 'approved', '2025-05-25 06:30:49', '2025-10-11 09:28:14');
+INSERT INTO Order_Items (order_id, product_id, quantity, price_at_order, subtotal) VALUES (23, 3, 1, 82847, 82847);
+INSERT INTO Order_Items (order_id, product_id, quantity, price_at_order, subtotal) VALUES (23, 5, 2, 329766, 659532);
+INSERT INTO Order_Items (order_id, product_id, quantity, price_at_order, subtotal) VALUES (23, 6, 3, 24172, 72516);
+INSERT INTO Order_Items (order_id, product_id, quantity, price_at_order, subtotal) VALUES (23, 5, 3, 329766, 989298);
+INSERT INTO Order_Items (order_id, product_id, quantity, price_at_order, subtotal) VALUES (23, 5, 3, 329766, 989298);
+UPDATE "Order" SET total_price = 2793491 WHERE order_id = 23;
+INSERT INTO "Order" (buyer_id, store_id, total_price, shipping_address, status, created_at, confirmed_at, delivery_time, received_at) VALUES (18, 3, 0, 'Jalan Ciwastra No. 30, Medan, PB 07411', 'received', '2025-06-21 13:30:22', '2025-07-20 19:38:48', '2025-08-08 13:10:43', '2025-10-29 17:52:10');
+INSERT INTO Order_Items (order_id, product_id, quantity, price_at_order, subtotal) VALUES (24, 28, 2, 349884, 699768);
+INSERT INTO Order_Items (order_id, product_id, quantity, price_at_order, subtotal) VALUES (24, 25, 1, 481894, 481894);
+UPDATE "Order" SET total_price = 1181662 WHERE order_id = 24;
+UPDATE Store SET balance = balance + 1181662 WHERE store_id = 3;
+INSERT INTO "Order" (buyer_id, store_id, total_price, shipping_address, status, created_at) VALUES (2, 4, 0, 'Gg. Antapani Lama No. 532, Padang Sidempuan, Sulawesi Selatan 95316', 'waiting_approval', '2025-07-24 00:00:17');
+INSERT INTO Order_Items (order_id, product_id, quantity, price_at_order, subtotal) VALUES (25, 38, 1, 98089, 98089);
+UPDATE "Order" SET total_price = 98089 WHERE order_id = 25;
+
+--- 8. MEMBUAT INDEKS FTS ---
+CREATE INDEX IF NOT EXISTS idx_product_search ON Product USING GIN (search_vector);

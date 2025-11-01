@@ -31,7 +31,7 @@ if($max>999999999) $max = 999999999;
 
 // parameters for sql query
 $params = [$min, $max];
-
+$searchFilter = ''; // filter untuk pencarian FTS
 $host = 'database';
 $port = '5432';
 $dbname = 'nimonspedia';
@@ -55,15 +55,17 @@ try {
         $params = array_merge($params, $selectedCategories);
     }
 
-    
-    // can this be optimized?
-    $params[] = "%$search%";
+    if (!empty($search)) {
+        // pake fts
+        $searchFilter = "AND p.search_vector @@ plainto_tsquery('english', ?)";
+        $params[] = $search;
+    }    
     $countStmt = $pdo->prepare("
         SELECT COUNT(*)
         FROM product p JOIN store s ON p.store_id = s.store_id
         WHERE price BETWEEN ? AND ?
         $categoryFilter
-        AND p.product_name ILIKE ?
+        $searchFilter 
     ");
     $countStmt->execute($params);
     $totalProducts = $countStmt->fetchColumn() ?? 0;
@@ -78,7 +80,7 @@ try {
         FROM product p JOIN store s ON p.store_id = s.store_id
         WHERE price BETWEEN ? AND ?
         $categoryFilter
-        AND p.product_name ILIKE ?
+        $searchFilter 
         LIMIT ? OFFSET ?
     ");
     
@@ -95,7 +97,7 @@ try {
         'cardsPerPage' => $cardsPerPage,
     ]);
 } catch (Exception $e) {
-    $errorMessage = $e->getMessage();
+    http_response_code(500); // internal server error
+    echo json_encode(['success' => false, 'message' => 'Gagal memuat produk: ' . $e->getMessage()]);
 }
 ?>
-
