@@ -197,6 +197,17 @@ body {
     border-color: #212121;
 }
 
+.actions-container button:nth-child(4) {
+    background-color: #ff4747;
+    border: none;
+    color: white;
+}
+
+.actions-container button:nth-child(4):hover {
+    background-color: #e03e3e;
+    box-shadow: 0 4px 8px rgba(255,71,71,0.2);
+}   
+
 /* Error Messages */
 .store-info p[style*="color:red"],
 .store-info p[style*="color: red"] {
@@ -281,4 +292,16 @@ body {
 #loading-store,
 #loading-stats {
     animation: pulse 1.5s ease-in-out infinite;
+}
+
+.export-report-btn {
+    background-color: #0066cc;
+    color: white;
+    border: none;
+    padding: 14px 24px;
+    font-size: 14px;
+    font-weight: 600;
+    border-radius: 8px;
+    cursor: pointer;
+    transition: all 0.2s;
 }

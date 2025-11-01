@@ -40,6 +40,7 @@ include 'component/navbar.php';
             <button id="manage-products-btn">Kelola Produk</button>
             <button id="view-orders-btn">Lihat Orders</button>
             <button id="add-product-btn">Tambah Produk Baru</button>
+            <button id="export-report-btn" >Export Laporan</button>
         </div>
     </div>
 

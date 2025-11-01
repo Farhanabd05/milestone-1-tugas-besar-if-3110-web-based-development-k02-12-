@@ -51,6 +51,25 @@
     $stmt->execute([$storeId, 'received']);
     $stats['completed_orders'] = (int)$stmt->fetchColumn();
 
+    // itung produk stok habis (stock = 0 dan tidak soft deleted)
+    $stmt = $pdo->prepare('SELECT COUNT(product_id) FROM Product WHERE store_id = ? AND stock = 0 AND deleted_at IS NULL');
+    $stmt->execute([$storeId]);
+    $stats['out_of_stock_products'] = (int)$stmt->fetchColumn();
+
+    // itung total pesanan yang dibatalkan
+    $stmt = $pdo->prepare('SELECT COUNT(order_id) FROM "Order" WHERE store_id = ? AND status = ?');
+    $stmt->execute([$storeId, 'rejected']);
+    $stats['rejected_orders'] = (int)$stmt->fetchColumn();
+
+    $stmt = $pdo->prepare('SELECT COUNT(order_id) FROM "Order" WHERE store_id = ? AND status = ?');
+    $stmt->execute([$storeId, 'on_delivery']);
+    $stats['on_delivery_orders'] = (int)$stmt->fetchColumn();
+
+    // itung total pelanggan unik (berdasarkan order yang masuk)
+    $stmt = $pdo->prepare('SELECT COUNT(DISTINCT buyer_id) FROM "Order" WHERE store_id = ?');
+    $stmt->execute([$storeId]);
+    $stats['total_customers'] = (int)$stmt->fetchColumn();
+    
     echo json_encode(['success' => true, 'stats' => $stats]);
   }catch(Exception $e){
     http_response_code(500); // error server
