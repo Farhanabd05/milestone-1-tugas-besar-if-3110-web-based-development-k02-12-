@@ -12,7 +12,7 @@
             <p>Nimonspedia B2B Digital</p>
             <p>Nimonspedia Marketing Solutions</p>
             <p>Kalkulator Indeks Masa Tubuh</p>
-            <p>Tokopedia Farma</p>
+            <p>Nimonspedia Farma</p>
             <p>Promo Hari Ini</p>
             <p>Beli Lokal</p>
             <p>Promo Guncang</p>
@@ -20,13 +20,13 @@
         <div>
             <h4>Beli</h4>
             <p>Tagihan & Top Up</p>
-            <p>Tokopedia COD</p>
+            <p>Nimonspedia COD</p>
             <p>Bebas Ongkir</p>
             <h4>Jual</h4>
             <p>Pusat Edukasi Seller</p>
             <p>Daftar Mall</p>
             <h4>Bantuan dan Panduan</h4>
-            <p>Tokopedia Care</p>
+            <p>Nimonspedia Care</p>
             <p>Syarat dan Ketentuan</p>
             <p>Kebijakan Privasi</p>
         </div>
