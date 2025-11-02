@@ -1,6 +1,12 @@
 document.addEventListener('DOMContentLoaded', () => {
     const storeInfoContainer = document.getElementById('store-info-section');
     const statsGridContainer = document.getElementById('stats-grid-section');
+    statsGridContainer.innerHTML = `
+        <div class="stat-card skeleton">
+            <div class="skeleton-title"></div>
+            <div class="skeleton-value"></div>
+        </div>
+    `.repeat(8);
     const loadingStore = document.getElementById('loading-store');
     const loadingStats = document.getElementById('loading-stats');
 

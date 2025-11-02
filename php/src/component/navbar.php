@@ -32,7 +32,7 @@
         <?php endif; ?>
         
         <li class="hamburger-container">
-            <button class="hamburger" onclick="toggleMobileMenu()">
+            <button class="hamburger" onclick="toggleMobileMenu()" aria-label="Toggle menu navigasi">
                 <span></span>
                 <span></span>
                 <span></span>

@@ -49,7 +49,7 @@ body {
 
 .store-info p {
     font-size: 14px;
-    color: #6d7588;
+    color: #4a5568;
     margin: 8px 0;
     line-height: 1.6;
 }
@@ -67,7 +67,7 @@ body {
 }
 
 #loading-store {
-    color: #6d7588;
+    color: #4a5568;
     font-style: italic;
     text-align: center;
     padding: 40px 20px;
@@ -79,6 +79,7 @@ body {
     grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); 
     gap: 16px; 
     margin-bottom: 24px;
+    min-height: 200px; 
 }
 
 .stat-card { 
@@ -100,7 +101,7 @@ body {
     margin: 0 0 12px 0; 
     font-size: 14px; 
     font-weight: 500;
-    color: #6d7588;
+    color: #4a5568;
     text-transform: uppercase;
     letter-spacing: 0.5px;
 }
@@ -146,7 +147,8 @@ body {
 }
 
 #loading-stats { 
-    color: #6d7588; 
+    grid-column: 1 / -1;
+    color: #4a5568; 
     font-style: italic;
     text-align: center;
     padding: 60px 20px;
@@ -320,4 +322,37 @@ body {
     border-radius: 8px;
     cursor: pointer;
     transition: all 0.2s;
+}
+
+.skeleton {
+    animation: skeleton-loading 1.5s infinite ease-in-out;
+    pointer-events: none;
+}
+
+.skeleton-title {
+    height: 16px;
+    background: #e5e5e5;
+    border-radius: 4px;
+    margin-bottom: 12px;
+    width: 60%;
+    margin-left: auto;
+    margin-right: auto;
+}
+
+.skeleton-value {
+    height: 36px;
+    background: #e5e5e5;
+    border-radius: 4px;
+    width: 80%;
+    margin-left: auto;
+    margin-right: auto;
+}
+
+@keyframes skeleton-loading {
+    0%, 100% {
+        opacity: 1;
+    }
+    50% {
+        opacity: 0.5;
+    }
 }

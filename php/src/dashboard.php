@@ -15,10 +15,12 @@ include 'component/navbar.php';
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Dashboard Seller</title>
-    <script src="/public/dashboard.js" defer></script>
+    <title>Dashboard Seller - Nimonspedia</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
-    <link rel="stylesheet" href='style/dashboard.css'>
+    <link rel="stylesheet" href="style/dashboard.css">
+    <script src="/public/dashboard.js" defer></script>
 </head>
 <body>
 
@@ -37,10 +39,18 @@ include 'component/navbar.php';
 
         <h2>Aksi Cepat</h2>
         <div class="actions-container">
-            <button id="manage-products-btn">Kelola Produk</button>
-            <button id="view-orders-btn">Lihat Orders</button>
-            <button id="add-product-btn">Tambah Produk Baru</button>
-            <button id="export-report-btn" >Export Laporan</button>
+            <button id="manage-products-btn" aria-label="Kelola produk toko">
+                Kelola Produk
+            </button>
+            <button id="view-orders-btn" aria-label="Lihat pesanan masuk">
+                Lihat Orders
+            </button>
+            <button id="add-product-btn" aria-label="Tambah produk baru">
+                Tambah Produk Baru
+            </button>
+            <button id="export-report-btn" aria-label="Export laporan ke CSV">
+                Export Laporan
+            </button>
         </div>
     </div>
 
