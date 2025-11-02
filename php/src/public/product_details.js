@@ -38,6 +38,10 @@ function setupQuantityControls(stock, initQuantity){
         input.value = clampedVal;
         if (decBtn) decBtn.disabled = (clampedVal <= 0 || (stock===0));
         if (incBtn) incBtn.disabled = (clampedVal >= stock || (stock===0));
+        if (addToCartBtn) {
+            addToCartBtn.disabled = (clampedVal === 0 || stock === 0);
+        }
+
     }
 
     incBtn.addEventListener("click", ()=>{
