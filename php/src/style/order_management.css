@@ -575,3 +575,68 @@ hr {
       flex-wrap: wrap;
   }
 }
+
+/* err Messages */
+.error-message {
+    color: #ff4747 !important;
+    background: #fff5f5;
+    padding: 12px 16px;
+    border-radius: 8px;
+    border-left: 4px solid #ff4747;
+    text-align: center;
+    margin: 20px;
+}
+
+/* hidden class untuk toggle details */
+.hidden {
+    display: none !important;
+}
+
+/* order details */
+.order-details {
+    padding: 15px;
+    border-top: 1px solid #eee;
+    background-color: #fdfdfd;
+}
+
+/* details toggle button */
+.details-toggle-btn {
+    margin-left: 15px;
+    padding: 5px 10px;
+    font-size: 0.9em;
+}
+
+/* order-date */
+.order-date {
+    text-align: right;
+    display: block;
+    margin-top: 5px;
+}
+
+/* pagination */
+.pagination-buttons-row {
+    display: flex;
+    justify-content: center;
+    gap: 6px;
+}
+
+.pagination-page-info {
+    margin: 8px 0 0 0;
+    text-align: center;
+}
+
+/* search label */
+.search-label {
+    margin-left: 15px;
+}
+
+/* modal textarea */
+.modal-textarea {
+    width: 95%;
+}
+
+/* pagination container */
+.pagination-container {
+    text-align: center;
+    margin-top: 20px;
+}

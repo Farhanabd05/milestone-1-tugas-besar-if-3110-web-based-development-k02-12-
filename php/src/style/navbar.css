@@ -85,6 +85,10 @@ nav a:hover {
     text-align: center;
 }
 
+#cart-badge.hidden {
+    display: none;
+}
+
 /* Balance Display */
 .nav-balance {
     display: flex;

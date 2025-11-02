@@ -18,7 +18,7 @@
                 <a href="/cart.php">
                     <!-- MENGGUNAKAN ICON SVG YANG ADA DI PATH public/icons/cart.svg -->
                     <img src="../style/icons/shopping-cart.svg" alt="Keranjang" class="icon">
-                    <span id="cart-badge" style="display: <?= $cartCount > 0 ? 'inline-block' : 'none' ?>;">
+                    <span id="cart-badge" class="<?= $cartCount > 0 ? '' : 'hidden' ?>">
                          <?= $cartCount ?>
                     </span>
                 </a>

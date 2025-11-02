@@ -47,12 +47,11 @@ function toggleOrderDetails(orderId) {
     const button = event.target; // yombol yang diklik
 
     if (detailsDiv) {
-        if (detailsDiv.style.display === 'none' || detailsDiv.style.display === '') {
-            detailsDiv.style.display = 'block'; // tampilkan
-            button.textContent = 'Sembunyikan Detail';
-        } else {
-            detailsDiv.style.display = 'none'; // sembunyikan
+        detailsDiv.classList.toggle('hidden');
+        if (detailsDiv.classList.contains('hidden')) {
             button.textContent = 'Lihat Detail';
+        } else {
+            button.textContent = 'Sembunyikan Detail';
         }
     }
 }
@@ -152,7 +151,7 @@ function renderOrders(orders) {
 
                 <div class="order-details" 
                      id="details-${order.order_id}" 
-                     style="display: none;">
+                     class="hidden">
                     ${detailsHtml}
                 </div>
                 ${confirmButtonHtml}
@@ -187,22 +186,22 @@ function fetchAndRenderHistory(status = 'all') {
                 if (response.success) {
                     renderOrders(response.orders); // call fungsi render
                 } else {
-                     orderListContainer.innerHTML = `<p style="color: red;">${response.message || 'Gagal memuat riwayat.'}</p>`;
+                     orderListContainer.innerHTML = `<p class="error-message">${response.message || 'Gagal memuat riwayat.'}</p>`;
                 }
             } catch (e) {
-                orderListContainer.innerHTML = '<p style="color: red;">Format respons server tidak valid.</p>';
+                orderListContainer.innerHTML = '<p class="error-message">Format respons server tidak valid.</p>';
                 console.error('Error parsing JSON:', e);
                 console.error('Response text:', xhr.responseText);
             }
         } else { 
-            orderListContainer.innerHTML = `<p style="color: red;">Gagal memuat riwayat (Status: ${xhr.status}).</p>`;
+            orderListContainer.innerHTML = `<p class="error-message">Gagal memuat riwayat (Status: ${xhr.status}).</p>`;
             console.error('Error loading order history:', xhr.statusText);
         }
     };
 
     xhr.onerror = function() {
         loadingIndicator.style.display = 'none';
-        orderListContainer.innerHTML = '<p style="color: red;">Tidak dapat terhubung ke server.</p>';
+        orderListContainer.innerHTML = '<p class="error-message">Tidak dapat terhubung ke server.</p>';
         console.error('Network error while loading order history.');
     };
     xhr.send();
