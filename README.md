@@ -93,7 +93,9 @@ docker exec -it milestone-1-tugas-besar-if-3110-web-based-development-k02-12-dat
 
 
 ### 1. Halaman Discovery (Beranda)
-<img src="docs/screenshots/discovery.png" alt="Discovery Page" width="800"/>
+<img src="docs/screenshots/discovery1.png" alt="Discovery Page" width="800"/>
+<img src="docs/screenshots/discovery2.png" alt="Discovery Page" width="800"/>
+<img src="docs/screenshots/discovery3.png" alt="Discovery Page" width="800"/>
 
 *Halaman utama untuk melihat dan mencari produk dengan fitur filter*
 
