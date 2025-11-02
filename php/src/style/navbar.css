@@ -5,7 +5,7 @@ nav {
     position: sticky;
     top: 0;
     z-index: 100;
-    width: 100vw;
+    width: 100%; /* Menggunakan 100% lebih aman dari 100vw */
 }
 nav ul {
     max-width: 1200px;
@@ -64,7 +64,6 @@ nav a:hover {
     font-size: 18px;
 }
 
-
 /* Cart Badge */
 .nav-cart {
     position: relative;
@@ -83,10 +82,11 @@ nav a:hover {
     border-radius: 10px;
     min-width: 18px;
     text-align: center;
+    display: none; 
 }
 
-#cart-badge.hidden {
-    display: none;
+#cart-badge.show {
+    display: inline-block; 
 }
 
 /* Balance Display */
@@ -119,7 +119,6 @@ nav a:hover {
     background: #008d4c;
 }
 
-
 /* Auth Buttons */
 .nav-auth {
     display: flex;
@@ -158,49 +157,6 @@ nav a:hover {
     background: #fff0f0 !important;
     color: #ff4747 !important;
 }
-
-
-
-/* Auth Buttons */
-.nav-auth {
-    display: flex;
-    gap: 12px;
-}
-.nav-auth .btn-login {
-    color: #00AA5B;
-    padding: 8px 20px;
-    border: 1px solid #00AA5B;
-    border-radius: 8px;
-    transition: all 0.2s;
-}
-.nav-auth .btn-login:hover {
-    background: #f0fdf7;
-}
-.nav-auth .btn-register {
-    background: #00AA5B;
-    color: white;
-    padding: 8px 20px;
-    border-radius: 8px;
-    transition: background 0.2s;
-}
-.nav-auth .btn-register:hover {
-    background: #008d4c;
-}
-
-/* Logout Button */
-.btn-logout {
-    color: #ff4747 !important;
-    padding: 8px 16px;
-    border: 1px solid #ff4747;
-    border-radius: 8px;
-    transition: all 0.2s;
-}
-.btn-logout:hover {
-    background: #fff0f0 !important;
-    color: #ff4747 !important;
-}
-
-
 
 /* ===== MODAL STYLES ===== */
 .modal-overlay {
@@ -225,9 +181,9 @@ nav a:hover {
     border: none;
     width: 90%;
     max-width: 420px;
-         border-radius: 8px;
+    border-radius: 8px;
     box-shadow: 0 20px 60px rgba(0,0,0,0.3);
-     }
+}
 .modal-content h3 {
     margin-top: 0;
     margin-bottom: 24px;
@@ -245,7 +201,7 @@ nav a:hover {
     font-size: 14px;
     font-weight: 500;
     color: #212121;
-     }
+}
 .modal-content input[type="number"] {
     width: 100%;
     padding: 12px;
@@ -258,26 +214,26 @@ nav a:hover {
 }
 .modal-content input[type="number"]:focus {
     border-color: #00AA5B;
-     }
+}
 .modal-actions {
     display: flex;
     gap: 12px;
     justify-content: flex-end;
-     }
+}
 .modal-actions button {
     padding: 12px 24px;
-         cursor: pointer;
+    cursor: pointer;
     border-radius: 8px;
     border: none;
     font-size: 14px;
     font-weight: 600;
     transition: all 0.2s;
     font-family: 'Inter', sans-serif;
-     }
+}
 #topup-ok-btn {
     background: #00AA5B;
-         color: white;
-     }
+    color: white;
+}
 #topup-ok-btn:hover {
     background: #008d4c;
 }
@@ -306,7 +262,6 @@ nav a:hover {
     border: none;
     z-index: 101;
 }
-
 .hamburger span {
     width: 24px;
     height: 2px;
@@ -314,15 +269,12 @@ nav a:hover {
     transition: all 0.3s;
     border-radius: 2px;
 }
-
 .hamburger.active span:nth-child(1) {
     transform: rotate(45deg) translate(5px, 5px);
 }
-
 .hamburger.active span:nth-child(2) {
     opacity: 0;
 }
-
 .hamburger.active span:nth-child(3) {
     transform: rotate(-45deg) translate(7px, -6px);
 }
@@ -341,46 +293,51 @@ nav a:hover {
     overflow: hidden;
     transition: max-height 0.3s ease;
 }
-
 .mobile-menu.active {
     max-height: 500px;
 }
-
 .mobile-menu ul {
     flex-direction: column;
     padding: 16px;
     gap: 0 !important;
     height: auto !important;
 }
-
 .mobile-menu li {
     width: 100%;
     padding: 12px 0;
     border-bottom: 1px solid #f0f0f0;
 }
-
 .mobile-menu li:last-child {
     border-bottom: none;
 }
-
 .mobile-menu a {
     display: block;
     width: 100%;
 }
-
 .mobile-menu .nav-balance {
     width: 100%;
     justify-content: space-between;
 }
-
 .mobile-menu .nav-auth {
     flex-direction: column;
     width: 100%;
     gap: 8px;
 }
-
 .mobile-menu .nav-auth a {
     text-align: center;
+}
+
+.icon {
+    width: 20px;
+    height: 20px;
+}
+
+.nav-balance-mobile {
+    display: none; /* hidden di desktop */
+}
+
+.nav-balance-desktop {
+    display: flex; /* visible di desktop */
 }
 
 /* ===== RESPONSIVE ===== */
@@ -406,50 +363,7 @@ nav a:hover {
     .nav-cart {
         margin-left: auto;
     }
-}
 
-@media (max-width: 768px) {
-    .nav-logo a {
-        font-size: 18px;
-    }
-    .logo-placeholder {
-        width: 28px;
-        height: 28px;
-        font-size: 16px;
-    }
-}
-
-@media (max-width: 400px) {
-    nav {
-        width: 100%;
-        padding: 0;
-    }
-    nav ul {
-        padding: 0 12px;
-    }
-    .nav-logo a {
-        font-size: 16px;
-    }
-    #cart-badge {
-        font-size: 10px;
-        padding: 1px 5px;
-    }
-}
-
-.icon {
-    width: 20px;
-    height: 20px;
-}
-
-.nav-balance-mobile {
-    display: none; /* hidden di desktop */
-}
-
-.nav-balance-desktop {
-    display: flex; /* visible di desktop */
-}
-
-@media (max-width: 1024px) {
     .nav-balance-mobile {
         display: flex !important;
         margin-left: auto;
@@ -479,5 +393,33 @@ nav a:hover {
     
     .nav-cart {
         margin-left: 0;
+    }
+}
+
+@media (max-width: 768px) {
+    .nav-logo a {
+        font-size: 18px;
+    }
+    .logo-placeholder {
+        width: 28px;
+        height: 28px;
+        font-size: 16px;
+    }
+}
+
+@media (max-width: 400px) {
+    nav {
+        width: 100%;
+        padding: 0;
+    }
+    nav ul {
+        padding: 0 12px;
+    }
+    .nav-logo a {
+        font-size: 16px;
+    }
+    #cart-badge {
+        font-size: 10px;
+        padding: 1px 5px;
     }
 }

@@ -234,6 +234,10 @@ button[type="submit"]:hover {
     padding-top: 20px;
 }
 
+#seller-fields.show {
+    display: block;
+}
+
 @media (min-width: 992px) {
     .register-wrapper {
         display: grid;

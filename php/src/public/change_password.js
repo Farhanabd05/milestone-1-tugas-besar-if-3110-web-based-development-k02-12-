@@ -56,6 +56,5 @@ document.addEventListener('DOMContentLoaded', () => {
     function displayMessage(element, message, isSuccess) {
         element.textContent = message;
         element.className = isSuccess ? 'message success' : 'message error';
-        element.style.display = 'block';
     }
 });

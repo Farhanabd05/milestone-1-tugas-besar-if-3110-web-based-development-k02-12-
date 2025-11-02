@@ -153,7 +153,6 @@ button[type="submit"]{
     border-radius: 8px;
     cursor: pointer;
     transition: all 0.2s;
-    margin-top: auto;
 }
 button[type="submit"]:hover {
     background-color: #008f4c;
@@ -196,6 +195,11 @@ button[type="submit"]:disabled {
     margin-right: auto;
     display: none;
 }
+
+#current-logo.show {
+    display: block;
+}
+
 #store-description-editor { 
     height: 150px; 
     margin-bottom: 20px;
@@ -276,8 +280,18 @@ button[type="submit"]:disabled {
     font-size: 14px;
     font-weight: 500;
 }
-.success { background-color: #d1f4e0; color: #0f5132; border: 1px solid #a3e7c4;}
-.error { background-color: #f8d7da; color: #842029; border: 1px solid #f5c2c7;}
+.success { 
+    background-color: #d1f4e0; 
+    color: #0f5132; 
+    border: 1px solid #a3e7c4;
+    display: block; /* Tambahkan ini */
+}
+.error { 
+    background-color: #f8d7da; 
+    color: #842029; 
+    border: 1px solid #f5c2c7;
+    display: block; /* Tambahkan ini */
+}
 
 @media (max-width: 992px) {
     .profile-grid-container-3-col,
