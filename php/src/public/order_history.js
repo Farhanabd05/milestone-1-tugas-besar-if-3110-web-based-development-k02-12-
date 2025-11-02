@@ -116,7 +116,15 @@ function renderOrders(orders) {
             detailsHtml += `<p><strong>Alasan Ditolak:</strong> ${order.reject_reason}</p>`;
         }
         if (order.status === 'on_delivery' && order.delivery_time) {
-             detailsHtml += `<p><strong>Estimasi Tiba:</strong> ${new Date(order.delivery_time.replace(' ', 'T')).toLocaleString('id-ID', { dateStyle: 'long', timeStyle: 'short' })}</p>`;
+             // Tambahkan informasi GMT
+             const deliveryDate = new Date(order.delivery_time.replace(' ', 'T'));
+             const gmtOffset = -deliveryDate.getTimezoneOffset() / 60;
+             const gmtString = `GMT${gmtOffset >= 0 ? '+' : ''}${gmtOffset}`;
+             
+             detailsHtml += `<p><strong>Estimasi Tiba:</strong> ${deliveryDate.toLocaleString('id-ID', { 
+                 dateStyle: 'long', 
+                 timeStyle: 'short' 
+             })} (${gmtString})</p>`;
         }
 
         const statusLabels = {

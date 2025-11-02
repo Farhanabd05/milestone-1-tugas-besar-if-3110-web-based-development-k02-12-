@@ -348,6 +348,7 @@ body {
 
 /* Loading & Empty States */
 #loading-indicator { 
+    display: none;
     text-align: center;
     padding: 60px 20px;
     font-size: 14px;

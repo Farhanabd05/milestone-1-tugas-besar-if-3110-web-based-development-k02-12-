@@ -97,6 +97,13 @@ try{
 
   $deliveryTimestamp=time() + $totalSecondsToAdd;
   $deliveryDateTimeString = date('Y-m-d H:i:s', $deliveryTimestamp);
+  
+  // Hitung offset GMT (dalam jam)
+  $gmtOffset = date('Z', $deliveryTimestamp) / 3600;
+  $gmtOffsetFormatted = sprintf("GMT%+d", $gmtOffset);
+  
+  // Format tanggal dengan GMT
+  $deliveryDateTimeWithGMT = date('Y-m-d H:i:s', $deliveryTimestamp) . ' ' . $gmtOffsetFormatted;
 
   // update status order, oiya gk oerlu di pake for update lagi karena udah pas "verif apakah order ini mliki sller ini dan statusnya 'approved?"
   $stmt = $pdo->prepare('UPDATE "Order" SET status = ?, delivery_time = ? WHERE order_id = ?');
@@ -104,7 +111,12 @@ try{
 
   $pdo->commit();
 
-  echo json_encode(['success' => true, 'message' => 'Pesanan #' . $orderId . ' status diubah ke On Delivery. Target sampai: ' . $deliveryDateTimeString]);
+  echo json_encode([
+    'success' => true, 
+    'message' => 'Pesanan #' . $orderId . ' status diubah ke On Delivery. Target sampai: ' . $deliveryDateTimeWithGMT,
+    'delivery_time' => $deliveryDateTimeString,
+    'delivery_time_formatted' => $deliveryDateTimeWithGMT
+  ]);
 } catch (Exception $e){
   if($pdo->inTransaction()){
     $pdo->rollBack();
