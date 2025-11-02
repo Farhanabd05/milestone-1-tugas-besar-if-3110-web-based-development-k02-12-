@@ -158,7 +158,9 @@ input[type="checkbox"]{
     margin: 4px;
     box-sizing: border-box;
 }
-
+legend{
+    display: none;
+}
 /* responsif */
 @media (max-width: 400px){
     body{
