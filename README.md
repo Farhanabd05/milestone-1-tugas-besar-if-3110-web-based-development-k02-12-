@@ -420,6 +420,19 @@ function exportSummaryToCSV(stats) {
 - Format CSV yang rapi dan mudah dibaca
 - Client-side processing (tidak membebani server)
 
+
+### 3. Analisis dengan Google Lighthouse
+Menggunakan kakas Google Lighthouse, seluruh page dalam website ini memenuhi kriteria:
+- Nilai performance >= 80
+- Nilai accessibility >= 90
+- Nilai best practives >= 90
+
+Tangkapan Layar dan Analisis Google Lighthouse dapat diakses melalui tautan:
+```
+https://docs.google.com/document/d/1-RcjX0vYHJ0fBmSEYN66NsjNnBdFPMHfBBmC97SLeh0/edit?usp=sharing
+```
+
+
 ## Testing
 
 ### Data Dummy:
