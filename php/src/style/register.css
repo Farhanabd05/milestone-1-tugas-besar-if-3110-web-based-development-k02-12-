@@ -105,6 +105,70 @@ input[type="email"], input[type="password"], input[type="text"], textarea {
     box-sizing: border-box;
 }
 
+/* Password wrapper untuk toggle button */
+.password-wrapper {
+    position: relative;
+    width: 100%;
+}
+
+.password-wrapper input {
+    width: 100%;
+    padding-right: 45px; /* Space untuk toggle button */
+}
+
+.toggle-password {
+    position: absolute;
+    right: 10px;
+    top: 50%;
+    transform: translateY(-50%);
+    background: none;
+    border: none;
+    cursor: pointer;
+    padding: 5px;
+    font-size: 1.2em;
+    color: #666;
+    transition: color 0.2s;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+}
+
+.toggle-password:hover {
+    color: #00aa5b;
+}
+
+.toggle-password:focus-visible {
+    outline: 2px solid #00aa5b;
+    outline-offset: 2px;
+    border-radius: 4px;
+}
+
+.eye-icon {
+    user-select: none;
+    pointer-events: none;
+}
+
+/* Store name counter */
+small {
+    display: block;
+    margin-top: 5px;
+    font-size: 0.85em;
+    color: #666;
+}
+
+#store-name-counter {
+    color: #00aa5b;
+    font-weight: 500;
+}
+
+#store-name-counter.warning {
+    color: #f39c12;
+}
+
+#store-name-counter.error {
+    color: #e74c3c;
+}
+
 textarea {
     resize: vertical;
     min-height: 60px;

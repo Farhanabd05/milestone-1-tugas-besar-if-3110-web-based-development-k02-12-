@@ -1,6 +1,44 @@
 document.addEventListener('DOMContentLoaded', () => {
     const registerForm = document.getElementById('register-form');
 
+    // Password visibility toggle
+    document.querySelectorAll('.toggle-password').forEach(button => {
+        button.addEventListener('click', function() {
+            const targetId = this.getAttribute('data-target');
+            const input = document.getElementById(targetId);
+            const eyeIcon = this.querySelector('.eye-icon');
+            
+            if (input.type === 'password') {
+                input.type = 'text';
+                eyeIcon.textContent = '◡'; // Closed eye
+                this.setAttribute('aria-label', 'Sembunyikan password');
+            } else {
+                input.type = 'password';
+                eyeIcon.textContent = '👁'; // Open eye
+                this.setAttribute('aria-label', 'Tampilkan password');
+            }
+        });
+    });
+
+    // Store name character counter
+    const storeNameInput = document.getElementById('store_name');
+    const storeNameCounter = document.getElementById('store-name-counter');
+    
+    if (storeNameInput && storeNameCounter) {
+        storeNameInput.addEventListener('input', function() {
+            const length = this.value.length;
+            storeNameCounter.textContent = `${length}/100 karakter`;
+            
+            // Update styling berdasarkan panjang
+            storeNameCounter.classList.remove('warning', 'error');
+            if (length > 100) {
+                storeNameCounter.classList.add('error');
+            } else if (length > 80) {
+                storeNameCounter.classList.add('warning');
+            }
+        });
+    }
+
     if (registerForm){
         const sellerFields = document.getElementById('seller-fields');
         document.querySelectorAll('input[name="role"]').forEach(radio => {
@@ -23,9 +61,16 @@ document.addEventListener('DOMContentLoaded', () => {
                 displayError('Password dan konfirmasi password tidak cocok.');
                 return;
             }
-            if (data.role === 'SELLER' && !data.store_name) {
-                displayError('Nama toko wajib diisi untuk Seller.');
-                return;
+            
+            if (data.role === 'SELLER') {
+                if (!data.store_name) {
+                    displayError('Nama toko wajib diisi untuk Seller.');
+                    return;
+                }
+                if (data.store_name.length > 100) {
+                    displayError('Nama toko maksimal 100 karakter.');
+                    return;
+                }
             }
 
             setLoading(true);

@@ -104,76 +104,81 @@ docker exec -it milestone-1-tugas-besar-if-3110-web-based-development-k02-12-dat
 
 *Halaman login untuk buyer dan seller*
 
-### 3. Halaman Register
-<img src="docs/screenshots/register.png" alt="Register Page" width="800"/>
+### 3. Halaman Register Buyer
+<img src="docs/screenshots/register_buyer.png" alt="Register BuyerPage" width="800"/>
 
-*Halaman registrasi akun baru*
+*Halaman registrasi akun buyer*
 
-### 4. Halaman Discovery
+### 4. Halaman Register Seller
+<img src="docs/screenshots/register_seller.png" alt="Register Seller Page" width="800"/>
+
+*Halaman registrasi akun seller beserta pembuatan toko*
+
+### 5. Halaman Discovery
 <img src="docs/screenshots/discovery1.png" alt="Discovery Page" width="800"/>
 <img src="docs/screenshots/discovery2.png" alt="Discovery Page" width="800"/>
 <img src="docs/screenshots/discovery3.png" alt="Discovery Page" width="800"/>
 
 *Halaman utama untuk melihat dan mencari produk dengan fitur filter*
 
-### 5. Halaman Detail Produk
+### 6. Halaman Detail Produk
 <img src="docs/screenshots/product_detail.png" alt="Product Detail" width="800"/>
 
 *Detail lengkap produk dengan informasi toko*
 
-### 6. Halaman Detail Toko
+### 7. Halaman Detail Toko
 <img src="docs/screenshots/store_details.png" alt="Store Detail" width="800"/>
 <img src="docs/screenshots/discovery2.png" alt="Discovery Page" width="800"/>
 <img src="docs/screenshots/discovery3.png" alt="Discovery Page" width="800"/>
 
 *Detail lengkap toko dan produk-produk yang dijual*
 
-### 7. Halaman Keranjang Belanja
+### 8. Halaman Keranjang Belanja
 <img src="docs/screenshots/cart.png" alt="Cart Page" width="800"/>
 
 *Manajemen item di keranjang belanja*
 
-### 8. Halaman Checkout
+### 9. Halaman Checkout
 <img src="docs/screenshots/checkout.png" alt="Checkout Page" width="800"/>
 
 *Proses pembayaran dan pengiriman*
 
-### 9. Dashboard Seller
+### 10. Dashboard Seller
 <img src="docs/screenshots/dashboard.png" alt="Seller Dashboard" width="800"/>
 
 *Dashboard penjual dengan statistik lengkap dan tombol export CSV*
 
-### 10. Manajemen Produk Seller
+### 11. Manajemen Produk Seller
 <img src="docs/screenshots/product_management.png" alt="Product Management" width="800"/>
 
 *Halaman untuk mengelola produk (tambah, edit, hapus)*
 
-### 11. Manajemen Pesanan Seller
+### 12. Manajemen Pesanan Seller
 <img src="docs/screenshots/order_management.png" alt="Order Management" width="800"/>
 
 *Halaman untuk mengelola pesanan masuk*
 
-### 12. Profil Buyer
+### 13. Profil Buyer
 <img src="docs/screenshots/profile_buyer.png" alt="Profile Page" width="800"/>
 
 *Halaman profil Buyer*
 
-### 13. Profil Seller
+### 14. Profil Seller
 <img src="docs/screenshots/profile_seller.png" alt="Profile Page Seller" width="800"/>
 
 *Halaman profil Seller*
 
-### 14. Order History
+### 15. Order History
 <img src="docs/screenshots/order_history.png" alt="Order History" width="800"/>
 
 *Halaman riwayat pembelian dengan detail pesanan*
 
-### 15. Top-up Balance
+### 16. Top-up Balance
 <img src="docs/screenshots/topup.png" alt="Top-up Balance" width="800"/>
 
 *Modal untuk menambah saldo akun buyer*
 
-### 16. Change Password
+### 17. Change Password
 <img src="docs/screenshots/change_password.png" alt="Change Password" width="800"/>
 
 
@@ -438,6 +443,12 @@ Tangkapan Layar dan Analisis Google Lighthouse dapat diakses melalui tautan:
 https://docs.google.com/document/d/1-RcjX0vYHJ0fBmSEYN66NsjNnBdFPMHfBBmC97SLeh0/edit?usp=sharing
 ```
 
+### 4. Responsivitas Mobile
+Seluruh halaman pada aplikasi ini telah dioptimasi untuk tampilan mobile dengan menggunakan media queries pada CSS. Halaman-halaman penting seperti Discovery, Product Details, Cart, dan Dashboard Seller dapat diakses dengan baik pada perangkat mobile.
+
+### 5. UI Tokopedia
+Desain antarmuka sudah dibuat mirip dengan Tokopedia, dengan penyesuaian warna dan elemen agar sesuai dengan tema Nimonspedia.
+
 
 ## Testing
 
@@ -445,20 +456,35 @@ https://docs.google.com/document/d/1-RcjX0vYHJ0fBmSEYN66NsjNnBdFPMHfBBmC97SLeh0/
 Database sudah terisi dengan data dummy:
 - 20 Buyer accounts (buyer1@nimon.com - buyer20@nimon.com)
 - 5 Seller accounts (seller21@nimon.com - seller25@nimon.com)
-- Password semua akun: `hashed_password`
 - 50 produk dari 5 toko berbeda
 - 25 pesanan dengan berbagai status
 
 ### Akun Testing:
-```
-Buyer:
-Email: buyer1@nimon.com
-Password: hashed_password
-
-Seller:
-Email: seller21@nimon.com
-Password: hashed_password
-```
+[BUYER] Email: buyer1@nimon.com , Password: kucing
+[BUYER] Email: buyer2@nimon.com , Password: password
+[BUYER] Email: buyer3@nimon.com , Password: testing
+[BUYER] Email: buyer4@nimon.com , Password: pedia
+[BUYER] Email: buyer5@nimon.com , Password: masuk
+[BUYER] Email: buyer6@nimon.com , Password: buyer
+[BUYER] Email: buyer7@nimon.com , Password: kuatbanget
+[BUYER] Email: buyer8@nimon.com , Password: laptop
+[BUYER] Email: buyer9@nimon.com , Password: laptop
+[BUYER] Email: buyer10@nimon.com , Password: laptop
+[BUYER] Email: buyer11@nimon.com , Password: pedia
+[BUYER] Email: buyer12@nimon.com , Password: rahasia
+[BUYER] Email: buyer13@nimon.com , Password: seller
+[BUYER] Email: buyer14@nimon.com , Password: nimon
+[BUYER] Email: buyer15@nimon.com , Password: pedia
+[BUYER] Email: buyer16@nimon.com , Password: nimon
+[BUYER] Email: buyer17@nimon.com , Password: nimon
+[BUYER] Email: buyer18@nimon.com , Password: kucing
+[BUYER] Email: buyer19@nimon.com , Password: buyer
+[BUYER] Email: buyer20@nimon.com , Password: kucing
+[SELLER] Email: seller21@nimon.com , Password: laptop
+[SELLER] Email: seller22@nimon.com , Password: rahasia
+[SELLER] Email: seller23@nimon.com , Password: rahasia
+[SELLER] Email: seller24@nimon.com , Password: buyer
+[SELLER] Email: seller25@nimon.com , Password: admin
 
 ## Troubleshooting
 
@@ -500,3 +526,4 @@ Project ini dibuat untuk memenuhi tugas Milestone 1 IF3110 Web Based Development
 | 13523038 | Abrar Abhirama Widhyadhana |
 | 13523042 | Abdullah Farhan |
 | 13523066 | Muhammad Ghifary Komara Putra |
+

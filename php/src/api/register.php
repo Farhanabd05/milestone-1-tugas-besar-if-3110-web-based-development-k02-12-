@@ -42,6 +42,14 @@ if ($role === 'SELLER') {
         echo json_encode(['success' => false, 'message' => 'Nama toko wajib diisi untuk Seller.']);
         exit;
     }
+    
+    // validasi maksimal 100 karakter
+    if (mb_strlen($input['store_name']) > 100) {
+        http_response_code(400);
+        echo json_encode(['success' => false, 'message' => 'Nama toko maksimal 100 karakter.']);
+        exit;
+    }
+    
     $storeName = $input['store_name'];
     $storeDesc = $input['store_description'] ?? ''; 
 }
