@@ -73,20 +73,34 @@ function renderCartItems(stores) {
                     <div class="item-actions">
                         <div class="quantity-control">
                             <label for="qty-${item.cart_item_id}" class="sr-only">Jumlah ${item.product_name}</label>
-                            <button class="qty-btn qty-dec" aria-label="Kurangi jumlah ${item.product_name}">−</button>
+                            <button class="qty-btn qty-dec" 
+                                    data-cart-id="${item.cart_item_id}"
+                                    data-product-id="${item.product_id}"
+                                    data-price="${item.price}"
+                                    data-max="${item.stock}"
+                                    aria-label="Kurangi jumlah ${item.product_name}">−</button>
                             <input 
                                 type="number" 
                                 id="qty-${item.cart_item_id}"
                                 class="quantity-input"
                                 value="${item.quantity}" 
                                 min="1" 
-                                max="${item.stock}" 
+                                max="${item.stock}"
+                                data-cart-id="${item.cart_item_id}"
+                                data-product-id="${item.product_id}"
+                                data-price="${item.price}"
+                                data-max="${item.stock}"
                                 aria-label="Jumlah ${item.product_name}"
                                 aria-valuemin="1"
                                 aria-valuemax="${item.stock}"
                                 aria-valuenow="${item.quantity}"
                             >
-                            <button class="qty-btn qty-inc" aria-label="Tambah jumlah ${item.product_name}">+</button>
+                            <button class="qty-btn qty-inc" 
+                                    data-cart-id="${item.cart_item_id}"
+                                    data-product-id="${item.product_id}"
+                                    data-price="${item.price}"
+                                    data-max="${item.stock}"
+                                    aria-label="Tambah jumlah ${item.product_name}">+</button>
                         </div>
                         <button 
                             class="delete-item-btn" 
