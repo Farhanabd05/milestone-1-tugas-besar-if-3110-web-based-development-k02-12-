@@ -1,5 +1,6 @@
 <?php
 session_start();
+echo '<!doctype html>';
 if (!isset($_SESSION['user_id'])) {
     header('Location: /login.php');
     exit;
@@ -42,7 +43,7 @@ include 'component/navbar.php';
                         <div class="store-logo-uploader">
                             <div class="form-group">
                                 <label>Logo Saat Ini:</label>
-                                <img id="current-logo" src="/public/uploads/placeholder.png" alt="Logo Toko">
+                                <img id="current-logo" src="/public/uploads/ui/placeholder.png" alt="Logo Toko">
                             </div>
                             <div class="form-group">
                                 <label for="store_logo">Ganti Logo:</label>
