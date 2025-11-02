@@ -648,3 +648,52 @@ hr {
     text-align: center;
     margin-top: 20px;
 }
+
+.delivery-inputs-grid {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 16px;
+  margin-bottom: 20px;
+}
+
+.delivery-input {
+  width: 100%;
+  padding: 12px;
+  font-size: 14px;
+  border: 1px solid #e5e5e5;
+  border-radius: 8px;
+  font-family: 'Inter', sans-serif;
+  color: #212121;
+  transition: border-color 0.2s;
+  text-align: center;
+  font-weight: 600;
+}
+
+.delivery-input:focus {
+  outline: none;
+  border-color: #00AA5B;
+}
+
+/* Chrome, Safari, Edge, Opera - hilangkan spinner */
+.delivery-input::-webkit-outer-spin-button,
+.delivery-input::-webkit-inner-spin-button {
+  -webkit-appearance: none;
+  margin: 0;
+}
+
+/* Firefox - hilangkan spinner */
+.delivery-input[type=number] {
+  -moz-appearance: textfield;
+}
+
+.delivery-modal-content .form-group label {
+  text-align: center;
+  color: #6d7588;
+  font-weight: 500;
+}
+
+@media (max-width: 768px) {
+  .delivery-inputs-grid {
+    grid-template-columns: 1fr;
+  }
+}

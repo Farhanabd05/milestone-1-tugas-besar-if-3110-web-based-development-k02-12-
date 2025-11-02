@@ -72,6 +72,9 @@ try{
     foreach($matches as $match){
       $value=(int)$match[1];
       $unit=strtolower($match[2]);
+      if ($value < 0) {
+        throw new Exception('Nilai waktu tidak boleh negatif.');
+      }
       if($unit==='hari'||$unit==='day'||$unit==='d'){
         $totalSecondsToAdd+=$value*86400;
       } elseif ($unit === 'jam' || $unit === 'hour' || $unit === 'hr' || $unit === 'h') {
@@ -89,7 +92,7 @@ try{
   }
   // validasi hasil itung
   if($totalSecondsToAdd<=0){
-    throw new Exception('Fromat estimasi waktu tak valid, atau ngasilin waktu masa lalu');
+    throw new Exception('Format estimasi waktu tak valid, atau ngasilin waktu masa lalu');
   }
 
   $deliveryTimestamp=time() + $totalSecondsToAdd;

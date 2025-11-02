@@ -57,5 +57,31 @@ include 'component/navbar.php';
             </div>
         </div>
     </div>
+    <div id="delivery-modal-overlay" class="modal-overlay">
+        <div class="modal-content delivery-modal-content">
+            <h3 id="delivery-modal-title">Kirim Barang</h3>
+            <p style="color: #6d7588; font-size: 14px; margin-bottom: 20px;">
+                Masukkan estimasi waktu pengiriman
+            </p>
+            <div class="delivery-inputs-grid">
+                <div class="form-group">
+                    <label for="delivery-days">Hari</label>
+                    <input type="number" id="delivery-days" min="0" value="0" class="delivery-input">
+                </div>
+                <div class="form-group">
+                    <label for="delivery-hours">Jam</label>
+                    <input type="number" id="delivery-hours" min="0" max="23" value="0" class="delivery-input">
+                </div>
+                <div class="form-group">
+                    <label for="delivery-minutes">Menit</label>
+                    <input type="number" id="delivery-minutes" min="0" max="59" value="0" class="delivery-input">
+                </div>
+            </div>
+            <div class="modal-actions">
+                <button type="button" id="delivery-modal-cancel-btn">Batal</button>
+                <button type="button" id="delivery-modal-ok-btn">Konfirmasi</button>
+            </div>
+        </div>
+    </div>
 </body>
 </html>
