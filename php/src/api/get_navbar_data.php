@@ -29,7 +29,7 @@ if($userId){
             $balance = $balanceStmt->fetchColumn();
         } else if ($userRole === 'SELLER'){
             $storeBalanceSql = 'SELECT balance FROM store WHERE user_id = ?';
-            $storeBalanceStmt = $pdo->prepare($storeBalance);
+            $storeBalanceStmt = $pdo->prepare($storeBalanceSql);
             $storeBalanceStmt->execute([$userId]);
             $storeBalance = (int)$storeBalanceStmt->fetchColumn();
         }
