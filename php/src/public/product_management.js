@@ -17,7 +17,7 @@ document.addEventListener('DOMContentLoaded', () => {
 
     function fetchAndRenderProducts(page = 1) {
         currentPage = page;
-        loadingIndicator.style.display = 'block';
+        loadingIndicator.classList.add('show');
         productListContainer.innerHTML = '';
         paginationControls.innerHTML = '';
 
@@ -33,7 +33,7 @@ document.addEventListener('DOMContentLoaded', () => {
         xhr.open('GET', apiUrl, true);
         
         xhr.onload = function() {
-            loadingIndicator.style.display = 'none';
+            loadingIndicator.classList.remove('show');
             if (xhr.status >= 200 && xhr.status < 300) {
                 try {
                     const response = JSON.parse(xhr.responseText);
@@ -52,7 +52,7 @@ document.addEventListener('DOMContentLoaded', () => {
         };
 
         xhr.onerror = function() {
-            loadingIndicator.style.display = 'none';
+            loadingIndicator.classList.remove('show');
             showError('Error jaringan.');
         };
         
