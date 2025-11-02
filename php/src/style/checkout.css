@@ -32,7 +32,7 @@ body {
     margin-bottom: 8px;
 }
 .checkout-header p {
-    color: #6d7588;
+    color: #4a5568;
     font-size: 14px;
 }
 
@@ -62,7 +62,7 @@ body {
 .info-label {
     font-size: 14px;
     font-weight: 500;
-    color: #6d7588;
+    color: #4a5568;
     margin-bottom: 8px;
 }
 #shipping-address {
@@ -109,7 +109,8 @@ body {
 }
 .balance-display span {
     font-size: 14px;
-    color: #6d7588;
+    color: #2d3748;
+    font-weight: 500;
 }
 #buyer-balance {
     font-size: 18px;
@@ -191,7 +192,7 @@ body {
 }
 .item-details .item-qty {
     font-size: 13px;
-    color: #6d7588;
+    color: #4a5568;
 }
 .item-price {
     font-size: 14px;
@@ -234,7 +235,7 @@ body {
     display: flex;
     justify-content: space-between;
     margin-bottom: 12px;
-    color: #6d7588;
+    color: #4a5568;
 }
 #total-summary p:first-child {
     font-size: 18px;
@@ -310,7 +311,7 @@ body {
 .loading-state {
     text-align: center;
     padding: 60px 20px;
-    color: #6d7588;
+    color: #4a5568;
     font-size: 14px;
 }
 
@@ -320,7 +321,7 @@ body {
     padding: 60px 20px;
 }
 .empty-state p {
-    color: #6d7588;
+    color: #4a5568;
     font-size: 14px;
     margin-bottom: 16px;
 }
