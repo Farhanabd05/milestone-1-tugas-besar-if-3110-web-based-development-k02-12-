@@ -397,12 +397,11 @@ function setDelivery(orderId) {
                 return;
             }
 
-            // cari tombol berdasarkan atribut onclick agar tidak bergantung pada event global
-            const deliveryButton = document.querySelector(`button[onclick="setDelivery(${orderId})"]`);
-            if (!deliveryButton) return;
-            const cardElement = deliveryButton.closest('.order-card');
-            const approveButton = cardElement ? cardElement.querySelector('button[onclick^="approveOrder"]') : null;
-            const rejectButton = cardElement ? cardElement.querySelector('button[onclick^="rejectOrder"]') : null;
+        const deliveryButton = document.querySelector(`button[onclick="setDelivery(${orderId})"]`);
+        if (!deliveryButton) return;
+        const cardElement = deliveryButton.closest('.order-card');
+        const approveButton = cardElement ? cardElement.querySelector('button[onclick^="approveOrder"]') : null;
+        const rejectButton = cardElement ? cardElement.querySelector('button[onclick^="rejectOrder"]') : null;
 
             // disable tombol
             deliveryButton.disabled = true;
