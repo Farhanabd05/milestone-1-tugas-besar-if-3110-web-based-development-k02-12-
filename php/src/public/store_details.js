@@ -46,7 +46,6 @@ function loadProducts(){
     xhr.onload = function() {
         if (xhr.status >= 200 && xhr.status < 400) {
             const html = xhr.responseText;
-            console.log(html);
             try{
                 data = JSON.parse(html);
             } catch(err){
@@ -79,7 +78,7 @@ function loadProducts(){
                     <a href="/${storeSlug}/${productSlug}?product_id=${product.product_id}&&store_id=${product.store_id}">
                         <div class="product-card-inner">
                             <div class="product-image-wrapper">
-                                <img src="${product.main_image_path}" alt="product image" onerror="this.onerror=null; this.src='/public/uploads/ui/placeholder.png'">
+                                <img src="${product.main_image_path}" alt="${product.main_image_path}" onerror="this.onerror=null; this.src='/public/uploads/ui/placeholder.png'">
                             </div>
                                 <p class="product-name">${product.product_name}</p>
                                 <p class="product-price">Rp${price} ${stockIcon}</p>
@@ -93,14 +92,17 @@ function loadProducts(){
             }).join("");
 
             document.getElementById("paginationText").innerHTML = `
-            Page 
+            <label for="pageTextbox">
+            Page
             <input
+            id="pageTextbox"
             type="number"
             name="page"
             min="1"
             max="${totalPages}"
             value="${currentPage}"
             >
+            </label>
             of  
             ${totalPages}
             `;

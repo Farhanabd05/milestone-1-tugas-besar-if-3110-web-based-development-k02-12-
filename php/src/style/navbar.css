@@ -98,10 +98,10 @@ nav a:hover {
     font-weight: 600;
 }
 .nav-balance .balance-amount {
-    color: #00AA5B;
+    color: #007a3d;
 }
 .nav-balance .topup-btn {
-    background: #00AA5B;
+    background: #007a3d;
     color: white;
     padding: 6px 12px;
     border-radius: 6px;

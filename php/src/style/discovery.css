@@ -75,6 +75,7 @@ body{
 
 /* categorical search */
 #categoryFieldset{
+    margin-top: 8px;
     border: 0;
 }
 
@@ -83,10 +84,18 @@ body{
     align-items: center;
     cursor: pointer;   
 }
+input[type="checkbox"]{
+    border: 1px solid #555;
+    transform: scale(1.75);
+    display: inline-flex;
+    align-items: center;
+    cursor: pointer;   
+    margin: 8px 8px;
+}
 
 /* filter button */
 .filter-btn{
-    background-color: #00aa5b; /* hijau random */
+    background-color: #007a3d; /* hijau random */
     color: white;
     border: none;
     border-radius: 12px;

@@ -76,12 +76,13 @@
 }
 
 .product-store-link{
+    margin-top: 8px;
     text-decoration: none;
     width: 100%;
 }
 
 .product-store {
-    font-size: 0.80rem;
+    font-size: 1rem;
     color: #555;
     white-space: nowrap;
     overflow: hidden;

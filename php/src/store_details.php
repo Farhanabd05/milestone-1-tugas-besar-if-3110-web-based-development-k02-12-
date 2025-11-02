@@ -50,7 +50,8 @@ include 'component/navbar.php';
             <!-- product name search -->
             <div class="container-search-box-and-minmax">
                 <div class="container-search-box">
-                    <img class="search-svg" src="public/uploads/ui/search.svg" >
+                    <img class="search-svg" src="public/uploads/ui/search.svg" alt="Search Icon">
+                    <label for="searchInput"></label>
                     <input
                     type="text"
                     name="search"
@@ -62,11 +63,11 @@ include 'component/navbar.php';
                 </div>
                 
                 <!-- price range -->
-                <label>Min Price:
-                    <input type="number" name="min" placeholder="0" min=0>
+                <label for="minPriceInput">Min Price:
+                    <input id="minPriceInput" type="number" name="min" placeholder="0" min=0>
                 </label>
-                <label>Max Price:
-                    <input type="number" name="max" placeholder="100000000" max=999999999>
+                <label for="maxPriceInput">Max Price:
+                    <input id="maxPriceInput" type="number" name="max" placeholder="100000000" max=999999999>
                 </label>
                 <button class="filter-btn primary" type="submit">Filter</button>
             </div>
