@@ -19,7 +19,7 @@ include 'api/get_navbar_data.php';
 include 'component/navbar.php'; 
 ?>
 
-<!DOCTYPE HTML>
+<!DOCTYPE html>
 <html lang="id">
     <head>
         <meta charset="UTF-8">
@@ -29,12 +29,12 @@ include 'component/navbar.php';
         <link rel="stylesheet" href="/style/product_details.css">
     </head>
     <body>
-        <div id="toast-container"></div>
-        <div class="container">
+        <div id="toast-container" role="alert" aria-live="polite"></div>
+        <main class="container">
             <div id="product-details">
                 <!-- dihandle js -->
             </div>
-        </div>
+        </main>
     <script src="/public/product_details.js"></script>
     </body>
 </html>

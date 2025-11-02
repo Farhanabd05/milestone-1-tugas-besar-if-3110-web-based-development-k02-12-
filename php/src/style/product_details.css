@@ -1,4 +1,3 @@
-
 * { margin: 0; padding: 0; box-sizing: border-box; }
 body { 
   font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif; 
@@ -15,6 +14,7 @@ body {
   background: white; 
   border-radius: 8px; 
   overflow: hidden;
+  color: #212121; /* untuk contrast */
 }
 .product-grid { 
   display: grid; 
@@ -46,7 +46,7 @@ body {
   line-height: 1.3;
 }
 .store-name {
-  color: #6d7588; 
+  color: #4a5568; /* Darker untuk contrast - was #6d7588 */
   font-size: 14px;
   margin-bottom: 20px;
   display: flex;
@@ -64,11 +64,11 @@ body {
 .price { 
   font-size: 32px; 
   color: #212121; 
-    font-weight: bold; 
+  font-weight: bold; 
   margin: 16px 0; 
 }
 .stock { 
-  color: #6d7588; 
+  color: #4a5568; /* Darker untuk contrast - was #6d7588 */
   font-size: 14px;
   margin-bottom: 20px;
 }
@@ -77,8 +77,8 @@ body {
   font-weight: 500;
 }
 .description { 
-    line-height: 1.6; 
-  color: #6d7588; 
+  line-height: 1.6; 
+  color: #4a5568; /* Darker untuk contrast - was #6d7588 */
   font-size: 14px;
   margin: 20px 0;
   padding: 16px;
@@ -86,22 +86,23 @@ body {
   border-radius: 8px;
 }
 .categories { 
-    display: flex; 
+  display: flex; 
   gap: 8px; 
-    flex-wrap: wrap; 
+  flex-wrap: wrap; 
   margin: 20px 0; 
 }
 .category-tag { 
-  background: #f0f0f0; 
-  color: #6d7588; 
+  background: #e2e8f0; /* Lighter background */
+  color: #1a202c; /* Darker text untuk contrast - was #6d7588 */
   padding: 6px 12px; 
   border-radius: 6px; 
   font-size: 13px;
   font-weight: 500;
+  border: 1px solid #cbd5e0; /* border untuk definition */
 }            
 .quantity-control { 
-    display: flex; 
-    align-items: center; 
+  display: flex; 
+  align-items: center; 
   gap: 0; 
   margin: 24px 0;
   width: fit-content;
@@ -113,15 +114,15 @@ body {
   width: 36px; 
   height: 36px; 
   border: none;
-    background: white; 
+  background: white; 
   color: #00AA5B; 
   font-size: 20px; 
   font-weight: 600;
-    cursor: pointer; 
-    transition: all 0.3s;
-    display: flex;
-    align-items: center;
-    justify-content: center;
+  cursor: pointer; 
+  transition: all 0.3s;
+  display: flex;
+  align-items: center;
+  justify-content: center;
 }
 .quantity-control button:hover { 
   background: #f7f7f7; 
@@ -137,13 +138,14 @@ body {
 .quantity-control input { 
   width: 60px; 
   height: 36px;
-    text-align: center; 
+  text-align: center; 
   font-size: 14px; 
-    font-weight: 600;
+  font-weight: 600;
   border: none;
   border-left: 1px solid #e5e5e5;
   border-right: 1px solid #e5e5e5;
   outline: none;
+  color: #212121; /* untuk contrast */
 }
 
 .cart-actions {
@@ -152,13 +154,13 @@ body {
   margin-top: 24px;
 }
 .btn-add-cart, .btn-view-cart { 
-    flex: 1;
-    border: none; 
+  flex: 1;
+  border: none; 
   padding: 12px 24px; 
   font-size: 14px; 
-    font-weight: 600;
-    border-radius: 8px; 
-    cursor: pointer; 
+  font-weight: 600;
+  border-radius: 8px; 
+  cursor: pointer; 
   transition: all 0.2s;
   font-family: inherit;
 }
@@ -171,16 +173,18 @@ body {
 }
 .btn-add-cart:disabled {
   background: #e5e5e5;
-  color: #bbb;
+  color: #999; /* Darker untuk better contrast */
   cursor: not-allowed;
 }
 .btn-view-cart {
   background: white;
   color: #00AA5B;
-  border: 1px solid #00AA5B;
+  border: 2px solid #00AA5B; /* Thicker border */
+  font-weight: 600; /* Bold text untuk better contrast */
 }
 .btn-view-cart:hover {
-  background: #f0fdf7;
+  background: #00AA5B;
+  color: white; /* Better contrast on hover */
 }
 
 @media (max-width: 768px) { 
@@ -201,7 +205,7 @@ body {
 }
 .store-info p {
   font-size: 14px;
-  color: #6d7588;
+  color: #4a5568; /* Darker untuk contrast - was #6d7588 */
   line-height: 1.6;
 }
 .store-info a {
@@ -216,20 +220,20 @@ body {
 .skeleton-card {
   padding: 60px;
   text-align: center;
-  color: #6d7588;
+  color: #4a5568; /* Darker untuk contrast */
   font-size: 14px;
 }
 
 /* Login Prompt */
 .login-prompt {
   padding: 16px;
-  background: #fff8e6;
-  border: 1px solid #ffe699;
+  background: #fef3c7; /* Warmer yellow */
+  border: 1px solid #f59e0b; /* Darker border */
   border-radius: 8px;
   text-align: center;
   margin-top: 24px;
   font-size: 14px;
-  color: #6d7588;
+  color: #78350f; /* Much darker text untuk better contrast */
 }
 .login-prompt a {
   color: #00AA5B;
@@ -242,20 +246,20 @@ body {
 
 @media (max-width: 768px) {
   .product-grid { 
-      grid-template-columns: 1fr; 
+    grid-template-columns: 1fr; 
   }
   .image-section {
-      border-right: none;
-      border-bottom: 1px solid #e5e5e5;
+    border-right: none;
+    border-bottom: 1px solid #e5e5e5;
   }
   .product-image {
-      height: 320px;
+    height: 320px;
   }
   .product-info {
-      padding: 20px 16px;
+    padding: 20px 16px;
   }
   .price {
-      font-size: 28px;
+    font-size: 28px;
   }
 }
 
@@ -268,19 +272,19 @@ body {
 }
 
 .toast {
-  background-color: #24a0ed;
+  background-color: #0369a1; /* Darker blue untuk better contrast */
   color: #fff;
   padding: 12px 20px;
   margin-top: 10px;
   border-radius: 8px;
   box-shadow: 0px 2px 6px rgba(0,0,0,0.2);
   opacity:0;
-  transform: (translateY(-20px));
+  transform: translateY(-20px); /* Fixed typo */
   transition: all 0.3s ease;
   min-width: 200px;
 }
 
 .toast.show{
   opacity:1;
-  transform:(translateY(0));
+  transform: translateY(0); /* Fixed typo */
 }

@@ -2,7 +2,7 @@ function showSkeletons(){
     const container = document.getElementById("product-details");
     
     container.innerHTML = `
-        <div class="skeleton-card">
+        <div class="skeleton-card" role="status" aria-live="polite">
             <div>⏳ Memuat detail produk...</div>
         </div>
      `;    
@@ -36,6 +36,7 @@ function setupQuantityControls(stock, initQuantity){
     function update(newVal){
         const clampedVal =clamp(newVal);
         input.value = clampedVal;
+        input.setAttribute('aria-valuenow', clampedVal);      
         if (decBtn) decBtn.disabled = (clampedVal <= 0 || (stock===0));
         if (incBtn) incBtn.disabled = (clampedVal >= stock || (stock===0));
         if (addToCartBtn) {
@@ -76,7 +77,7 @@ document.addEventListener("DOMContentLoaded", ()=>{
     // just in case validation on php didnt work
     if(!storeId||!productId){
         console.error("Store ID or Product ID missing");
-        document.getElementById("product-details").innerHTML = '<h3>Parameter tidak valid.</h3>';
+        document.getElementById("product-details").innerHTML = '<h2>Parameter tidak valid.</h2>';
         window.location.href = "/discovery.php";
         return;
     }
@@ -97,7 +98,7 @@ document.addEventListener("DOMContentLoaded", ()=>{
 
                 // cek error
                 if (data.error) {
-                    container.innerHTML = `<h3>${data.error}</h3>`;
+                    container.innerHTML = `<h2>${data.error}</h2>`;
                     return;
                 }
 
@@ -112,7 +113,6 @@ document.addEventListener("DOMContentLoaded", ()=>{
                  container.innerHTML = `
 
                     <div class="product-grid">
-                        <!-- Image Section -->
                         <div class="image-section">
                             <img 
                                 src="${product.main_image_path}" 
@@ -122,7 +122,6 @@ document.addEventListener("DOMContentLoaded", ()=>{
                             >
                         </div>
 
-                        <!-- Product Info Section -->
                         <div class="product-info">
                             <h1>${product.product_name || 'Nama Produk'}</h1>
                             
@@ -131,28 +130,37 @@ document.addEventListener("DOMContentLoaded", ()=>{
                                 <a href="/store_details.php?store_id=${store.store_id}">${store.store_name || 'Nama Toko'}</a>
                             </div>
 
-                            <div class="price">Rp${Number(product.price || 0).toLocaleString('id-ID')}</div>
+                            <div class="price" aria-label="Harga produk">Rp${Number(product.price || 0).toLocaleString('id-ID')}</div>
                             
                             <div class="stock">
                                 Stok: <span>${product.stock > 0 ? product.stock : 'Habis'}</span>
                             </div>
 
-                            <div class="categories">
+                            <div class="categories" role="list" aria-label="Kategori produk">
                                 ${categoriesHTML}
                             </div>
 
                             <div class="description">${product.description || 'Tidak ada deskripsi'}</div>
                             
-                            <div class="quantity-control">
-                                <button id="dec-btn">−</button>
-                                <input id="quantity-input" type="number" value="${cart.quantity}" min="0" max="${product.stock || 0}" readonly>
-                                <button id="inc-btn">+</button>
+                            <div class="quantity-control" role="group" aria-label="Kontrol jumlah">
+                                <button id="dec-btn" aria-label="Kurangi jumlah">−</button>
+                                <input 
+                                    id="quantity-input" 
+                                    type="number" 
+                                    value="${cart.quantity}" 
+                                    min="0" 
+                                    max="${product.stock || 0}" 
+                                    readonly
+                                    aria-label="Jumlah produk"
+                                    aria-valuemin="0"
+                                    aria-valuemax="${product.stock || 0}"
+                                    aria-valuenow="${cart.quantity}"
+                                >
+                                <button id="inc-btn" aria-label="Tambah jumlah">+</button>
                             </div>
                      </div>
                  `;
-1
 
-                
                 if (session === "BUYER") {
                     const productInfoDiv = container.querySelector('.product-info');
                     productInfoDiv.innerHTML += `
@@ -167,8 +175,8 @@ document.addEventListener("DOMContentLoaded", ()=>{
                         `;
                 } else { // utk guest
                     const productInfoDiv = container.querySelector('.product-info');
-                    productInfoDiv.innerHTML = `
-                            <div class="login-prompt">
+                    productInfoDiv.innerHTML += `
+                            <div class="login-prompt" role="alert">
                                 <a href="/login.php">Masuk</a> atau <a href="/register.php">Daftar</a> untuk menambahkan ke keranjang
                             </div>
                         `;
@@ -178,11 +186,11 @@ document.addEventListener("DOMContentLoaded", ()=>{
                 // Add store info inside product-info div
                 const productInfoDiv = container.querySelector('.product-info');
                 productInfoDiv.innerHTML += `
-                            <div class="store-info">
-                                <h3>Tentang Toko</h3>
+                            <section class="store-info">
+                                <h2>Tentang Toko</h2>
                                 <p><a href="/store_details.php?store_id=${store.store_id}">${store.store_name || 'Nama Toko'}</a></p>
                                 <p>${store.store_description || 'Tidak ada deskripsi toko'}</p>
-                            </div>
+                            </section>
                         </div>
                     </div>
                 `;
@@ -191,7 +199,7 @@ document.addEventListener("DOMContentLoaded", ()=>{
                     setupQuantityControls(product.stock, cart.quantity);
                 }
 
-                // --- GANTI LOGIKA ADD TO CART ---
+                // --- LOGIKA ADD TO CART ---
                 const cartBtn = document.getElementById("cart-btn");
                 const quantityInput = document.getElementById("quantity-input");
 
