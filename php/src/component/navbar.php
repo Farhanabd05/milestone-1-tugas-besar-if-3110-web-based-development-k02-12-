@@ -67,6 +67,7 @@
                     <span class="balance-amount">Rp<?= number_format($storeBalance, 0, ',', '.') ?></span>
                 </div>
             </li>
+            <li><a href="/profile.php"> Profil</a></li>
             <li><a href="#" class="btn-logout" onclick="logout()">Keluar</a></li>
 
          <?php else: ?>

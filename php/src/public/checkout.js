@@ -60,8 +60,9 @@ function renderCheckoutPage(checkoutData) {
         totalSummaryContainer.innerHTML += `
             <p style="color: red;">
                 Saldo tidak cukup! 
-                <button type="button" id="topup-button" onclick="handleTopUpClick()">Top-up Balance</button>
-            </p>`;
+            </p>
+            <button type="button" class="topup-button" onclick="handleTopUpClick()">Top-up Balance</button>
+        `;
         checkoutButton.disabled = true;
     } else {
         totalSummaryContainer.innerHTML += `<p>Sisa Saldo: Rp ${(currentBalance - grandTotal).toLocaleString('id-ID')}</p>`;

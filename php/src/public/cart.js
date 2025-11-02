@@ -134,7 +134,8 @@ function attachCartEventListeners() {
     // Listener untuk tombol HAPUS
     document.querySelectorAll('.delete-item-btn').forEach(button => {
         button.addEventListener('click', (e) => {
-            const cartItemId = e.target.getAttribute('data-cart-id');
+            // Pastikan mengambil dari button, bukan dari img di dalamnya
+            const cartItemId = e.currentTarget.getAttribute('data-cart-id');
             handleDeleteItem(cartItemId);
         });
     });
@@ -142,22 +143,22 @@ function attachCartEventListeners() {
     // Listener untuk tombol + dan -
     document.querySelectorAll('.qty-btn').forEach(button => {
         button.addEventListener('click', (e) => {
-            const cartItemId = e.target.getAttribute('data-cart-id');
-            const productId = e.target.getAttribute('data-product-id');
-            const price = e.target.getAttribute('data-price');
-            const maxStock = parseInt(e.target.getAttribute('data-max'), 10);
-            
-            const input = e.target.parentElement.querySelector('.quantity-input');
+            const cartItemId = e.currentTarget.getAttribute('data-cart-id');
+            const productId = e.currentTarget.getAttribute('data-product-id');
+            const price = e.currentTarget.getAttribute('data-price');
+            const maxStock = parseInt(e.currentTarget.getAttribute('data-max'), 10);
+
+            const input = e.currentTarget.parentElement.querySelector('.quantity-input');
             let currentQty = parseInt(input.value, 10);
             
-            if (e.target.classList.contains('qty-inc')) {
+            if (e.currentTarget.classList.contains('qty-inc')) {
                 if (currentQty < maxStock) {
                     currentQty++;
                 } else {
                     alert(`Stok produk tidak mencukupi (tersedia: ${maxStock}).`);
                     return;
                 }
-            } else if (e.target.classList.contains('qty-dec')) {
+            } else if (e.currentTarget.classList.contains('qty-dec')) {
                 if (currentQty > 1) {
                     currentQty--;
                 }
@@ -171,12 +172,12 @@ function attachCartEventListeners() {
     // Listener untuk input manual
     document.querySelectorAll('.quantity-input').forEach(input => {
         input.addEventListener('change', (e) => {
-            const cartItemId = e.target.getAttribute('data-cart-id');
-            const productId = e.target.getAttribute('data-product-id');
-            const price = e.target.getAttribute('data-price');
-            const maxStock = parseInt(e.target.getAttribute('data-max'), 10);
-            
-            let newQty = parseInt(e.target.value, 10);
+            const cartItemId = e.currentTarget.getAttribute('data-cart-id');
+            const productId = e.currentTarget.getAttribute('data-product-id');
+            const price = e.currentTarget.getAttribute('data-price');
+            const maxStock = parseInt(e.currentTarget.getAttribute('data-max'), 10);
+
+            let newQty = parseInt(e.currentTarget.value, 10);
             
             // Validasi input
             if (isNaN(newQty) || newQty < 1) {
@@ -185,9 +186,9 @@ function attachCartEventListeners() {
                 alert(`Stok produk tidak mencukupi (tersedia: ${maxStock}).`);
                 newQty = maxStock;
             }
-            
-            e.target.value = newQty;
-            handleQuantityChange(cartItemId, productId, newQty, price, e.target);
+
+            e.currentTarget.value = newQty;
+            handleQuantityChange(cartItemId, productId, newQty, price, e.currentTarget);
         });
     });
 }

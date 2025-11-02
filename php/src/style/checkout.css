@@ -339,6 +339,24 @@ body {
     background: #008d4c;
 }
 
+.topup-button {
+    margin-top: 8px;
+    padding: 8px 16px;
+    background: white;
+    border: 1px solid #e5e5e5;
+    border-radius: 6px;
+    font-size: 13px;
+    font-weight: 500;
+    color: #212121;
+    cursor: pointer;
+    transition: all 0.2s;
+    font-family: inherit;
+}
+.topup-button:hover {
+    background: #f7f7f7;
+    border-color: #00AA5B;
+    color: #00AA5B;
+}
 
 /* Responsive */
 @media (max-width: 968px) {
