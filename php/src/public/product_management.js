@@ -61,7 +61,7 @@ document.addEventListener('DOMContentLoaded', () => {
 
     function renderProducts(products) {
         if (products.length === 0) {
-            productListContainer.innerHTML = `<p style="text-align: center; padding: 20px;">Anda belum memiliki produk. <a href="/add_product.php">Tambah produk pertama Anda!</a></p>`;
+            productListContainer.innerHTML = `<p class="product-list-message">Anda belum memiliki produk. <a href="/add_product.php">Tambah produk pertama Anda!</a></p>`;
             return;
         }
 
@@ -90,10 +90,10 @@ document.addEventListener('DOMContentLoaded', () => {
                     <td>${p.stock}</td>
                     <td class="actions">
                         <a href="/edit_product.php?product_id=${p.product_id}" class="btn-edit">
-                            <img src="../style/icons/pen-line.svg" alt="Edit" style="width:20px; height:20px;">
+                            <img src="../style/icons/pen-line.svg" alt="Edit" class="action-icon">
                         </a>
                         <button type="button" class="btn-delete delete-button" data-product-id="${p.product_id}" data-product-name="${escapeHTML(p.product_name)}">
-                            <img src="../style/icons/trash-white.svg" alt="Hapus" style="width:20px; height:20px;">
+                            <img src="../style/icons/trash-white.svg" alt="Hapus" class="action-icon">
                         </button>
                     </td>
                 </tr>
@@ -197,7 +197,7 @@ document.addEventListener('DOMContentLoaded', () => {
     }
     
     function showError(message) {
-        productListContainer.innerHTML = `<p style="text-align: center; color: red; padding: 20px;">${message}</p>`;
+        productListContainer.innerHTML = `<p class="product-list-message error-message">${message}</p>`;
     }
     
     fetchAndRenderProducts(1);

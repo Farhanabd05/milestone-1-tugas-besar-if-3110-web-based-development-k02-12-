@@ -183,6 +183,7 @@ button[type="submit"]:disabled {
     background: #f7f7f7;
     margin-left: auto;
     margin-right: auto;
+    display: none;
 }
 #store-description-editor { 
     height: 150px; 
@@ -252,6 +253,11 @@ button[type="submit"]:disabled {
 .btn-danger:hover {
     background-color: #c82333;
 }
+
+#profile-message {
+    display: none;
+}
+
 .message { 
     padding: 12px; 
     border-radius: 8px; 

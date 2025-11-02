@@ -42,7 +42,7 @@ include 'component/navbar.php';
                         <div class="store-logo-uploader">
                             <div class="form-group">
                                 <label>Logo Saat Ini:</label>
-                                <img id="current-logo" src="/public/uploads/placeholder.png" alt="Logo Toko" style="display: none;">
+                                <img id="current-logo" src="/public/uploads/placeholder.png" alt="Logo Toko">
                             </div>
                             <div class="form-group">
                                 <label for="store_logo">Ganti Logo:</label>
@@ -93,7 +93,7 @@ include 'component/navbar.php';
                                 <textarea id="address" name="address" rows="3" required></textarea>
                             </div>
                             <button type="submit" id="profile-submit-button">Simpan Perubahan Akun</button>
-                            <div id="profile-message" class="message" style="display: none;"></div>
+                            <div id="profile-message" class="message"></div>
                         </form>
                     </div>
                 </div>
@@ -135,7 +135,7 @@ include 'component/navbar.php';
                                 <textarea id="address" name="address" rows="3" required></textarea>
                             </div>
                             <button type="submit" id="profile-submit-button">Simpan Perubahan Akun</button>
-                            <div id="profile-message" class="message" style="display: none;"></div>
+                            <div id="profile-message" class="message"></div>
                         </form>
                     </div>
 
