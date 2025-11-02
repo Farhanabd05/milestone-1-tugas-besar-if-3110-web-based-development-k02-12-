@@ -91,7 +91,7 @@ body {
 }
 .item-info p {
     font-size: 14px;
-    color: #6d7588;
+    color: #4a5568;
     margin: 0;
 }
 .item-info p[id^="subtotal-"] { /* Target subtotal */
@@ -198,7 +198,7 @@ body {
     display: flex;
     justify-content: space-between;
     font-size: 14px;
-    color: #6d7588;
+    color: #4a5568;
     margin-bottom: 12px;
 }
 .cart-summary hr {
@@ -242,7 +242,7 @@ body {
 /* Status Loading & Kosong */
 #loading-cart { 
     font-style: italic; 
-    color: #6d7588; 
+    color: #4a5568; 
     text-align: center; 
     padding: 60px 20px;
 }
@@ -255,7 +255,7 @@ body {
 }
 #cart-items-container:empty::after { 
     content: "Keranjang Anda kosong."; 
-    color: #6d7588; 
+    color: #4a5568; 
     font-size: 14px;
 }
 
@@ -281,4 +281,27 @@ body {
     .item-actions {
         align-items: center;
     }
+}
+
+.sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  margin: -1px;
+  overflow: hidden;
+  clip: rect(0, 0, 0, 0);
+  white-space: nowrap;
+  border-width: 0;
+}
+
+button:focus-visible,
+a:focus-visible,
+input:focus-visible {
+  outline: 3px solid #00AA5B;
+  outline-offset: 2px;
+}
+
+*:focus:not(:focus-visible) {
+  outline: none;
 }

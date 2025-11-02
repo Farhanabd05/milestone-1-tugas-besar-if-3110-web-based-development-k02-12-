@@ -58,7 +58,7 @@ function renderCartItems(stores) {
     }
 
     stores.forEach(store => {
-        itemsContainer.innerHTML += `<h3 class="store-group">${store.store_name}</h3>`;
+        itemsContainer.innerHTML += `<h2 class="store-group">${store.store_name}</h2>`;
         
         store.items.forEach(item => {
             const itemSubtotal = item.price * item.quantity;
@@ -72,25 +72,28 @@ function renderCartItems(stores) {
                     </div>
                     <div class="item-actions">
                         <div class="quantity-control">
-                            <button class="qty-btn qty-dec" data-cart-id="${item.cart_item_id}" data-product-id="${item.product_id}" data-price="${item.price}" data-max="${item.stock}">−</button>
+                            <label for="qty-${item.cart_item_id}" class="sr-only">Jumlah ${item.product_name}</label>
+                            <button class="qty-btn qty-dec" aria-label="Kurangi jumlah ${item.product_name}">−</button>
                             <input 
                                 type="number" 
+                                id="qty-${item.cart_item_id}"
                                 class="quantity-input"
                                 value="${item.quantity}" 
                                 min="1" 
                                 max="${item.stock}" 
-                                data-cart-id="${item.cart_item_id}"
-                                data-product-id="${item.product_id}"
-                                data-price="${item.price}"
-                                data-max="${item.stock}"
+                                aria-label="Jumlah ${item.product_name}"
+                                aria-valuemin="1"
+                                aria-valuemax="${item.stock}"
+                                aria-valuenow="${item.quantity}"
                             >
-                            <button class="qty-btn qty-inc" data-cart-id="${item.cart_item_id}" data-product-id="${item.product_id}" data-price="${item.price}" data-max="${item.stock}">+</button>
+                            <button class="qty-btn qty-inc" aria-label="Tambah jumlah ${item.product_name}">+</button>
                         </div>
                         <button 
                             class="delete-item-btn" 
                             data-cart-id="${item.cart_item_id}"
+                            aria-label="Hapus ${item.product_name} dari keranjang"
                         >
-                            <img src="../style/icons/trash-red.svg" alt="Hapus" class="trash-icon" style="width:20px; height:20px; color: red;">
+                            <img src="../style/icons/trash-red.svg" alt="" role="presentation">
                         </button>
                     </div>
                 </div>
@@ -119,7 +122,11 @@ function renderCartSummary(stores) {
         <p>Total Item: ${totalItems}</p>
         <hr>
         <h4>Total Harga: Rp ${grandTotal.toLocaleString('id-ID')}</h4>
-        <button id="checkout-btn" ${totalItems === 0 ? 'disabled' : ''}>
+        <button 
+            id="checkout-btn" 
+            ${totalItems === 0 ? 'disabled aria-disabled="true"' : ''}
+            aria-label="Lanjut ke halaman checkout dengan ${totalItems} item"
+        >
             Lanjut ke Checkout
         </button>
     `;
