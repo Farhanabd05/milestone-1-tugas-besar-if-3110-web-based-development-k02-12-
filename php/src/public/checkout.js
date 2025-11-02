@@ -58,10 +58,11 @@ function renderCheckoutPage(checkoutData) {
 
     if (currentBalance < grandTotal) {
         totalSummaryContainer.innerHTML += `
-            <p style="color: red;">
+            <p class="error-message">
                 Saldo tidak cukup! 
-                <button type="button" id="topup-button" onclick="handleTopUpClick()">Top-up Balance</button>
-            </p>`;
+            </p>
+            <button type="button" class="topup-button" onclick="handleTopUpClick()">Top-up Balance</button>
+        `;
         checkoutButton.disabled = true;
     } else {
         totalSummaryContainer.innerHTML += `<p>Sisa Saldo: Rp ${(currentBalance - grandTotal).toLocaleString('id-ID')}</p>`;
@@ -88,70 +89,13 @@ function handleEditAddressClick(event) {
     }
 }
 
-// ... (Fungsi renderCheckoutPage di atas) ...
-// ... (Fungsi handleEditAddressClick di atas) ...
-
-// --- FUNGSI BARU UNTUK TOMBOL TOP-UP ---
 function handleTopUpClick() {
-    const amountStr = prompt("Masukkan jumlah top-up (angka saja):");
-
-    // Validasi input prompt
-    if (amountStr === null) {
-        return; // User menekan cancel
-    }
-
-    const amount = parseInt(amountStr, 10); // Ubah jadi angka
-
-    if (isNaN(amount) || amount <= 0) {
-        alert("Jumlah top-up tidak valid. Harap masukkan angka positif.");
-        return;
-    }
-
-    // Cari tombol top-up dan disable
-    const topupButton = document.getElementById('topup-button');
-    if(topupButton) {
-        topupButton.disabled = true;
-        topupButton.textContent = "Processing...";
-    }
-
-    // Kirim request ke API Top-up
-    const xhr = new XMLHttpRequest();
-    xhr.open('POST', '/api/topup_balance.php', true);
-    xhr.setRequestHeader('Content-Type', 'application/json');
-
-    xhr.onload = function() {
-        let responseData = null;
-        try {
-            responseData = JSON.parse(xhr.responseText);
-        } catch(e) {
-             alert('Format respons server tidak valid.');
-             enableTopupButton(); // Aktifkan tombol lagi jika error
-             return;
-        }
-
-        if (xhr.status >= 200 && xhr.status < 300 && responseData.success) {
-            alert(responseData.message + `\nSaldo baru Anda: Rp ${responseData.new_balance.toLocaleString('id-ID')}`);
-            // Muat ulang data checkout untuk memperbarui tampilan saldo & tombol bayar
-            reloadDataCheckout(); 
-        } else {
-            alert('Top-up GAGAL: ' + (responseData.message || `Error ${xhr.status}`));
-            enableTopupButton(); // Aktifkan tombol lagi jika gagal
-        }
-    };
-
-    xhr.onerror = function() {
-        alert('Tidak dapat terhubung ke server.');
-        enableTopupButton(); // Aktifkan tombol lagi jika error jaringan
-    };
-
-    xhr.send(JSON.stringify({ amount: amount }));
-
-    // Fungsi helper untuk mengaktifkan tombol topup
-    function enableTopupButton() {
-        if(topupButton) {
-            topupButton.disabled = false;
-            topupButton.textContent = "Top-up Balance";
-        }
+    if (typeof openTopUpModal === 'function') {
+        // Panggil fungsi global
+        openTopUpModal(); 
+    } else {
+        console.error('Fungsi openTopUpModal() tidak ditemukan.');
+        alert('Fitur top-up sedang tidak tersedia. Coba refresh halaman.');
     }
 }
 
@@ -169,7 +113,7 @@ function reloadDataCheckout() {
              try { const dataFromApi = JSON.parse(xhrLoad.responseText); renderCheckoutPage(dataFromApi); } 
              catch (e) { 
                     console.error('Error parsing JSON:', e);
-                    orderSummaryContainer.innerHTML = `<p style="color: red;">Terjadi kesalahan format data dari server.</p>`;
+                    orderSummaryContainer.innerHTML = `<p class="error-message">Terjadi kesalahan format data dari server.</p>`;
                     if (checkoutButton) checkoutButton.disabled = true;
 
               }
@@ -182,13 +126,13 @@ function reloadDataCheckout() {
                 console.error('Error parsing JSON:', e);
             }
             console.error('Error memuat data checkout:', xhrLoad.statusText);
-            orderSummaryContainer.innerHTML = `<p style="color: red;">${errorMsg}</p>`;
+            orderSummaryContainer.innerHTML = `<p class="error-message">${errorMsg}</p>`;
             if (checkoutButton) checkoutButton.disabled = true;
         }
     };
     xhrLoad.onerror = function() { 
         console.error('Network Error');
-        orderSummaryContainer.innerHTML = `<p style="color: red;">Tidak dapat terhubung ke server.</p>`;
+        orderSummaryContainer.innerHTML = `<p class="error-message">Tidak dapat terhubung ke server.</p>`;
         checkoutButton.disabled = true;
     };
     xhrLoad.send();
@@ -214,7 +158,7 @@ document.addEventListener('DOMContentLoaded', () => {
                 renderCheckoutPage(dataFromApi);
             } catch (e) {
                 console.error('Error parsing JSON:', e);
-                orderSummaryContainer.innerHTML = `<p style="color: red;">Terjadi kesalahan format data dari server.</p>`;
+                orderSummaryContainer.innerHTML = `<p class="error-message">Terjadi kesalahan format data dari server.</p>`;
                 checkoutButton.disabled = true;
             }
         } else {
@@ -227,7 +171,7 @@ document.addEventListener('DOMContentLoaded', () => {
                  console.error('Error parsing JSON:', e);
              }
             console.error('Error memuat data checkout:', xhrLoad.statusText);
-            orderSummaryContainer.innerHTML = `<p style="color: red;">${errorMsg}</p>`;
+            orderSummaryContainer.innerHTML = `<p class="error-message">${errorMsg}</p>`;
             checkoutButton.disabled = true;
         }
     };
@@ -235,7 +179,7 @@ document.addEventListener('DOMContentLoaded', () => {
     xhrLoad.onerror = function() {
         // Handle network errors
         console.error('Network Error');
-        orderSummaryContainer.innerHTML = `<p style="color: red;">Tidak dapat terhubung ke server.</p>`;
+        orderSummaryContainer.innerHTML = `<p class="error-message">Tidak dapat terhubung ke server.</p>`;
         checkoutButton.disabled = true;
     };
 
@@ -249,7 +193,7 @@ document.addEventListener('DOMContentLoaded', () => {
         // alamat kosong -> kasih alert
         if(!currentShippingAddress){
             alert('Alamat pengiriman tidak boleh kosong');
-            checkoutButton.disabled-false;
+            checkoutButton.disabled = false;
             checkoutButton.textContent="Bayar Sekarang";
             const addressDiv=document.getElementById('shipping-address');
             if(addressDiv.contentEditable==="true"){
@@ -257,6 +201,19 @@ document.addEventListener('DOMContentLoaded', () => {
             }
             return;
         }
+
+        // konfirmasi sebelum checkout
+        if (!confirm('Apakah Anda yakin ingin melakukan checkout sekarang?')) {
+            // batal
+            checkoutButton.disabled = false;
+            checkoutButton.textContent = "Bayar Sekarang";
+            const addressDiv = document.getElementById('shipping-address');
+            if (addressDiv && addressDiv.contentEditable === "true") {
+                addressDiv.focus();
+            }
+            return;
+        }
+
         checkoutButton.disabled = true; 
         checkoutButton.textContent = "Memproses...";
         

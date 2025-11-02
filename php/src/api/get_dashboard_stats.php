@@ -1,7 +1,5 @@
 <?php
   session_start();
-  $_SESSION['user_id'] = 21;
-  $_SESSION['role'] = 'SELLER';
 
   header('Content-Type: application/json');
 
@@ -48,12 +46,30 @@
     $stmt->execute([$storeId]);
     $stats['low_stock_products'] = (int)$stmt->fetchColumn();
 
-    // itung total pendapatan (Hanya dari order 'received')
-    $stmt = $pdo->prepare('SELECT COALESCE(SUM(total_price), 0) FROM "Order" WHERE store_id = ? AND status = ?');
+    // itung total pesanan yang sudah diterima
+    $stmt = $pdo->prepare('SELECT COUNT(order_id) FROM "Order" WHERE store_id = ? AND status = ?');
     $stmt->execute([$storeId, 'received']);
-    $stats['total_revenue'] = (int)$stmt->fetchColumn(); 
-    // COALESCE(..., 0) memastikan hasilnya 0 jika tidak ada order received
+    $stats['completed_orders'] = (int)$stmt->fetchColumn();
 
+    // itung produk stok habis (stock = 0 dan tidak soft deleted)
+    $stmt = $pdo->prepare('SELECT COUNT(product_id) FROM Product WHERE store_id = ? AND stock = 0 AND deleted_at IS NULL');
+    $stmt->execute([$storeId]);
+    $stats['out_of_stock_products'] = (int)$stmt->fetchColumn();
+
+    // itung total pesanan yang dibatalkan
+    $stmt = $pdo->prepare('SELECT COUNT(order_id) FROM "Order" WHERE store_id = ? AND status = ?');
+    $stmt->execute([$storeId, 'rejected']);
+    $stats['rejected_orders'] = (int)$stmt->fetchColumn();
+
+    $stmt = $pdo->prepare('SELECT COUNT(order_id) FROM "Order" WHERE store_id = ? AND status = ?');
+    $stmt->execute([$storeId, 'on_delivery']);
+    $stats['on_delivery_orders'] = (int)$stmt->fetchColumn();
+
+    // itung total pelanggan unik (berdasarkan order yang masuk)
+    $stmt = $pdo->prepare('SELECT COUNT(DISTINCT buyer_id) FROM "Order" WHERE store_id = ?');
+    $stmt->execute([$storeId]);
+    $stats['total_customers'] = (int)$stmt->fetchColumn();
+    
     echo json_encode(['success' => true, 'stats' => $stats]);
   }catch(Exception $e){
     http_response_code(500); // error server
