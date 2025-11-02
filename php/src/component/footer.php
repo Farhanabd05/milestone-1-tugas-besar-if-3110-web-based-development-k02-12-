@@ -42,6 +42,6 @@
     </div>
     <div class="footer-bottom">
         <hr>
-        <p>© 2005, Milestone 1 K2 - 12. Nimonspedia. All Rights Reserved.</p>
+        <p>© 2025, Milestone 1 K02 - 12. Nimonspedia. All Rights Reserved.</p>
     </div>
 </footer>

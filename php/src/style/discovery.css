@@ -175,7 +175,14 @@ body{
         margin: 20px 0 0 0;
         box-sizing: border-box;
     }
-
+    legend{
+        display: none;
+    }
+    #categoryFieldset label{
+        padding-left: 16px;
+        transform: scale(1.2);
+        display:block;
+    }
     .container-search-box-and-minmax{
         flex-direction: column;
         align-items: stretch;
@@ -186,7 +193,14 @@ body{
     }
 
     .container-search-box-and-minmax label {
+        font-size: 18px;
+        display: block;
         width: 100%;
+    }
+    .container-search-box-and-minmax input[type="number"] {
+        font-size: 16px;
+        padding: 8px 12px;
+        border-radius: 12px;
     }
 
     .container-search-box {
@@ -213,5 +227,15 @@ body{
     .product-card img{
         width: 100%;
         aspect-ratio: 1/1;
+    }
+    #paginationForm .page-link{
+        background-color: #00aa5b; /* hijau random */
+        color: white;
+        border: none;
+        border-radius: 12px;
+        padding: 8px 20px;
+        font-size: 1rem;
+        font-weight: 500;
+        cursor: pointer;
     }
 }
