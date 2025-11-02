@@ -237,3 +237,7 @@ select:focus {
         grid-template-columns: 1fr;
     }
 }
+
+#pagination-controls {
+    min-height: 40px; /* Reserve space untuk pagination */
+}

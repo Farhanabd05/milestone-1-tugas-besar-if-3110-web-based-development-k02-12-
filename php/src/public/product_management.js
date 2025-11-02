@@ -168,22 +168,27 @@ document.addEventListener('DOMContentLoaded', () => {
                 if (xhr.status >= 200 && xhr.status < 300 && response.success) {
                     alert(response.message);
                     document.getElementById(`product-row-${productId}`).remove();
+                    // Refresh halaman untuk update jumlah produk
+                    fetchAndRenderProducts(currentPage);
                 } else {
                     alert('Gagal menghapus: ' + (response.message || 'Error'));
                     button.disabled = false;
-                    button.textContent = 'Hapus';
+                    button.innerHTML = '<img src="../style/icons/trash-white.svg" alt="Hapus" class="action-icon">';
                 }
             } catch (e) {
-                alert('Gagal memproses respons server.');
+                console.error('Parse error:', e);
+                console.error('Response was:', xhr.responseText);
+                alert('Gagal memproses respons server. Lihat console untuk detail.');
                 button.disabled = false;
-                button.textContent = 'Hapus';
+                button.innerHTML = '<img src="../style/icons/trash-white.svg" alt="Hapus" class="action-icon">';
             }
         };
         
         xhr.onerror = function() {
+            console.error('Network error');
             alert('Error jaringan.');
             button.disabled = false;
-            button.textContent = 'Hapus';
+            button.innerHTML = '<img src="../style/icons/trash-white.svg" alt="Hapus" class="action-icon">';
         };
 
         xhr.send(JSON.stringify({ product_id: productId }));

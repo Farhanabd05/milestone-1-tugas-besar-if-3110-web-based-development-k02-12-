@@ -3,6 +3,12 @@ session_start();
 
 header('Content-Type: application/json');
 
+if ($_SERVER['REQUEST_METHOD'] !== 'POST') {
+    http_response_code(405);
+    echo json_encode(['success' => false, 'message' => 'Method not allowed']);
+    exit;
+}
+
 if ($_SESSION['role'] !== 'BUYER') {
     http_response_code(403); // forbidden
     echo json_encode(['success' => false, 'message' => 'Akses ditolak. Hanya Buyer yang bisa top-up.']);
