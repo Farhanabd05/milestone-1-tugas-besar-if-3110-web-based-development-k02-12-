@@ -75,7 +75,9 @@ function renderOrders(orders) {
              const itemTotal = (Number(item.price_at_order) || 0) * (Number(item.quantity) || 0);
              itemsHtml += `
                 <div class="item">
-                    <img src="${item.main_image_path || '/images/products/placeholder.png'}" alt="${item.product_name || ''}">
+                    <img src="${item.main_image_path || './public/uploads/ui/placeholder.png'}" 
+                         alt="${item.product_name || ''}"
+                         onerror="this.src='./public/uploads/ui/placeholder.png'">
                     <div class="item-details">
                         <strong>${item.product_name || 'Nama Produk'}</strong>
                         <span class="item-qty">${item.quantity || 0} barang × Rp ${Number(item.price_at_order || 0).toLocaleString('id-ID')}</span>
@@ -171,13 +173,11 @@ function fetchAndRenderHistory(status = 'all') {
 
     currentStatus = status; // Simpan status filter
 
-    const apiUrl = `/order_history.php?status=${status}`; // call halaman itu sendiri
+    const apiUrl = `/api/get_order_history.php?status=${status}`;
 
     const xhr = new XMLHttpRequest();
     xhr.open('GET', apiUrl, true);
-    // === TAMBAHKAN HEADER AJAX ===
     xhr.setRequestHeader('X-Requested-With', 'XMLHttpRequest'); 
-    // =============================
 
     xhr.onload = function() {
         loadingIndicator.style.display = 'none';
