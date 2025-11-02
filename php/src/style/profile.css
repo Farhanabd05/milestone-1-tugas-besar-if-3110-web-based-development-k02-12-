@@ -129,7 +129,18 @@ small {
     margin-top: 4px;
     display: block;
 }
-button[type="submit"],
+button[type="submit"]{
+    font-family: inherit;
+    background-color: #00AA5B;
+    color: white;
+    border: none;
+    padding: 12px 20px;
+    font-size: 14px;
+    font-weight: 600;
+    border-radius: 8px;
+    cursor: pointer;
+    transition: all 0.2s;
+}
 .btn-danger,
 .btn-secondary {
     font-family: inherit;
