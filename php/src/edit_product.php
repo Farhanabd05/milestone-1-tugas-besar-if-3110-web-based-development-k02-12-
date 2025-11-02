@@ -1,5 +1,6 @@
 <?php
 session_start();
+echo '<!DOCTYPE html>';
 
 if (!isset($_SESSION['user_id']) || $_SESSION['role'] !== 'SELLER') {
     header('Location: /login.php');
@@ -25,7 +26,6 @@ include 'api/get_navbar_data.php';
 include 'component/navbar.php'; 
 ?>
 
-<!DOCTYPE html>
 <html lang="id">
 <head>
     <meta charset="UTF-8">
