@@ -47,12 +47,20 @@ document.addEventListener('DOMContentLoaded', () => {
                 const file = e.target.files[0];
                 const fileSizeMB = (file.size / (1024 * 1024)).toFixed(2);
                 
-                // tampilkan info di UI
+                // Reset classes
+                fileInfo.classList.remove('file-error', 'file-success');
+
+                // tampilkan info UI
                 if (file.size > 2 * 1024 * 1024) {
-                    fileInfo.innerHTML = `<span style="color: red;">⚠️ File terlalu besar: ${fileSizeMB} MB (Max: 2 MB)</span>`;
+                    fileInfo.classList.add('file-error');
+                    fileInfo.textContent = `⚠️ File terlalu besar: ${fileSizeMB} MB (Max: 2 MB)`;
                 } else {
-                    fileInfo.innerHTML = `<span style="color: green;">✓ ${file.name} (${fileSizeMB} MB)</span>`;
+                    fileInfo.classList.add('file-success');
+                    fileInfo.textContent = `✓ ${file.name} (${fileSizeMB} MB)`;
                 }
+            } else {
+                fileInfo.textContent = '';
+                fileInfo.classList.remove('file-error', 'file-success');
             }
         });
     }

@@ -47,7 +47,7 @@ include 'component/navbar.php';
         </div>
         
         <div id="loading-message" class="message info">Memuat data produk...</div>
-        <div id="error-message" class="message error" style="display: none;"></div>
+        <div id="error-message" class="message error"></div>
         
         <?php
         if (isset($_GET['error'])) {
@@ -55,7 +55,7 @@ include 'component/navbar.php';
         }
         ?>
 
-        <form id="edit-product-form" action="/api/update_product_process.php" method="POST" enctype="multipart/form-data" style="display: none;">
+        <form id="edit-product-form" action="/api/update_product_process.php" method="POST" enctype="multipart/form-data">
             <input type="hidden" name="product_id" id="product_id" value="<?php echo $product_id; ?>">
             
             <div class="add-product-grid">

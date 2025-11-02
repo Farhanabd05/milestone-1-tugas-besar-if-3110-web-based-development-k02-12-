@@ -160,8 +160,18 @@ button[type="submit"]:hover {
     font-size: 14px;
     font-weight: 500;
 }
-.error { background-color: #f8d7da; color: #842029; border: 1px solid #f5c2c7;}
-.info { background-color: #cff4fc; color: #055160; border: 1px solid #9eeaf9;}
+.message.error {
+    display: none; 
+}
+.message.error.show {
+    display: block; 
+}
+#edit-product-form {
+    display: none; 
+}
+#edit-product-form.show {
+    display: block; 
+}
 
 @media (max-width: 992px) {
     .add-product-grid {

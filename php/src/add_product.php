@@ -108,7 +108,7 @@ include 'component/navbar.php';
                                 <label for="product_image">Foto Utama Produk:</label>
                                 <input type="file" id="product_image" name="product_image" required accept="image/jpeg, image/png, image/webp">
                                 <small>Max 2MB. Tipe: JPG, PNG, WEBP.</small>
-                                <div id="file-info" style="margin-top: 8px; color: #666; font-size: 0.9em;"></div>
+                                <div id="file-info"></div>
                             </div>
                         </div>
                     </div>

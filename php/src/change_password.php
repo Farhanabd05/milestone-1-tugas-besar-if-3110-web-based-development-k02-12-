@@ -40,7 +40,7 @@ if (!isset($_SESSION['user_id'])) {
                 <input type="password" id="confirm_new_password" name="confirm_new_password" required>
             </div>
             <button type="submit" id="password-submit-button">Ubah Password</button>
-            <div id="password-message" class="message" style="display: none;"></div>
+            <div id="password-message" class="message"></div>
         </form>
     </div>
 
