@@ -31,19 +31,19 @@ function loadCartData() {
                     // listener stlh HTML dirender
                     attachCartEventListeners(); 
                 } else {
-                    itemsContainer.innerHTML = `<p style="color: red;">${response.message || 'Gagal memuat keranjang.'}</p>`;
+                    itemsContainer.innerHTML = `<p class="error-message">${response.message || 'Gagal memuat keranjang.'}</p>`;
                 }
             } catch (e) {
                 console.error("Error parsing JSON:", e);
-                itemsContainer.innerHTML = '<p style="color: red;">Format respons server tidak valid.</p>';
+                itemsContainer.innerHTML = '<p class="error-message">Format respons server tidak valid.</p>';
             }
         } else {
-            itemsContainer.innerHTML = `<p style="color: red;">Gagal memuat keranjang (Error: ${xhr.status}).</p>`;
+            itemsContainer.innerHTML = `<p class="error-message">Gagal memuat keranjang (Error: ${xhr.status}).</p>`;
         }
     };
 
     xhr.onerror = function() {
-        itemsContainer.innerHTML = '<p style="color: red;">Error jaringan saat memuat keranjang.</p>';
+        itemsContainer.innerHTML = '<p class="error-message">Error jaringan saat memuat keranjang.</p>';
     };
 
     xhr.send();

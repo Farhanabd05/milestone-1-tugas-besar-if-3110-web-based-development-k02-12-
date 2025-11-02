@@ -383,3 +383,13 @@ body {
         align-self: flex-end;
     }
 }
+
+.error-message {
+    color: #d63031 !important;
+    background: #fff0f0;
+    padding: 12px 16px;
+    border-radius: 8px;
+    border-left: 4px solid #d63031;
+    text-align: center;
+    margin: 8px 0;
+}

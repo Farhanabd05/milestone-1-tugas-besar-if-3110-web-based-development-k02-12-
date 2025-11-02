@@ -20,8 +20,6 @@ include 'component/navbar.php';
     <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
     <link rel="stylesheet" href="/style/order_management.css">
 </head>
-    </style>
-</head>
 <body>
     <h1>Manajemen Pesanan Toko Anda</h1>
 
@@ -36,16 +34,14 @@ include 'component/navbar.php';
             <option value="rejected">Ditolak</option>
         </select>
 
-        <label for="search-input" style="margin-left: 15px;">Cari (ID / Nama Buyer):</label>
+        <label for="search-input" class="search-label">Cari (ID / Nama Buyer):</label>
         <input type="search" id="search-input" placeholder="Masukkan Order ID atau Nama...">
         <button type="button" id="search-button">Cari</button>
-        </div>
-
-    <hr>
+    </div>
 
     <p id="loading-indicator">Memuat pesanan...</p>
     <div id="order-list"></div>
-    <div class="pagination-container" id="pagination-controls" style="text-align: center; margin-top: 20px;">
+    <div class="pagination-container" id="pagination-controls">
     </div>
 
     <div id="input-modal-overlay" class="modal-overlay">
@@ -53,7 +49,7 @@ include 'component/navbar.php';
             <h3 id="modal-title">Judul Modal</h3>
             <div class="form-group">
                 <label for="modal-input" id="modal-label">Input:</label>
-                <textarea id="modal-input" rows="4" style="width: 95%;"></textarea>
+                <textarea id="modal-input" rows="4" class="modal-textarea"></textarea>
             </div>
             <div class="modal-actions">
                 <button type="button" id="modal-cancel-btn">Batal</button>
@@ -61,6 +57,5 @@ include 'component/navbar.php';
             </div>
         </div>
     </div>
-</html>
 </body>
 </html>

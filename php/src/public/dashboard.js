@@ -53,7 +53,7 @@ document.addEventListener('DOMContentLoaded', () => {
                             <p><strong>Total Pendapatan:</strong> Rp ${(stats.store_info.balance || 0).toLocaleString('id-ID')}</p>
                             `;
                     } else {
-                         storeInfoContainer.innerHTML = '<p style="color:red;">Gagal memuat info toko.</p>';
+                         storeInfoContainer.innerHTML = '<p class="error-message">Gagal memuat info toko.</p>';
                     }
 
                     // tampilin Kartu Statistik
@@ -68,12 +68,12 @@ document.addEventListener('DOMContentLoaded', () => {
                     statsGridContainer.innerHTML += createStatCard('Total Pelanggan', stats.total_customers ?? 0);
                 } else {
                     // tampilin pesan error dari API jika success = false
-                    storeInfoContainer.innerHTML = `<p style="color:red;">Error: ${response.message || 'Gagal memuat data.'}</p>`;
+                    storeInfoContainer.innerHTML = `<p class="error-message">Error: ${response.message || 'Gagal memuat data.'}</p>`;
                     statsGridContainer.innerHTML = '';
                 }
             } catch (e) {
                 console.error('Error parsing JSON:', e);
-                storeInfoContainer.innerHTML = '<p style="color:red;">Format data dari server tidak valid.</p>';
+                storeInfoContainer.innerHTML = '<p class="error-message">Format data dari server tidak valid.</p>';
                 statsGridContainer.innerHTML = '';
             }
         } else {
@@ -84,7 +84,7 @@ document.addEventListener('DOMContentLoaded', () => {
                  errorMsg = errData.message || errorMsg;
              } catch(e){}
             console.error('Error memuat data dashboard:', xhr.statusText);
-            storeInfoContainer.innerHTML = `<p style="color:red;">${errorMsg}</p>`;
+            storeInfoContainer.innerHTML = `<p class="error-message">${errorMsg}</p>`;
             statsGridContainer.innerHTML = '';
         }
     };
@@ -93,7 +93,7 @@ document.addEventListener('DOMContentLoaded', () => {
          if (loadingStore) loadingStore.style.display = 'none';
          if (loadingStats) loadingStats.style.display = 'none';
         console.error('Network Error');
-        storeInfoContainer.innerHTML = '<p style="color:red;">Tidak dapat terhubung ke server.</p>';
+        storeInfoContainer.innerHTML = '<p class="error-message">Tidak dapat terhubung ke server.</p>';
         statsGridContainer.innerHTML = '';
     };
 

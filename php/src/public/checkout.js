@@ -58,7 +58,7 @@ function renderCheckoutPage(checkoutData) {
 
     if (currentBalance < grandTotal) {
         totalSummaryContainer.innerHTML += `
-            <p style="color: red;">
+            <p class="error-message">
                 Saldo tidak cukup! 
             </p>
             <button type="button" class="topup-button" onclick="handleTopUpClick()">Top-up Balance</button>
@@ -113,7 +113,7 @@ function reloadDataCheckout() {
              try { const dataFromApi = JSON.parse(xhrLoad.responseText); renderCheckoutPage(dataFromApi); } 
              catch (e) { 
                     console.error('Error parsing JSON:', e);
-                    orderSummaryContainer.innerHTML = `<p style="color: red;">Terjadi kesalahan format data dari server.</p>`;
+                    orderSummaryContainer.innerHTML = `<p class="error-message">Terjadi kesalahan format data dari server.</p>`;
                     if (checkoutButton) checkoutButton.disabled = true;
 
               }
@@ -126,13 +126,13 @@ function reloadDataCheckout() {
                 console.error('Error parsing JSON:', e);
             }
             console.error('Error memuat data checkout:', xhrLoad.statusText);
-            orderSummaryContainer.innerHTML = `<p style="color: red;">${errorMsg}</p>`;
+            orderSummaryContainer.innerHTML = `<p class="error-message">${errorMsg}</p>`;
             if (checkoutButton) checkoutButton.disabled = true;
         }
     };
     xhrLoad.onerror = function() { 
         console.error('Network Error');
-        orderSummaryContainer.innerHTML = `<p style="color: red;">Tidak dapat terhubung ke server.</p>`;
+        orderSummaryContainer.innerHTML = `<p class="error-message">Tidak dapat terhubung ke server.</p>`;
         checkoutButton.disabled = true;
     };
     xhrLoad.send();
@@ -158,7 +158,7 @@ document.addEventListener('DOMContentLoaded', () => {
                 renderCheckoutPage(dataFromApi);
             } catch (e) {
                 console.error('Error parsing JSON:', e);
-                orderSummaryContainer.innerHTML = `<p style="color: red;">Terjadi kesalahan format data dari server.</p>`;
+                orderSummaryContainer.innerHTML = `<p class="error-message">Terjadi kesalahan format data dari server.</p>`;
                 checkoutButton.disabled = true;
             }
         } else {
@@ -171,7 +171,7 @@ document.addEventListener('DOMContentLoaded', () => {
                  console.error('Error parsing JSON:', e);
              }
             console.error('Error memuat data checkout:', xhrLoad.statusText);
-            orderSummaryContainer.innerHTML = `<p style="color: red;">${errorMsg}</p>`;
+            orderSummaryContainer.innerHTML = `<p class="error-message">${errorMsg}</p>`;
             checkoutButton.disabled = true;
         }
     };
@@ -179,7 +179,7 @@ document.addEventListener('DOMContentLoaded', () => {
     xhrLoad.onerror = function() {
         // Handle network errors
         console.error('Network Error');
-        orderSummaryContainer.innerHTML = `<p style="color: red;">Tidak dapat terhubung ke server.</p>`;
+        orderSummaryContainer.innerHTML = `<p class="error-message">Tidak dapat terhubung ke server.</p>`;
         checkoutButton.disabled = true;
     };
 
