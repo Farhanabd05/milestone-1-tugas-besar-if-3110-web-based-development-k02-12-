@@ -13,8 +13,8 @@ function renderCheckoutPage(checkoutData) {
     let grandTotal = 0;
 
     shippingAddressDiv.textContent=buyer.address || 'Alamat belum diisi';
-    shippingAddressDiv.contentEditable = "false" // tidak bisa diedit awalnya?
-    shippingAddressDiv.style.border = "1px dashed transparent";
+    shippingAddressDiv.contentEditable = "false";
+    shippingAddressDiv.classList.remove('editing');
     buyerBalanceSpan.textContent= `Rp ${(buyer.current_balance || 0).toLocaleString('id-ID')}`;
     editAddressButton.textContent="Ubah Alamat";
     editAddressButton.onclick= handleEditAddressClick;
@@ -77,13 +77,13 @@ function handleEditAddressClick(event) {
     if (addressDiv.contentEditable === "true") {
         // mode edit -> simpan (Nonaktifkan edit)
         addressDiv.contentEditable = "false";
-        addressDiv.style.border = "1px dashed transparent";
+        addressDiv.classList.remove('editing');
         button.textContent = "Ubah Alamat";
         // tidak perlu AJAX save di sini, alamat akan diambil saat checkout
     } else {
         // mode lihat -> Mulai Edit
         addressDiv.contentEditable = "true";
-        addressDiv.style.border = "1px dashed #ccc";
+        addressDiv.classList.add('editing');
         addressDiv.focus(); //  fokus ke input
         button.textContent = "Simpan Alamat";
     }

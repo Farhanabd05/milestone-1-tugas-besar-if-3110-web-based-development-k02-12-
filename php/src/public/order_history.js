@@ -167,7 +167,7 @@ function fetchAndRenderHistory(status = 'all') {
     const orderListContainer = document.getElementById('order-list');
     const loadingIndicator = document.getElementById('loading-indicator');
 
-    loadingIndicator.style.display = 'block';
+    loadingIndicator.classList.add('active');
     orderListContainer.innerHTML = ''; 
 
     currentStatus = status; // Simpan status filter
@@ -179,7 +179,7 @@ function fetchAndRenderHistory(status = 'all') {
     xhr.setRequestHeader('X-Requested-With', 'XMLHttpRequest'); 
 
     xhr.onload = function() {
-        loadingIndicator.style.display = 'none';
+        loadingIndicator.classList.remove('active');
         if (xhr.status >= 200 && xhr.status < 300) {
             try {
                 const response = JSON.parse(xhr.responseText); 
@@ -200,7 +200,7 @@ function fetchAndRenderHistory(status = 'all') {
     };
 
     xhr.onerror = function() {
-        loadingIndicator.style.display = 'none';
+        loadingIndicator.classList.remove('active');
         orderListContainer.innerHTML = '<p class="error-message">Tidak dapat terhubung ke server.</p>';
         console.error('Network error while loading order history.');
     };

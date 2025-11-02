@@ -190,7 +190,7 @@
         }
         
         modalInput.value = '';
-        modalOverlay.style.display = 'block'; 
+        modalOverlay.classList.add('active');
         modalInput.focus();
 
         // Tombol "OK" (Top-up Sekarang)
@@ -229,7 +229,7 @@
                 
                 if (xhr.status >= 200 && xhr.status < 300 && responseData.success) {
                     alert(responseData.message + `\nSaldo baru Anda: Rp ${responseData.new_balance.toLocaleString('id-ID')}`);
-                    modalOverlay.style.display = 'none';
+                    modalOverlay.classList.remove('active');
                     window.location.reload(); // reload buat update saldo
                 } else {
                     alert('Top-up GAGAL: ' + (responseData ? responseData.message : 'Error Server'));
@@ -249,13 +249,13 @@
 
         // tombol "Batal"
         cancelBtn.onclick = function() {
-            modalOverlay.style.display = 'none';
+            modalOverlay.classList.remove('active');
         };
         
         //  klik Overlay
         modalOverlay.onclick = function(event) {
             if (event.target === modalOverlay) {
-                modalOverlay.style.display = 'none';
+                modalOverlay.classList.remove('active');
             }
         };
         modalOverlay.querySelector('.modal-content').onclick = function(event) {

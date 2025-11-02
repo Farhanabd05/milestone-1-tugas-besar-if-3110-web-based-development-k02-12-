@@ -78,6 +78,10 @@ body {
     object-fit: cover; 
     border: none;
 }
+.item-card.loading {
+    opacity: 0.5;
+    pointer-events: none;
+}
 /* Info Item (Nama, Harga, Subtotal) */
 .item-info {
     flex: 1;

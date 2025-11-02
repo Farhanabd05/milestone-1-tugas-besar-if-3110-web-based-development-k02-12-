@@ -103,6 +103,10 @@ hr {
   font-style: italic;
 }
 
+#loading-indicator.active {
+  display: block;
+}
+
 /* Order List Container */
 #order-list {
   max-width: 1200px;
@@ -412,6 +416,10 @@ hr {
   overflow: auto; 
   background-color: rgba(0,0,0,0.5);
   backdrop-filter: blur(2px);
+}
+
+.modal-overlay.active {
+  display: block;
 }
 
 .modal-content {

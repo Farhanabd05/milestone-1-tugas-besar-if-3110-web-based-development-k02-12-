@@ -21,8 +21,8 @@ function showInputModal(title, label, callback) {
     modalLabel.textContent = label;
     modalInput.value = ''; // Kosongkan input
     
-    modalOverlay.style.display = 'block';
-    modalInput.focus(); // Fokus ke input
+    modalOverlay.classList.add('active');
+    modalInput.focus();
 
     //  fungsi untuk "OK"
     modalOkBtn.onclick = function() {
@@ -33,18 +33,18 @@ function showInputModal(title, label, callback) {
             modalInput.focus();
             return;
         }
-        modalOverlay.style.display = 'none';
+        modalOverlay.classList.remove('active');
         callback(value); 
     };
 
     // fungsi untuk "Batal"
     modalCancelBtn.onclick = function() {
-        modalOverlay.style.display = 'none'; 
+        modalOverlay.classList.remove('active'); 
     };
     
     modalOverlay.onclick = function(event) {
         if (event.target === modalOverlay) {
-            modalOverlay.style.display = 'none';
+            modalOverlay.classList.remove('active');
         }
     };
     // hentikan event bubbling agar klik di dalam modal content tidak menutup modal
@@ -199,8 +199,8 @@ function fetchAndRenderOrders(status='all', page=1, searchTerm=''){
     const loadingIndicator=document.getElementById('loading-indicator');
     const paginationContainer=document.getElementById('pagination-controls');
 
-    loadingIndicator.style.display = 'block';
-    orderListContainer.innerHTML = ''; // Kosongkan
+    loadingIndicator.classList.add('active');
+    orderListContainer.innerHTML = '';
     paginationContainer.innerHTML = '';
 
     currentPage =page;
@@ -216,7 +216,7 @@ function fetchAndRenderOrders(status='all', page=1, searchTerm=''){
     xhr.open('GET', apiUrl, true);
 
     xhr.onload=function(){
-      loadingIndicator.style.display='none';
+      loadingIndicator.classList.remove('active');
       if(xhr.status>=200 && xhr.status<300){
           try{
 			const response=JSON.parse(xhr.responseText);
@@ -240,8 +240,8 @@ function fetchAndRenderOrders(status='all', page=1, searchTerm=''){
             orderListContainer.innerHTML = `<p class="error-message">${errorMsg}</p>`;
 	  }
     };
-	xhr.onerror = function() {
-        loadingIndicator.style.display = 'none';
+    xhr.onerror = function() {
+        loadingIndicator.classList.remove('active');
         console.error('Network Error');
         orderListContainer.innerHTML = `<p class="error-message">Tidak dapat terhubung ke server.</p>`;
     };

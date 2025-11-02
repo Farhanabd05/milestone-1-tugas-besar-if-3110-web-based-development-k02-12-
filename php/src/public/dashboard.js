@@ -34,8 +34,8 @@ document.addEventListener('DOMContentLoaded', () => {
 
     xhr.onload = function() {
         // sembunyiin pesan loading awal
-        if (loadingStore) loadingStore.style.display = 'none';
-        if (loadingStats) loadingStats.style.display = 'none';
+        if (loadingStore) loadingStore.classList.add('hidden');
+        if (loadingStats) loadingStats.classList.add('hidden');
 
         if (xhr.status >= 200 && xhr.status < 300) {
             try {
@@ -90,8 +90,8 @@ document.addEventListener('DOMContentLoaded', () => {
     };
 
     xhr.onerror = function() {
-         if (loadingStore) loadingStore.style.display = 'none';
-         if (loadingStats) loadingStats.style.display = 'none';
+         if (loadingStore) loadingStore.classList.add('hidden');
+         if (loadingStats) loadingStats.add('hidden');
         console.error('Network Error');
         storeInfoContainer.innerHTML = '<p class="error-message">Tidak dapat terhubung ke server.</p>';
         statsGridContainer.innerHTML = '';

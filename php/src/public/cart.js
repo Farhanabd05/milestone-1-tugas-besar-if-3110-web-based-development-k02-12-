@@ -3,7 +3,11 @@ function updateNavbarCartCount(count) {
     const cartBadge = document.getElementById('cart-badge');
     if (cartBadge) {
         cartBadge.textContent = count;
-        cartBadge.style.display = count > 0 ? 'inline-block' : 'none';
+        if (count > 0) {
+            cartBadge.classList.remove('hidden');
+        } else {
+            cartBadge.classList.add('hidden');
+        }
     }
 }
 
@@ -271,7 +275,7 @@ function handleDeleteItem(cartItemId) {
     }
     
     const itemCard = document.getElementById(`item-card-${cartItemId}`);
-    if (itemCard) itemCard.style.opacity = '0.5'; // UI feedback loading
+    if (itemCard) itemCard.classList.add('loading'); // UI feedback loading
 
     const xhr = new XMLHttpRequest();
     xhr.open('POST', '/api/delete_cart_item.php', true);
@@ -288,16 +292,16 @@ function handleDeleteItem(cartItemId) {
                 loadCartData();
             } else {
                 alert("Gagal menghapus item: " + response.message);
-                if (itemCard) itemCard.style.opacity = '1';
+                if (itemCard) itemCard.classList.remove('loading');
             }
         } catch (e) {
             alert("Error respons server saat menghapus item.");
-             if (itemCard) itemCard.style.opacity = '1';
+            if (itemCard) itemCard.classList.remove('loading');
         }
     };
     xhr.onerror = function() {
-        inputElement.disabled = false;
         alert("Error jaringan saat menghapus item.");
+        if (itemCard) itemCard.classList.remove('loading');
     };
     
     xhr.send(JSON.stringify({ cart_item_id: cartItemId }));

@@ -312,6 +312,11 @@ body {
     animation: pulse 1.5s ease-in-out infinite;
 }
 
+#loading-store.hidden,
+#loading-stats.hidden {
+    display: none;
+}
+
 .export-report-btn {
     background-color: #0066cc;
     color: white;
