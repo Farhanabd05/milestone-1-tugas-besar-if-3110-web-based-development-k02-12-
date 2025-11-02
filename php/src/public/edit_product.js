@@ -29,7 +29,7 @@ document.addEventListener('DOMContentLoaded', () => {
         xhr.open('GET', `/api/get_product_detail.php?product_id=${productId}`, true);
         
         xhr.onload = function() {
-            loadingMessage.style.display = 'none';
+            loadingMessage.classList.remove('show');
 
             if (xhr.status >= 200 && xhr.status < 300) {
                 try {
@@ -50,12 +50,12 @@ document.addEventListener('DOMContentLoaded', () => {
                     
                     if (data.main_image_path) {
                         currentImage.src = data.main_image_path;
-                        currentImage.style.display = 'block';
+                        currentImage.classList.add('show');
                     } else {
-                        currentImage.style.display = 'none';
+                        currentImage.classList.remove('show');
                     }
 
-                    form.style.display = 'grid';
+                    form.classList.add('show');
 
                 } catch (e) {
                     showError(e.message || 'Gagal memproses data produk dari server.');
@@ -73,7 +73,7 @@ document.addEventListener('DOMContentLoaded', () => {
         };
         
         xhr.onerror = function() {
-            loadingMessage.style.display = 'none';
+            loadingMessage.classList.remove('show');
             showError('Error jaringan saat mengambil data produk.');
         };
         
@@ -92,13 +92,13 @@ document.addEventListener('DOMContentLoaded', () => {
     function showError(message) {
         if (errorMessage) {
             errorMessage.textContent = message;
-            errorMessage.style.display = 'block';
+            errorMessage.classList.add('show');
         }
         if (loadingMessage) {
-            loadingMessage.style.display = 'none';
+            loadingMessage.classList.remove('show');
         }
         if (form) {
-            form.style.display = 'none'; 
+            form.classList.remove('show'); 
         }
     }
 });

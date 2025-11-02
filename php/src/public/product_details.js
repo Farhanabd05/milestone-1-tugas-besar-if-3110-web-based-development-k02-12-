@@ -65,7 +65,11 @@ function updateNavbarCartCount(count) {
     const cartBadge = document.getElementById('cart-badge'); 
     if (cartBadge) {
         cartBadge.textContent = count;
-        cartBadge.style.display = count > 0 ? 'inline-block' : 'none'; 
+        if (count > 0) {
+            cartBadge.classList.add('show');
+        } else {
+            cartBadge.classList.remove('show');
+        }
     }
 }
 

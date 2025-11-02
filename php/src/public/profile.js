@@ -38,9 +38,9 @@ document.addEventListener('DOMContentLoaded', () => {
 
                         if (data.store.store_logo_path) {
                             currentLogo.src = data.store.store_logo_path;
-                            currentLogo.style.display = 'block';
+                            currentLogo.classList.add('show');
                         } else {
-                            currentLogo.style.display = 'none';
+                            currentLogo.classList.remove('show');
                         }
                     }
                 } catch (e) {
@@ -144,6 +144,5 @@ document.addEventListener('DOMContentLoaded', () => {
         if (!element) return;
         element.textContent = message;
         element.className = isSuccess ? 'message success' : 'message error';
-        element.style.display = 'block';
     }
 });

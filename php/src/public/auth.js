@@ -44,10 +44,10 @@ document.addEventListener('DOMContentLoaded', () => {
         document.querySelectorAll('input[name="role"]').forEach(radio => {
             radio.addEventListener('change', (e) => {
                 if (e.target.value === 'SELLER'){
-                    sellerFields.style.display = 'block';
+                    sellerFields.classList.add('show');
                 }
                 else{
-                    sellerFields.style.display = 'none';
+                    sellerFields.classList.remove('show');
                 }
             });
         });

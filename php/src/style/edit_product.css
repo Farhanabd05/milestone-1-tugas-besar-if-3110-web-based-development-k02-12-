@@ -173,6 +173,38 @@ button[type="submit"]:hover {
     display: block; 
 }
 
+/* Default states */
+#loading-message {
+    display: block; /* Tampil secara default saat halaman dimuat */
+    padding: 20px;
+    text-align: center;
+}
+
+#error-message,
+#edit-product-form,
+#current-image {
+    display: none; /* Sembunyikan elemen lain secara default */
+}
+
+/* Show states */
+#loading-message.show {
+    display: block;
+}
+
+#error-message.show {
+    display: block;
+    margin-bottom: 20px;
+}
+
+#edit-product-form.show {
+    display: grid; /* Gunakan grid saat form ditampilkan */
+}
+
+#current-image.show {
+    display: block; /* Tampilkan gambar jika ada */
+    margin-top: 10px;
+}
+
 @media (max-width: 992px) {
     .add-product-grid {
         grid-template-columns: 1fr;
