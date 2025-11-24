@@ -65,7 +65,6 @@ try {
 
     $storesData = [];
     $allCartItemIds = [];
-    
     foreach ($cartItems as $item) {
         $storeId = $item['store_id'];
         
