@@ -7,7 +7,8 @@ function AuctionDetail() {
   const [auction, setAuction] = useState(null);
   const [bidAmount, setBidAmount] = useState('');
   const [message, setMessage] = useState('');
-  
+  const [userBalance, setUserBalance] = useState(null);
+
   // Countdown states
   const [timeLeft, setTimeLeft] = useState(null);
   const [serverOffset, setServerOffset] = useState(0);
@@ -35,7 +36,12 @@ function AuctionDetail() {
         const timeData = await timeRes.json();
         const offset = timeData.serverTime - Date.now();
         setServerOffset(offset);
-
+        // Fetch user balance
+        const balanceRes = await fetch('/api/get_user_balance.php');
+        const balanceData = await balanceRes.json();
+        if (balanceData.success) {
+          setUserBalance(balanceData.balance);
+        }
       } catch (error) {
         console.error('Failed to fetch data:', error);
       }
@@ -43,6 +49,20 @@ function AuctionDetail() {
 
     fetchData();
   }, [id]);
+  // Listen for balance updates via WebSocket
+  useEffect(() => {
+    if (!socket) return;
+
+    socket.on('bid-success', (data) => {
+      setMessage('Your bid was placed successfully!');
+      // Update balance locally (optimistic)
+      if (data.newBalance !== undefined) {
+        setUserBalance(data.newBalance);
+      }
+    });
+
+    return () => socket.off('bid-success');
+  }, [socket]);
 
   // 2. COUNTDOWN TIMER LOGIC
   useEffect(() => {
@@ -191,7 +211,8 @@ function AuctionDetail() {
       <p>Current Price: Rp {auction.current_price}</p>
       <p>Total Bidders: {auction.bidder_count}</p>
       <p>Status: {authenticated ? '🟢 Connected' : '🔴 Not connected'}</p>
-      
+      <p>Your Balance: Rp {userBalance !== null ? userBalance.toLocaleString() : 'Loading...'}</p>
+
       {/* COUNTDOWN TIMER */}
       <p style={{ 
         fontSize: '24px', 

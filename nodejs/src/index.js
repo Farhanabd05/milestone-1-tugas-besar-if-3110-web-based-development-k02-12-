@@ -36,6 +36,13 @@ app.get('/health', (req, res) => {
     res.json({ status: 'ok', message: 'Node.js server running' });
 });
 
+// Simple server time endpoint
+app.get('/server-time', (req, res) => {
+  res.json({ 
+    serverTime: Date.now()
+  });
+});
+
 // WebSocket connection
 io.on('connection', (socket) => {
     console.log('Client connected:', socket.id);
@@ -109,37 +116,169 @@ auctionNamespace.on('connection', async (socket) => {
     // Place bid (only if authenticated)
     socket.on('place-bid', async (data) => {
         if (!socket.userId) {
-            socket.emit('bid-error', { message: 'Not authenticated' });
-            return;
+            return socket.emit('bid-error', { message: 'Not authenticated' });
         }
 
         const { auctionId, bidAmount } = data;
+        const client = await pool.connect(); // Get client for transaction
 
         try {
-            // Insert bid
-            await pool.query(
-                'INSERT INTO auction_bids (auction_id, bidder_id, bid_amount) VALUES ($1, $2, $3)',
-                [auctionId, socket.userId, bidAmount]
+            await client.query('BEGIN'); // Start transaction
+
+            // VALIDATION
+            const validationResult = await client.query(`
+            SELECT 
+                a.id, a.status, a.current_price, a.seller_id, a.end_time,
+                u.role, u.balance
+            FROM auctions a
+            JOIN Users u ON u.user_id = $1
+            WHERE a.id = $2
+            `, [socket.userId, auctionId]);
+
+            if (validationResult.rows.length === 0) {
+            await client.query('ROLLBACK');
+            return socket.emit('bid-error', { message: 'Auction not found' });
+            }
+
+            const auction = validationResult.rows[0];
+            const user = validationResult.rows[0];
+
+            // All validations (1-8
+            
+            if (socket.userId === auction.seller_id) {
+                await client.query('ROLLBACK');
+                return socket.emit('bid-error', { message: 'Sellers cannot bid on their own auctions' });
+            }
+
+            if (user.role.toUpperCase() !== 'BUYER') {
+                await client.query('ROLLBACK');
+                return socket.emit('bid-error', { message: 'Only buyers can place bids' });
+            }
+
+            // Check 3: Auction is active
+            if (auction.status !== 'active') {
+            return socket.emit('bid-error', { 
+                message: `Auction is ${auction.status}, cannot place bid` 
+            });
+            }
+
+            // Check 4: Auction not ended (timing)
+            if (new Date(auction.end_time) <= new Date()) {
+            return socket.emit('bid-error', { 
+                message: 'Auction has ended' 
+            });
+            }
+            const currentPrice = parseFloat(auction.current_price);
+            const newBidAmount = parseFloat(bidAmount);
+
+            if (newBidAmount <= currentPrice) {
+                await client.query('ROLLBACK');
+                return socket.emit('bid-error', { 
+                    message: `Bid must be higher than current price (Rp ${currentPrice})` 
+                });
+            }
+
+            const MIN_INCREMENT = 5000;
+                if (newBidAmount < currentPrice + MIN_INCREMENT) {
+                await client.query('ROLLBACK');
+                return socket.emit('bid-error', { 
+                    message: `Bid must be at least Rp ${MIN_INCREMENT} higher` 
+                });
+            }
+
+            if (user.balance < newBidAmount) {
+                await client.query('ROLLBACK');
+                return socket.emit('bid-error', { 
+                    message: `Insufficient balance. Your balance: Rp ${user.balance}` 
+                });
+            }
+
+            const duplicateCheck = await pool.query(`
+                SELECT id FROM auction_bids
+                WHERE auction_id = $1 
+                AND bidder_id = $2 
+                AND bid_amount = $3
+                AND bid_time > NOW() - INTERVAL '5 seconds'
+            `, [auctionId, socket.userId, newBidAmount]);
+
+            if (duplicateCheck.rows.length > 0) {
+            return socket.emit('bid-error', { 
+                message: 'Duplicate bid detected. Please wait a moment.' 
+            });
+            }
+
+            // BALANCE DEDUCTION LOGIC
+            // 1. Get previous highest bidder (if exists)
+            const previousBidResult = await client.query(`
+                SELECT bidder_id, bid_amount 
+                FROM auction_bids 
+                WHERE auction_id = $1 
+                ORDER BY bid_amount DESC, bid_time ASC 
+                LIMIT 1
+            `, [auctionId]);
+
+            // 2. Refund previous bidder
+            if (previousBidResult.rows.length > 0) {
+            const prevBidder = previousBidResult.rows[0];
+            await client.query(`
+                UPDATE Users 
+                SET balance = balance + $1 
+                WHERE user_id = $2
+            `, [prevBidder.bid_amount, prevBidder.bidder_id]);
+            
+            console.log(`💰 Refunded User ${prevBidder.bidder_id}: +Rp ${prevBidder.bid_amount}`);
+            }
+
+            // 3. Deduct new bidder's balance
+            await client.query(`
+                UPDATE Users 
+                SET balance = balance - $1 
+                WHERE user_id = $2
+                `, [newBidAmount, socket.userId]
             );
 
-            // Update auction
-            await pool.query(
-                'UPDATE auctions SET current_price = $1, last_bid_time = NOW() WHERE id = $2',
-                [bidAmount, auctionId]
-            );
+            console.log(`💸 Deducted User ${socket.userId}: -Rp ${newBidAmount}`);
 
-            // Broadcast to room
+            // 4. Save bid to auction_bids
+            const result = await client.query(`
+                INSERT INTO auction_bids (auction_id, bidder_id, bid_amount, bid_time)
+                VALUES ($1, $2, $3, NOW())
+                RETURNING id, auction_id, bidder_id, bid_amount, bid_time
+            `, [auctionId, socket.userId, newBidAmount]);
+
+            const savedBid = result.rows[0];
+
+            // 5. Update auction current_price & last_bid_time
+            await client.query(`
+                UPDATE auctions 
+                SET current_price = $1, last_bid_time = NOW()
+                WHERE id = $2
+            `, [newBidAmount, auctionId]);
+
+            await client.query('COMMIT'); // Commit transaction
+
+            console.log(`[OK] Bid placed: User ${socket.userId} bid Rp ${newBidAmount} on auction ${auctionId}`);
+
+            // Broadcast to all users
             auctionNamespace.to(`auction-${auctionId}`).emit('bid-placed', {
-                auctionId,
-                bidderId: socket.userId,
-                bidAmount,
-                timestamp: new Date()
+            auctionId: auctionId,
+            bidAmount: newBidAmount,
+            bidderId: socket.userId,
+            timestamp: savedBid.bid_time
             });
 
-            socket.emit('bid-success', { message: 'Bid placed' });
+            // Confirm to bidder
+            socket.emit('bid-success', {
+            bidId: savedBid.id,
+            amount: newBidAmount
+            });
+
         } catch (error) {
-            console.error('Bid error:', error);
-            socket.emit('bid-error', { message: 'Failed to place bid' });
+            await client.query('ROLLBACK');
+            console.error('Place bid error:', error);
+            socket.emit('bid-error', { message: 'Failed to place bid. Please try again.' });
+        } finally {
+            client.release(); // Release connection back to pool
         }
     });
 
@@ -148,14 +287,19 @@ auctionNamespace.on('connection', async (socket) => {
     });
 });
 
+// Ganti bagian AuctionService initialization
 const AuctionService = require('./services/auctionService');
 const auctionService = new AuctionService(io);
 
-// Expose auctionService via Express app
-app.set('auctionService', auctionService);
+// Start transition checker
+auctionService.startTransitionChecker();
 
-// Start countdown checker
-auctionService.startCountdownChecker();
+// Graceful shutdown
+process.on('SIGTERM', () => {
+  console.log('SIGTERM received, stopping transition checker...');
+  auctionService.stopTransitionChecker();
+  process.exit(0);
+});
 
 server.listen(PORT, () => {
     console.log(`Server running on port ${PORT}`);

@@ -3,108 +3,226 @@ const pool = require('../config/database');
 class AuctionService {
   constructor(io) {
     this.io = io;
-    this.auctionNamespace = io.of('/auction');
+    this.checkInterval = null;
   }
 
-  // Start the countdown checker
-  startCountdownChecker() {
-    // Check every 1 second for auctions close to deadline
-    setInterval(async () => {
-      await this.checkAndEndAuctions();
-    }, 1000);
+  startTransitionChecker() {
+    console.log('Starting auction transition checker...');
     
-    console.log('Auction countdown checker started');
+    this.checkInterval = setInterval(() => {
+      this.checkAuctionTransitions();
+    }, 1000); // Check every second
   }
 
-  async checkAndEndAuctions() {
+  async checkAuctionTransitions() {
     try {
-      // Find auctions that should end (15s after last bid, still active)
       const result = await pool.query(`
-        SELECT id, product_id, seller_id, current_price, winner_id
-        FROM auctions
-        WHERE status = 'active' 
-        AND last_bid_time < NOW() - INTERVAL '15 seconds'
+        SELECT * FROM auctions 
+        WHERE (status = 'scheduled' AND start_time <= NOW())
+          OR (status = 'active' AND (
+            (
+              -- Auction punya bid DAN sudah 15 detik sejak last bid
+              EXISTS (SELECT 1 FROM auction_bids WHERE auction_id = auctions.id)
+              AND last_bid_time < NOW() - INTERVAL '2 minutes'
+            )
+            OR end_time <= NOW()  -- ATAU sudah lewat end_time
+          ))
+        ORDER BY id
       `);
 
       for (const auction of result.rows) {
-        await this.endAuction(auction);
+        if (auction.status === 'scheduled') {
+          await this.startAuction(auction.id);
+        } else if (auction.status === 'active') {
+          await this.endAuction(auction.id);
+        }
       }
+
     } catch (error) {
-      console.error('Check auctions error:', error);
+      console.error('Error checking auction transitions:', error);
     }
   }
 
-  async endAuction(auction) {
-    const client = await pool.connect();
-    
+  async startAuction(auctionId) {
     try {
-      await client.query('BEGIN');
+      // Validate auction sebelum start
+      const validationResult = await pool.query(`
+        SELECT 
+          a.id,
+          a.product_id,
+          a.seller_id,
+          a.starting_price,
+          a.start_time,
+          a.end_time,
+          p.product_id as product_exists,
+          p.stock,
+          u.user_id as seller_exists
+        FROM auctions a
+        LEFT JOIN Product p ON a.product_id = p.product_id
+        LEFT JOIN Users u ON a.seller_id = u.user_id
+        WHERE a.id = $1
+      `, [auctionId]);
 
-      // Get the highest bidder
-      const bidResult = await client.query(`
-        SELECT bidder_id, bid_amount
-        FROM auction_bids
-        WHERE auction_id = $1
-        ORDER BY bid_amount DESC, bid_time ASC
-        LIMIT 1
-      `, [auction.id]);
-
-      const winner = bidResult.rows[0];
-      
-      if (winner) {
-        // Update auction status
-        await client.query(`
-          UPDATE auctions
-          SET status = 'ended', winner_id = $1, end_time = NOW()
-          WHERE id = $2
-        `, [winner.bidder_id, auction.id]);
-
-        // Create order automatically
-        await client.query(`
-          INSERT INTO "Order" (buyer_id, store_id, total_price, shipping_address, status, created_at)
-          
-          SELECT $1, p.store_id, $2, u.address, 'waiting_approval', NOW()
-          FROM Product p
-          JOIN Users u ON u.user_id = $1
-          WHERE p.product_id = $3
-        `, [winner.bidder_id, winner.bid_amount, auction.product_id]);
-
-        // Broadcast auction ended
-        this.auctionNamespace.to(`auction-${auction.id}`).emit('auction-ended', {
-          auctionId: auction.id,
-          winnerId: winner.bidder_id,
-          finalPrice: winner.bid_amount
-        });
-
-        console.log(`Auction ${auction.id} ended. Winner: ${winner.bidder_id}`);
-      } else {
-        // No bids - cancel auction
-        await client.query(`
-          UPDATE auctions SET status = 'cancelled', end_time = NOW() WHERE id = $1
-        `, [auction.id]);
+      if (validationResult.rows.length === 0) {
+        console.log(`❌ Auction ${auctionId} not found`);
+        return;
       }
 
-      await client.query('COMMIT');
+      const auction = validationResult.rows[0];
+
+      // Check A: Product exists
+      if (!auction.product_exists) {
+        console.log(`❌ Auction ${auctionId} - Product deleted`);
+        await this.cancelAuction(auctionId, 'Product no longer exists');
+        return;
+      }
+
+      // Check B: Stock available
+      if (auction.stock <= 0) {
+        console.log(`❌ Auction ${auctionId} - Out of stock`);
+        await this.cancelAuction(auctionId, 'Product out of stock');
+        return;
+      }
+
+      // Check C: Starting price valid
+      if (!auction.starting_price || auction.starting_price <= 0) {
+        console.log(`❌ Auction ${auctionId} - Invalid starting price`);
+        await this.cancelAuction(auctionId, 'Invalid starting price');
+        return;
+      }
+
+      // Check D: Seller exists
+      if (!auction.seller_exists) {
+        console.log(`❌ Auction ${auctionId} - Seller deleted`);
+        await this.cancelAuction(auctionId, 'Seller account no longer exists');
+        return;
+      }
+
+      // Check E: Time valid
+      if (new Date(auction.end_time) <= new Date(auction.start_time)) {
+        console.log(`❌ Auction ${auctionId} - Invalid time range`);
+        await this.cancelAuction(auctionId, 'Invalid time configuration');
+        return;
+      }
+
+      // All checks passed - start auction
+      await pool.query(`
+        UPDATE auctions 
+        SET status = 'active', 
+            last_bid_time = NOW() 
+        WHERE id = $1
+      `, [auctionId]);
+
+      console.log(`✅ Auction ${auctionId} started (scheduled → active)`);
+
+      // Broadcast to WebSocket
+      this.io.of('/auction').to(`auction-${auctionId}`).emit('auction-started', {
+        auctionId: auctionId,
+        timestamp: new Date()
+      });
+
     } catch (error) {
-      await client.query('ROLLBACK');
-      console.error(`End auction ${auction.id} error:`, error);
-    } finally {
-      client.release();
+      console.error(`Error starting auction ${auctionId}:`, error);
     }
   }
 
-  // Seller manually stops auction
-  async stopAuction(auctionId, sellerId) {
-    const result = await pool.query(`
-      SELECT * FROM auctions WHERE id = $1 AND seller_id = $2 AND status = 'active'
-    `, [auctionId, sellerId]);
+  async cancelAuction(auctionId, reason) {
+    try {
+      await pool.query(`
+        UPDATE auctions 
+        SET status = 'cancelled'
+        WHERE id = $1
+      `, [auctionId]);
 
-    if (result.rows.length === 0) {
-      throw new Error('Auction not found or unauthorized');
+      console.log(`🚫 Auction ${auctionId} cancelled: ${reason}`);
+
+      // Notify seller via WebSocket
+      this.io.of('/auction').to(`auction-${auctionId}`).emit('auction-cancelled', {
+        auctionId: auctionId,
+        reason: reason,
+        timestamp: new Date()
+      });
+
+    } catch (error) {
+      console.error(`Error cancelling auction ${auctionId}:`, error);
     }
+  }
 
-    await this.endAuction(result.rows[0]);
-    return { success: true, message: 'Auction stopped' };
+  async endAuction(auctionId) {
+    try {
+      // Get auction with highest bid
+      const auctionResult = await pool.query(`
+        SELECT a.*, ab.bidder_id, ab.bid_amount
+        FROM auctions a
+        LEFT JOIN auction_bids ab ON a.id = ab.auction_id
+        WHERE a.id = $1
+        ORDER BY ab.bid_amount DESC, ab.bid_time ASC
+        LIMIT 1
+      `, [auctionId]);
+
+      if (auctionResult.rows.length === 0) return;
+
+      const auction = auctionResult.rows[0];
+      const winnerId = auction.bidder_id;
+
+      // Update auction status
+      await pool.query(`
+        UPDATE auctions 
+        SET status = 'ended', 
+            winner_id = $1,
+            end_time = NOW()
+        WHERE id = $2
+      `, [winnerId, auctionId]);
+
+      console.log(`✅ Auction ${auctionId} ended. Winner: ${winnerId || 'none'}`);
+
+      // Broadcast to WebSocket clients
+      this.io.of('/auction').to(`auction-${auctionId}`).emit('auction-ended', {
+        auctionId: auctionId,
+        winnerId: winnerId,
+        finalPrice: auction.current_price,
+        timestamp: new Date()
+      });
+
+      // TODO: Create order if there's a winner
+      if (winnerId) {
+        await this.createOrder(auctionId, winnerId, auction.current_price);
+      }
+
+    } catch (error) {
+      console.error(`Error ending auction ${auctionId}:`, error);
+    }
+  }
+
+  async createOrder(auctionId, buyerId, totalPrice) {
+    try {
+      // Get auction details
+      const auctionResult = await pool.query(`
+        SELECT product_id, seller_id FROM auctions WHERE id = $1
+      `, [auctionId]);
+
+      if (auctionResult.rows.length === 0) return;
+
+      const { product_id, seller_id } = auctionResult.rows[0];
+
+      // Create order
+      await pool.query(`
+        INSERT INTO "Order" (buyer_id, seller_id, total_price, order_status, created_at)
+        VALUES ($1, $2, $3, 'pending', NOW())
+      `, [buyerId, seller_id, totalPrice]);
+
+      console.log(`📦 Order created for auction ${auctionId}`);
+
+    } catch (error) {
+      console.error(`Error creating order for auction ${auctionId}:`, error);
+    }
+  }
+
+  stopTransitionChecker() {
+    if (this.checkInterval) {
+      clearInterval(this.checkInterval);
+      console.log('Auction transition checker stopped');
+    }
   }
 }
 
