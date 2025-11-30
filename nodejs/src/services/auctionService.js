@@ -23,7 +23,7 @@ class AuctionService {
             (
               -- Auction punya bid DAN sudah 15 detik sejak last bid
               EXISTS (SELECT 1 FROM auction_bids WHERE auction_id = auctions.id)
-              AND last_bid_time < NOW() - INTERVAL '2 minutes'
+              AND last_bid_time < NOW() - INTERVAL '1 minutes'
             )
             OR end_time <= NOW()  -- ATAU sudah lewat end_time
           ))
@@ -115,12 +115,16 @@ class AuctionService {
 
       console.log(`✅ Auction ${auctionId} started (scheduled → active)`);
 
-      // Broadcast to WebSocket
+      // Also broadcast to specific auction room
       this.io.of('/auction').to(`auction-${auctionId}`).emit('auction-started', {
         auctionId: auctionId,
         timestamp: new Date()
       });
-
+      // 2. Kirim juga ke user yang sedang melihat DAFTAR lelang (Auction List)
+      this.io.of('/auction').to('auction-list').emit('auction-started', {
+        auctionId: auctionId,
+        timestamp: new Date()
+      });
     } catch (error) {
       console.error(`Error starting auction ${auctionId}:`, error);
     }
@@ -207,7 +211,7 @@ class AuctionService {
 
       // Create order
       await pool.query(`
-        INSERT INTO "Order" (buyer_id, store_id, total_price, order_status, created_at)
+        INSERT INTO "Order" (buyer_id, store_id, total_price, status, created_at)
         VALUES ($1, $2, $3, 'pending', NOW())
       `, [buyerId, seller_id, totalPrice]);
 

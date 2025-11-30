@@ -84,6 +84,76 @@ app.get('/auctions/:auctionId/bids', async (req, res) => {
   }
 });
 
+// Enhanced auction list endpoint
+app.get('/auctions', async (req, res) => {
+  const { status, page = 1, limit = 10, search = '' } = req.query;
+  const offset = (page - 1) * limit;
+
+  try {
+    let query = `
+      SELECT 
+        a.*,
+        p.product_name,
+        p.image_url,
+        s.store_name,
+        COUNT(DISTINCT ab.bidder_id) as bidder_count
+      FROM auctions a
+      JOIN Product p ON a.product_id = p.product_id
+      JOIN Store s ON p.store_id = s.store_id
+      LEFT JOIN auction_bids ab ON a.id = ab.auction_id
+      WHERE 1=1
+    `;
+
+    const params = [];
+    let paramCount = 0;
+
+    // Filter by status
+    if (status) {
+      paramCount++;
+      query += ` AND a.status = $${paramCount}`;
+      params.push(status);
+    }
+
+    // Search by product name OR store name
+    if (search) {
+      paramCount++;
+      query += ` AND (p.product_name ILIKE $${paramCount} OR s.store_name ILIKE $${paramCount})`;
+      params.push(`%${search}%`);
+    }
+
+    query += ` GROUP BY a.id, p.product_name, p.image_url, s.store_name`;
+    query += ` ORDER BY a.created_at DESC`;
+    
+    // Get total count
+    const countQuery = query.replace(
+      'SELECT a.*, p.product_name, p.image_url, s.store_name, COUNT(DISTINCT ab.bidder_id) as bidder_count',
+      'SELECT COUNT(DISTINCT a.id) as total'
+    ).split('GROUP BY')[0];
+
+    const countResult = await pool.query(countQuery, params);
+    const total = parseInt(countResult.rows[0]?.total || 0);
+
+    // Add pagination
+    query += ` LIMIT $${paramCount + 1} OFFSET $${paramCount + 2}`;
+    params.push(parseInt(limit), offset);
+
+    const result = await pool.query(query, params);
+
+    res.json({
+      success: true,
+      data: result.rows,
+      page: parseInt(page),
+      limit: parseInt(limit),
+      total: total,
+      totalPages: Math.ceil(total / limit)
+    });
+
+  } catch (error) {
+    console.error('Get auctions error:', error);
+    res.status(500).json({ success: false, message: 'Failed to fetch auctions' });
+  }
+});
+
 // WebSocket connection
 io.on('connection', (socket) => {
     console.log('Client connected:', socket.id);
@@ -98,6 +168,19 @@ const auctionNamespace = io.of('/auction');
 
 auctionNamespace.on('connection', async (socket) => {
     console.log('Auction client connected:', socket.id);
+
+    // Join auction-list room
+    socket.on('join-auction-list', () => {
+        console.log('📥 Received join-auction-list event from', socket.id); // ← ADD THIS
+        socket.join('auction-list');
+        console.log(`✅ Socket ${socket.id} joined auction-list room`);
+    });
+
+    // Leave auction-list room
+    socket.on('leave-auction-list', () => {
+        socket.leave('auction-list');
+        console.log(`Socket ${socket.id} left auction-list room`);
+    });
 
     // Authenticate with ticket
     socket.on('authenticate', async (data) => {

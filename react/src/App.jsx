@@ -9,7 +9,7 @@ function App() {
         <Link to="/">Auction List</Link>
       </nav>
       <Routes>
-        <Route path="/" element={<AuctionList />} />
+        <Route path="/auctions" element={<AuctionList />} />
         <Route path="/auction/:id" element={<AuctionDetail />} />
       </Routes>
     </BrowserRouter>
