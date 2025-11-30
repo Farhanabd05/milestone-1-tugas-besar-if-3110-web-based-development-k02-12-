@@ -1,4 +1,4 @@
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useRef } from 'react';
 import { useParams } from 'react-router-dom';
 import { useAuctionWebSocket } from '../hooks/useAuctionWebSocket';
 
@@ -8,27 +8,122 @@ function AuctionDetail() {
   const [bidAmount, setBidAmount] = useState('');
   const [message, setMessage] = useState('');
   
+  // Countdown states
+  const [timeLeft, setTimeLeft] = useState(null);
+  const [serverOffset, setServerOffset] = useState(0);
+  const [auctionEnded, setAuctionEnded] = useState(false);
+  
   const { socket, authenticated } = useAuctionWebSocket();
+  const timerRef = useRef(null);
 
+  // 1. FETCH AUCTION DATA & SERVER TIME
   useEffect(() => {
-    // Fetch auction details
-    fetch(`/api/node/auctions?status=active`)
-      .then(res => res.json())
-      .then(data => {
-        const found = data.data.find(a => a.id == id);
-        setAuction(found);
+    const fetchData = async () => {
+      try {
+        // Fetch auction
+        const auctionRes = await fetch(`/api/node/auctions?status=active`);
+        const auctionData = await auctionRes.json();
+        const found = auctionData.data.find(a => a.id == id);
+        
         if (found) {
+          setAuction(found);
           setBidAmount(parseInt(found.current_price) + 5000);
         }
-      });
+
+        // Fetch server time untuk sync
+        const timeRes = await fetch('/api/node/server-time');
+        const timeData = await timeRes.json();
+        const offset = timeData.serverTime - Date.now();
+        setServerOffset(offset);
+
+      } catch (error) {
+        console.error('Failed to fetch data:', error);
+      }
+    };
+
+    fetchData();
   }, [id]);
 
+  // 2. COUNTDOWN TIMER LOGIC
+  useEffect(() => {
+    if (!auction || !auction.end_time) return;
+
+    const endTime = new Date(auction.end_time).getTime();
+
+    function updateCountdown() {
+      const now = Date.now() + serverOffset;
+      const remaining = endTime - now;
+
+      if (remaining <= 0) {
+        setTimeLeft(0);
+        setAuctionEnded(true);
+        setMessage('Auction has ended!');
+        return; // Stop timer
+      }
+
+      setTimeLeft(remaining);
+      
+      // Schedule next update
+      timerRef.current = setTimeout(updateCountdown, 1000);
+    }
+
+    // Start countdown
+    updateCountdown();
+
+    // Cleanup
+    return () => {
+      if (timerRef.current) {
+        clearTimeout(timerRef.current);
+      }
+    };
+  }, [auction, serverOffset]);
+
+  // 3. HANDLE PAGE VISIBILITY (sleep/background)
+  useEffect(() => {
+    const handleVisibilityChange = () => {
+      if (!document.hidden && auction) {
+        // Tab visible again - recalculate
+        const now = Date.now() + serverOffset;
+        const endTime = new Date(auction.end_time).getTime();
+        const remaining = endTime - now;
+
+        if (remaining <= 0) {
+          setTimeLeft(0);
+          setAuctionEnded(true);
+          setMessage('Auction has ended!');
+        } else {
+          setTimeLeft(remaining);
+        }
+      }
+    };
+
+    document.addEventListener('visibilitychange', handleVisibilityChange);
+
+    return () => {
+      document.removeEventListener('visibilitychange', handleVisibilityChange);
+    };
+  }, [auction, serverOffset]);
+
+  // 4. FORMAT TIME HELPER
+  const formatTime = (milliseconds) => {
+    if (milliseconds === null || milliseconds <= 0) return '00:00';
+    
+    const totalSeconds = Math.floor(milliseconds / 1000);
+    const hours = Math.floor(totalSeconds / 3600);
+    const minutes = Math.floor((totalSeconds % 3600) / 60);
+    const seconds = totalSeconds % 60;
+
+    if (hours > 0) {
+      return `${hours}:${minutes.toString().padStart(2, '0')}:${seconds.toString().padStart(2, '0')}`;
+    }
+    return `${minutes.toString().padStart(2, '0')}:${seconds.toString().padStart(2, '0')}`;
+  };
+
+  // 5. WEBSOCKET SETUP (existing code)
   useEffect(() => {
     if (socket && authenticated && id) {
-      // Join auction room
       socket.emit('join-auction', id);
 
-      // Listen for new bids
       socket.on('bid-placed', (data) => {
         if (data.auctionId == id) {
           setAuction(prev => ({
@@ -50,14 +145,33 @@ function AuctionDetail() {
       });
 
       socket.on('auction-ended', (data) => {
+        setAuctionEnded(true);
+        setTimeLeft(0);
         setMessage(`Auction ended! Winner: User ${data.winnerId}`);
       });
     }
+
+    return () => {
+      if (socket) {
+        socket.off('bid-placed');
+        socket.off('bid-success');
+        socket.off('bid-error');
+        socket.off('auction-ended');
+      }
+    };
   }, [socket, authenticated, id]);
 
+  
+  // 6. BID HANDLER
+  
   const handlePlaceBid = () => {
     if (!socket || !authenticated) {
       setMessage('Not connected to WebSocket');
+      return;
+    }
+
+    if (auctionEnded) {
+      setMessage('Auction has ended, cannot place bid');
       return;
     }
 
@@ -67,6 +181,7 @@ function AuctionDetail() {
     });
   };
 
+  // 7. RENDER
   if (!auction) return <div>Loading...</div>;
 
   return (
@@ -77,16 +192,31 @@ function AuctionDetail() {
       <p>Total Bidders: {auction.bidder_count}</p>
       <p>Status: {authenticated ? '🟢 Connected' : '🔴 Not connected'}</p>
       
+      {/* COUNTDOWN TIMER */}
+      <p style={{ 
+        fontSize: '24px', 
+        fontWeight: 'bold',
+        color: timeLeft !== null && timeLeft < 60000 ? 'red' : 'black'
+      }}>
+        Time Left: {formatTime(timeLeft)}
+      </p>
+      
       <hr />
       
-      <h3>Place Your Bid</h3>
-      <input 
-        type="number" 
-        value={bidAmount}
-        onChange={(e) => setBidAmount(e.target.value)}
-        placeholder="Enter bid amount"
-      />
-      <button onClick={handlePlaceBid}>Place Bid</button>
+      {!auctionEnded ? (
+        <>
+          <h3>Place Your Bid</h3>
+          <input 
+            type="number" 
+            value={bidAmount}
+            onChange={(e) => setBidAmount(e.target.value)}
+            placeholder="Enter bid amount"
+          />
+          <button onClick={handlePlaceBid}>Place Bid</button>
+        </>
+      ) : (
+        <h3 style={{ color: 'red' }}>Auction Ended</h3>
+      )}
       
       {message && <p><strong>{message}</strong></p>}
     </div>
