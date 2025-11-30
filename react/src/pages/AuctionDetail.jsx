@@ -1,4 +1,4 @@
-import { useState, useEffect, useRef } from 'react';
+import { useState, useEffect, useRef, useCallback } from 'react';
 import { useParams } from 'react-router-dom';
 import { useAuctionWebSocket } from '../hooks/useAuctionWebSocket';
 
@@ -16,6 +16,18 @@ function AuctionDetail() {
   
   const { socket, authenticated } = useAuctionWebSocket();
   const timerRef = useRef(null);
+
+  const fetchUserBalance = useCallback(async () => {
+    try {
+      const balanceRes = await fetch('/api/get_user_balance.php');
+      const balanceData = await balanceRes.json();
+      if (balanceData.success) {
+        setUserBalance(balanceData.balance);
+      }
+    } catch (error) {
+      console.error('Failed to fetch balance:', error);
+    }
+  }, []); 
 
   // 1. FETCH AUCTION DATA & SERVER TIME
   useEffect(() => {
@@ -36,19 +48,16 @@ function AuctionDetail() {
         const timeData = await timeRes.json();
         const offset = timeData.serverTime - Date.now();
         setServerOffset(offset);
-        // Fetch user balance
-        const balanceRes = await fetch('/api/get_user_balance.php');
-        const balanceData = await balanceRes.json();
-        if (balanceData.success) {
-          setUserBalance(balanceData.balance);
-        }
+        fetchUserBalance();
+
       } catch (error) {
         console.error('Failed to fetch data:', error);
       }
     };
 
     fetchData();
-  }, [id]);
+  }, [id, fetchUserBalance]);
+
   // Listen for balance updates via WebSocket
   useEffect(() => {
     if (!socket) return;
@@ -153,6 +162,8 @@ function AuctionDetail() {
           }));
           setMessage(`New bid: Rp ${data.bidAmount}`);
           setBidAmount(parseInt(data.bidAmount) + 5000);
+          
+          fetchUserBalance();
         }
       });
 
@@ -179,7 +190,7 @@ function AuctionDetail() {
         socket.off('auction-ended');
       }
     };
-  }, [socket, authenticated, id]);
+  }, [socket, authenticated, id, fetchUserBalance]);
 
   
   // 6. BID HANDLER
