@@ -227,44 +227,98 @@ function AuctionDetail() {
   };
 
   // 7. RENDER
+// 7. RENDER
   if (!auction) return <div>Loading...</div>;
+  
+  // Pastikan perbandingan ID aman (string vs number)
+  const isSeller = String(currentUserId) === String(auction.user_id);
 
   return (
-    <div>
+    <div style={{ maxWidth: '800px', margin: '0 auto', padding: '20px' }}>
       <h1>Auction Detail</h1>
-      <h2>{auction.name || auction.product_name}</h2>
-      <p>Current Price: Rp {auction.current_price}</p>
-      <p>Total Bidders: {auction.bidder_count}</p>
-      <p>Status: {authenticated ? '🟢 Connected' : '🔴 Not connected'}</p>
-      <p>Your Balance: Rp {userBalance !== null ? userBalance.toLocaleString() : 'Loading...'}</p>
+      
+      {/* FOTO PRODUK */}
+      <img 
+        src={`/uploads/products/${auction.image_url}`} 
+        alt={auction.product_name} 
+        style={{ width: '100%', maxHeight: '400px', objectFit: 'cover', borderRadius: '10px' }} 
+      />
 
-      {/* COUNTDOWN TIMER */}
-      <p style={{ 
-        fontSize: '24px', 
-        fontWeight: 'bold',
-        color: timeLeft !== null && timeLeft < 60000 ? 'red' : 'black'
-      }}>
-        Time Left: {formatTime(timeLeft)}
-      </p>
+      {/* INFO PRODUK */}
+      <h2>{auction.product_name}</h2>
+      <p style={{ color: '#666' }}>{auction.description}</p>
+      <p>Dijual oleh: <strong>{auction.seller_name}</strong></p>
+      
+      {/* INFO STATUS */}
+      <div style={{ margin: '20px 0', padding: '15px', background: '#f8f9fa', borderRadius: '8px' }}>
+          <p>Current Price: <strong>Rp {parseInt(auction.current_price).toLocaleString()}</strong></p>
+          <p>Total Bidders: {auction.bidder_count}</p>
+          <p>Your Balance: <strong>Rp {userBalance !== null ? parseInt(userBalance).toLocaleString() : 'Loading...'}</strong></p>
+          <p>Status: {authenticated ? '🟢 Live' : '🔴 Connecting...'}</p>
+
+          {/* COUNTDOWN TIMER */}
+          <p style={{ 
+            fontSize: '24px', 
+            fontWeight: 'bold',
+            color: timeLeft !== null && timeLeft < 60000 ? 'red' : 'black',
+            marginTop: '10px'
+          }}>
+            Time Left: {formatTime(timeLeft)}
+          </p>
+      </div>
       
       <hr />
-      
-      {!auctionEnded ? (
-        <>
-          <h3>Place Your Bid</h3>
-          <input 
-            type="number" 
-            value={bidAmount}
-            onChange={(e) => setBidAmount(e.target.value)}
-            placeholder="Enter bid amount"
-          />
-          <button onClick={handlePlaceBid}>Place Bid</button>
-        </>
+
+      {/* LOGIKA UTAMA: SELLER vs BUYER */}
+      {isSeller ? (
+        // TAMPILAN JIKA SAYA ADALAH SELLER
+        <div style={{ padding: '20px', backgroundColor: '#fff3cd', border: '1px solid #ffeeba', borderRadius: '8px', color: '#856404', marginBottom: '20px' }}>
+            <h3>👑 Sudut Penjual</h3>
+            <p>Ini adalah lelang Anda sendiri.</p>
+            <p>Anda tidak dapat menawar barang ini, tetapi Anda bisa memantau harga yang masuk secara real-time.</p>
+        </div>
       ) : (
-        <h3 style={{ color: 'red' }}>Auction Ended</h3>
+        // TAMPILAN JIKA SAYA ADALAH BUYER
+        <div style={{ marginBottom: '20px' }}>
+            {!auctionEnded ? (
+                // JIKA LELANG MASIH JALAN -> TAMPILKAN FORM BID
+                <div style={{ padding: '20px', border: '1px solid #ddd', borderRadius: '8px' }}>
+                    <h3>Place Your Bid</h3>
+                    <div style={{ display: 'flex', gap: '10px' }}>
+                        <input 
+                            type="number" 
+                            value={bidAmount}
+                            onChange={(e) => setBidAmount(e.target.value)}
+                            placeholder="Enter bid amount"
+                            style={{ flex: 1, padding: '10px' }}
+                        />
+                        <button 
+                            onClick={handlePlaceBid}
+                            style={{ padding: '10px 20px', backgroundColor: '#007bff', color: 'white', border: 'none', borderRadius: '4px', cursor: 'pointer' }}
+                        >
+                            Place Bid
+                        </button>
+                    </div>
+                    <small style={{ color: '#666' }}>Minimal bid: Rp {(parseInt(auction.current_price) + 1).toLocaleString()}</small>
+                </div>
+            ) : (
+                // JIKA LELANG SUDAH BERAKHIR
+                <div style={{ padding: '20px', backgroundColor: '#f8d7da', color: '#721c24', borderRadius: '8px' }}>
+                    <h3>🏁 Auction Ended</h3>
+                    <p>Lelang ini telah berakhir.</p>
+                </div>
+            )}
+        </div>
       )}
       
-      {message && <p><strong>{message}</strong></p>}
+      {/* FEEDBACK MESSAGE */}
+      {message && (
+          <div style={{ padding: '10px', backgroundColor: '#e2e3e5', borderRadius: '4px', marginBottom: '20px' }}>
+            <strong>Info:</strong> {message}
+          </div>
+      )}
+
+      {/* HISTORI BID */}
       <BidHistory 
         auctionId={id} 
         socket={socket} 
