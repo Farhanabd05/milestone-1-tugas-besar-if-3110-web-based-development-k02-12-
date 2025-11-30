@@ -231,7 +231,7 @@ function AuctionDetail() {
   if (!auction) return <div>Loading...</div>;
   
   // Pastikan perbandingan ID aman (string vs number)
-  const isSeller = String(currentUserId) === String(auction.user_id);
+  const isSeller = String(currentUserId) === String(auction.seller_id);
 
   return (
     <div style={{ maxWidth: '800px', margin: '0 auto', padding: '20px' }}>
@@ -247,7 +247,7 @@ function AuctionDetail() {
       {/* INFO PRODUK */}
       <h2>{auction.product_name}</h2>
       <p style={{ color: '#666' }}>{auction.description}</p>
-      <p>Dijual oleh: <strong>{auction.seller_name}</strong></p>
+      <p>Dijual oleh: User <strong>{auction.seller_id}</strong></p>
       
       {/* INFO STATUS */}
       <div style={{ margin: '20px 0', padding: '15px', background: '#f8f9fa', borderRadius: '8px' }}>

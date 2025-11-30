@@ -11,7 +11,7 @@ function CreateAuction() {
   const [serverOffset, setServerOffset] = useState(0);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState('');
-
+  const [endTime, setEndTime] = useState('');
   // 1. Ambil Data Produk & Sync Waktu saat Load
   useEffect(() => {
     const fetchData = async () => {
@@ -43,35 +43,32 @@ function CreateAuction() {
 
     try {
       // Waktu yang diinput user (Local Time WIB)
-      const userDate = new Date(startTime);
-      const userTimestamp = userDate.getTime();
+      const startDate = new Date(startTime);
+      const endDate = new Date(endTime);
+      if (endDate <= startDate) {
+        throw new Error("Waktu selesai harus lebih lama dari waktu mulai!");
+      }
+      const userTimestamp = startDate.getTime();
 
-      // Validasi Client: Cek apakah waktu > waktu sekarang (di laptop user)
       if (userTimestamp <= Date.now()) {
         throw new Error("Waktu mulai harus lebih dari waktu sekarang!");
       }
 
-      // --- BAGIAN AJAIBNYA (KONVERSI TIMEZONE) ---
-      
-      // 1. Sesuaikan dengan offset server (jaga-jaga jam laptop telat/cepat)
-      const targetServerTimestamp = userTimestamp + serverOffset;
-      
-      // 2. Buat Date object dari timestamp yang sudah disesuaikan
-      const dateObj = new Date(targetServerTimestamp);
+      const startTimestamp = userTimestamp + serverOffset;
+      const startObj = new Date(startTimestamp);
+      const endTimestamp = endDate.getTime() + serverOffset;
+      const endObj = new Date(endTimestamp);
 
-      // 3. Format ke string SQL tapi pakai method UTC (.getUTC...)
-      // Ini akan mengubah 21:23 WIB menjadi 14:23 (String) untuk dikirim ke DB
-      const year = dateObj.getUTCFullYear();
-      const month = String(dateObj.getUTCMonth() + 1).padStart(2, '0');
-      const day = String(dateObj.getUTCDate()).padStart(2, '0');
-      const hours = String(dateObj.getUTCHours()).padStart(2, '0');
-      const minutes = String(dateObj.getUTCMinutes()).padStart(2, '0');
-      const seconds = String(dateObj.getUTCSeconds()).padStart(2, '0');
+      const formatTime = (date) => {
+        const pad = (num) => String(num).padStart(2, '0');
+        return `${date.getUTCFullYear()}-${pad(date.getUTCMonth() + 1)}-${pad(date.getUTCDate())} ${pad(date.getUTCHours())}:${pad(date.getUTCMinutes())}:${pad(date.getUTCSeconds())}`;
+      };
 
-      const finalTimeToSend = `${year}-${month}-${day} ${hours}:${minutes}:${seconds}`;
+      const finalStartTime = formatTime(startObj);
+      const finalEndTime = formatTime(endObj); // String untuk dikirim
 
       console.log("Input User (WIB):", startTime);
-      console.log("Kirim ke Server (UTC):", finalTimeToSend);
+      console.log("Kirim ke Server (UTC):", finalStartTime);
 
       // --- END KONVERSI ---
 
@@ -79,7 +76,8 @@ function CreateAuction() {
       const payload = {
         product_id: selectedProduct,
         starting_price: startPrice,
-        start_time: finalTimeToSend
+        start_time: finalStartTime,
+        end_time: finalEndTime
       };
 
       const res = await fetch('/api/create_auction.php', {
@@ -150,6 +148,16 @@ function CreateAuction() {
             style={{ width: '100%', padding: '8px', borderRadius: '4px', border: '1px solid #ddd' }}
           />
           <small style={{ color: '#666' }}>Masukkan waktu sesuai jam Anda sekarang.</small>
+        </div>
+        <div style={{ marginBottom: '15px' }}>
+            <label style={{ display: 'block', marginBottom: '5px' }}>Waktu Selesai (WIB)</label>
+            <input 
+                type="datetime-local" 
+                required 
+                value={endTime}
+                onChange={(e) => setEndTime(e.target.value)}
+                style={{ width: '100%', padding: '8px', borderRadius: '4px', border: '1px solid #ddd' }}
+            />
         </div>
 
         <button 
