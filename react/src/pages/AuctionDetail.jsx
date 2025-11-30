@@ -9,7 +9,7 @@ function AuctionDetail() {
   const [bidAmount, setBidAmount] = useState('');
   const [message, setMessage] = useState('');
   const [userBalance, setUserBalance] = useState(null);
-
+  const [currentUserId, setCurrentUserId] = useState(null); 
   // Countdown states
   const [timeLeft, setTimeLeft] = useState(null);
   const [serverOffset, setServerOffset] = useState(0);
@@ -49,6 +49,19 @@ function AuctionDetail() {
         const timeData = await timeRes.json();
         const offset = timeData.serverTime - Date.now();
         setServerOffset(offset);
+        try {
+          const profileRes = await fetch('/api/get_user_id.php');
+          const profileData = await profileRes.json();
+          
+          // Debugging: Cek data profile di console
+          console.log("Profile Data:", profileData);
+
+          if (profileData && profileData.user_id) {
+             setCurrentUserId(profileData.user_id);
+          }
+        } catch (err) {
+          console.error("Gagal load profile:", err);
+        }
         fetchUserBalance();
 
       } catch (error) {
@@ -255,7 +268,7 @@ function AuctionDetail() {
       <BidHistory 
         auctionId={id} 
         socket={socket} 
-        currentUserId={1}  // TODO: Get from session
+        currentUserId={currentUserId}
       />
     </div>
   );
