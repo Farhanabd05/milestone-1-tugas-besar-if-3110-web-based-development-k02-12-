@@ -1,6 +1,7 @@
 import { useState, useEffect, useRef, useCallback } from 'react';
 import { useParams } from 'react-router-dom';
 import { useAuctionWebSocket } from '../hooks/useAuctionWebSocket';
+import BidHistory from '../components/BidHistory';
 
 function AuctionDetail() {
   const { id } = useParams();
@@ -251,6 +252,11 @@ function AuctionDetail() {
       )}
       
       {message && <p><strong>{message}</strong></p>}
+      <BidHistory 
+        auctionId={id} 
+        socket={socket} 
+        currentUserId={1}  // TODO: Get from session
+      />
     </div>
   );
 }

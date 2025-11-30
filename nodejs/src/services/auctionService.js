@@ -207,7 +207,7 @@ class AuctionService {
 
       // Create order
       await pool.query(`
-        INSERT INTO "Order" (buyer_id, seller_id, total_price, order_status, created_at)
+        INSERT INTO "Order" (buyer_id, store_id, total_price, order_status, created_at)
         VALUES ($1, $2, $3, 'pending', NOW())
       `, [buyerId, seller_id, totalPrice]);
 

@@ -43,6 +43,47 @@ app.get('/server-time', (req, res) => {
   });
 });
 
+// Get bid history for auction
+app.get('/auctions/:auctionId/bids', async (req, res) => {
+  const { auctionId } = req.params;
+  const limit = parseInt(req.query.limit) || 10;
+  const offset = parseInt(req.query.offset) || 0;
+
+  try {
+    // Get bids with user info
+    const result = await pool.query(`
+      SELECT 
+        ab.id,
+        ab.bidder_id,
+        ab.bid_amount,
+        ab.bid_time,
+        u.name
+      FROM auction_bids ab
+      JOIN Users u ON ab.bidder_id = u.user_id
+      WHERE ab.auction_id = $1
+      ORDER BY ab.bid_time DESC
+      LIMIT $2 OFFSET $3
+    `, [auctionId, limit, offset]);
+
+    // Get total count
+    const countResult = await pool.query(
+      'SELECT COUNT(*) as total FROM auction_bids WHERE auction_id = $1',
+      [auctionId]
+    );
+
+    res.json({
+      success: true,
+      bids: result.rows,
+      total: parseInt(countResult.rows[0].total),
+      hasMore: offset + limit < parseInt(countResult.rows[0].total)
+    });
+
+  } catch (error) {
+    console.error('Get bids error:', error);
+    res.status(500).json({ success: false, message: 'Failed to fetch bids' });
+  }
+});
+
 // WebSocket connection
 io.on('connection', (socket) => {
     console.log('Client connected:', socket.id);
