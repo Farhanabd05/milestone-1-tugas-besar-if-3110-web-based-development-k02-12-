@@ -257,6 +257,10 @@ auctionNamespace.on('connection', async (socket) => {
 
             // Store user_id in socket
             socket.userId = ticketData.user_id;
+            // Masukkan user ke "Kamar Pribadi" di dalam namespace /auction
+            const userRoom = `user-${ticketData.user_id}`;
+            socket.join(userRoom);
+            console.log(`👤 User ${ticketData.user_id} joined personal room: ${userRoom}`);
             socket.emit('authenticated', { userId: ticketData.user_id });
 
             console.log(`User ${ticketData.user_id} authenticated`);
@@ -382,14 +386,28 @@ auctionNamespace.on('connection', async (socket) => {
 
             // 2. Refund previous bidder
             if (previousBidResult.rows.length > 0) {
-            const prevBidder = previousBidResult.rows[0];
-            await client.query(`
-                UPDATE Users 
-                SET balance = balance + $1 
-                WHERE user_id = $2
-            `, [prevBidder.bid_amount, prevBidder.bidder_id]);
-            
-            console.log(`💰 Refunded User ${prevBidder.bidder_id}: +Rp ${prevBidder.bid_amount}`);
+                const prevBidder = previousBidResult.rows[0];
+                await client.query(`
+                    UPDATE Users 
+                    SET balance = balance + $1 
+                    WHERE user_id = $2
+                `, [prevBidder.bid_amount, prevBidder.bidder_id]);
+                
+                console.log(`💰 Refunded User ${prevBidder.bidder_id}: +Rp ${prevBidder.bid_amount}`);
+                // cek biar gk ngirim notif ke diri sendiri (misal top-up bid)
+                if (String(prevBidder.bidder_id) !== String(socket.userId)) {
+                    
+                    // kirim pesan ke "kamar pribadi" user yang tersalip
+                    // krn kita udah di dlm 'auctionNamespace', kita bisa pake 'auctionNamespace.to'
+                    auctionNamespace.to(`user-${prevBidder.bidder_id}`).emit('notification', {
+                        type: 'outbid',
+                        message: `[WARNING] Tawaran Anda pada lelang #${auctionId} telah terlampaui!`,
+                        auctionId: auctionId,
+                        newAmount: newBidAmount
+                    });
+                    
+                    console.log(`[NOTIF] Sent outbid notification to User ${prevBidder.bidder_id}`);
+                }
             }
 
             // 3. Deduct new bidder's balance

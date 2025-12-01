@@ -3,9 +3,13 @@ import { useState, useEffect } from 'react';
 import AuctionList from './pages/AuctionList';
 import AuctionDetail from './pages/AuctionDetail';
 import CreateAuction from './pages/CreateAuction';
+import Toast from './components/Toast';
+import { useAuctionWebSocket } from './hooks/useAuctionWebSocket';
+
 function App() {
   const [role, setRole] = useState(null);
-
+  const [toastMessage, setToastMessage] = useState(null);
+  const { socket } = useAuctionWebSocket();
   useEffect(() => {
     // Cek role saat aplikasi dimuat
     fetch('/api/get_user_id.php')
@@ -15,10 +19,36 @@ function App() {
       })
       .catch(err => console.error(err));
   }, []);
+  useEffect(() => {
+    if (socket) {
+        // Dengarkan event 'notification' dari server
+        socket.on('notification', (data) => {
+            console.log("🔔 Notification received:", data);
+            
+            // jk tipenya 'outbid', tampilkan Toast
+            if (data.type === 'outbid') {
+                setToastMessage(data.message);
+                
+                const audio = new Audio('/public/uploads/ui/notif.mp3');
+                audio.play().catch(e => console.log('Audio play failed', e));
+            }
+        });
+    }
+    // cleanup listener saat unmount
+    return () => {
+        if (socket) socket.off('notification');
+    };
+  }, [socket]);
   return (
     <BrowserRouter>
-      <nav>
-        <Link to="/auctions">Auction List</Link>
+      {toastMessage && (
+        <Toast 
+            message={toastMessage} 
+            onClose={() => setToastMessage(null)} 
+        />
+      )}
+      <nav style={{ padding: '10px', background: '#f0f0f0', marginBottom: '20px' }}>
+        <Link to="/auctions" style={{ marginRight: '15px' }}>Auction List</Link>
         {role === 'SELLER' && (
           <Link to="/create-auction">Create Auction</Link>
         )}
