@@ -117,7 +117,8 @@ CREATE TABLE IF NOT EXISTS auctions (
     last_bid_time TIMESTAMP,
     winner_id INTEGER REFERENCES Users(user_id),
     created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
-    updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
+    updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+    ending_soon_notified BOOLEAN DEFAULT FALSE
 );
 
 -- Auction bids table

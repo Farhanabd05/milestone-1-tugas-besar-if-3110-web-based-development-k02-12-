@@ -8,8 +8,8 @@ import { useAuctionWebSocket } from './hooks/useAuctionWebSocket';
 
 function App() {
   const [role, setRole] = useState(null);
-  const [toastMessage, setToastMessage] = useState(null);
   const { socket } = useAuctionWebSocket();
+  const [toast, setToast] = useState(null);
   useEffect(() => {
     // Cek role saat aplikasi dimuat
     fetch('/api/get_user_id.php')
@@ -25,13 +25,9 @@ function App() {
         socket.on('notification', (data) => {
             console.log("🔔 Notification received:", data);
             
-            // jk tipenya 'outbid', tampilkan Toast
-            if (data.type === 'outbid') {
-                setToastMessage(data.message);
-                
-                const audio = new Audio('/public/uploads/ui/notif.mp3');
-                audio.play().catch(e => console.log('Audio play failed', e));
-            }
+            setToast({ message: data.message, type: data.type });
+            const audio = new Audio('/public/uploads/ui/notif.mp3');
+            audio.play().catch(e => console.log('Audio play failed', e));
         });
     }
     // cleanup listener saat unmount
@@ -41,10 +37,11 @@ function App() {
   }, [socket]);
   return (
     <BrowserRouter>
-      {toastMessage && (
+      {toast && (
         <Toast 
-            message={toastMessage} 
-            onClose={() => setToastMessage(null)} 
+            message={toast.message} 
+            type={toast.type} 
+            onClose={() => setToast(null)} 
         />
       )}
       <nav style={{ padding: '10px', background: '#f0f0f0', marginBottom: '20px' }}>

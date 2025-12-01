@@ -16,6 +16,21 @@ class AuctionService {
 
   async checkAuctionTransitions() {
     try {
+      console.log('⏱️ Server Time:', new Date().toISOString());
+      const endingSoonResult = await pool.query(`
+        SELECT id 
+        FROM auctions 
+        WHERE status = 'active' 
+          AND end_time > NOW() 
+          AND end_time <= NOW() + INTERVAL '1 minutes'
+          AND ending_soon_notified = FALSE
+      `);
+      if (endingSoonResult.rows.length > 0) {
+          console.log(`🚨 FOUND CANDIDATE for Notification!`, endingSoonResult.rows);
+      }
+      for (const auction of endingSoonResult.rows) {
+        await this.notifyEndingSoon(auction.id);
+      }
       const result = await pool.query(`
         SELECT * FROM auctions 
         WHERE (status = 'scheduled' AND start_time <= NOW())
@@ -23,7 +38,7 @@ class AuctionService {
             (
               -- Auction punya bid DAN sudah 15 detik sejak last bid
               EXISTS (SELECT 1 FROM auction_bids WHERE auction_id = auctions.id)
-              AND last_bid_time < NOW() - INTERVAL '1 minutes'
+              AND last_bid_time < NOW() - INTERVAL '15 seconds'
             )
             OR end_time <= NOW()  -- ATAU sudah lewat end_time
           ))
@@ -40,6 +55,45 @@ class AuctionService {
 
     } catch (error) {
       console.error('Error checking auction transitions:', error);
+    }
+  }
+    async notifyEndingSoon(auctionId) {
+    const client = await pool.connect();
+    try {
+        await client.query('BEGIN');
+        
+        const biddersRes = await client.query(`
+            SELECT DISTINCT bidder_id FROM auction_bids WHERE auction_id = $1
+        `, [auctionId]);
+
+        // LOG DEBUG 3: Berapa user yang akan dikirimi pesan?
+        console.log(`📨 Preparing notification for Auction #${auctionId}. Found ${biddersRes.rows.length} bidders.`);
+
+        const namespace = this.io.of('/auction');
+        
+        biddersRes.rows.forEach(row => {
+            // LOG DEBUG 4: Kirim ke room spesifik
+            console.log(`👉 Emitting to room: user-${row.bidder_id}`);
+            
+            namespace.to(`user-${row.bidder_id}`).emit('notification', {
+                type: 'info', 
+                message: `⏳ Lelang #${auctionId} akan segera berakhir!`, // Pesan pendek dulu
+                auctionId: auctionId
+            });
+        });
+
+        await client.query(`
+            UPDATE auctions SET ending_soon_notified = TRUE WHERE id = $1
+        `, [auctionId]);
+
+        await client.query('COMMIT');
+        console.log(`⏳ Ending soon notification sent for Auction ${auctionId}`);
+
+    } catch (err) {
+        await client.query('ROLLBACK');
+        console.error("Failed sending ending soon notif:", err);
+    } finally {
+        client.release();
     }
   }
 

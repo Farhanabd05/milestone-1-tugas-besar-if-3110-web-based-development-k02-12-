@@ -1,6 +1,6 @@
 import { useEffect } from 'react';
 
-function Toast({ message, onClose }) {
+function Toast({ message, type = 'info', onClose }) {
   useEffect(() => {
     // Hilang otomatis setelah 5 detik
     const timer = setTimeout(() => {
@@ -9,12 +9,29 @@ function Toast({ message, onClose }) {
     return () => clearTimeout(timer);
   }, [onClose]);
 
-  return (
+  let bgColor = '#2196F3'; // Default: Biru (Info)
+  let icon = 'ℹ️';
+  let title = 'Info';
+  
+  if (type === 'outbid') {
+      bgColor = '#ff4444'; // Merah
+      icon = '⚠️';
+      title = 'Outbid Alert';
+  } else if (type === 'info') {
+      bgColor = '#ff9800'; // Oranye (Peringatan Waktu)
+      icon = '⏳';
+      title = 'Reminder';
+  } else if (type === 'success') {
+      bgColor = '#4caf50'; // Hijau (Menang)
+      icon = '🎉';
+      title = 'Success';
+  }
+return (
     <div style={{
       position: 'fixed',
       top: '20px',
       right: '20px',
-      backgroundColor: '#ff4444', // Merah menyala
+      backgroundColor: bgColor,
       color: 'white',
       padding: '15px 25px',
       borderRadius: '8px',
@@ -26,9 +43,9 @@ function Toast({ message, onClose }) {
       animation: 'slideIn 0.3s ease-out',
       maxWidth: '300px'
     }}>
-      <span style={{ fontSize: '20px' }}>⚠️</span>
+      <span style={{ fontSize: '20px' }}>{icon}</span>
       <div>
-        <strong style={{ display: 'block', fontSize: '14px', marginBottom: '2px' }}>Outbid Alert</strong>
+        <strong style={{ display: 'block', fontSize: '14px', marginBottom: '2px' }}>{title}</strong>
         <span style={{ fontSize: '13px', lineHeight: '1.4' }}>{message}</span>
       </div>
       <button 
