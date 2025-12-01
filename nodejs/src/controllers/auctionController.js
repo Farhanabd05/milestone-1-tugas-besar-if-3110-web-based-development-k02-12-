@@ -62,7 +62,7 @@ const stopAuction = async (req, res) => {
 const getAuctionById = async (req, res) => {
   try {
     const { id } = req.params;
-    
+
     const query = `
       SELECT 
         a.id, a.product_id, a.seller_id, a.starting_price, a.current_price, 
@@ -71,7 +71,14 @@ const getAuctionById = async (req, res) => {
         p.description, 
         p.main_image_path,
         u.name AS seller_name,
-        (SELECT COUNT(DISTINCT bidder_id) FROM auction_bids WHERE auction_id = a.id) as bidder_count
+        (SELECT COUNT(DISTINCT bidder_id) FROM auction_bids WHERE auction_id = a.id) as bidder_count,
+        (
+            SELECT bidder_id 
+            FROM auction_bids 
+            WHERE auction_id = a.id 
+            ORDER BY bid_amount DESC 
+            LIMIT 1
+        ) as winner_id
       FROM auctions a
       JOIN Product p ON a.product_id = p.product_id
       JOIN Users u ON a.seller_id = u.user_id

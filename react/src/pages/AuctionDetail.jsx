@@ -62,6 +62,9 @@ function AuctionDetail() {
         const auctionData = await auctionRes.json();
         
         if (auctionData.success) {
+          console.log("DEBUG DATA LELANG:", auctionData.data); // <--- LIHAT INI DI CONSOLE
+          console.log("DEBUG WINNER ID:", auctionData.data.winner_id);
+          console.log("DEBUG CURRENT USER:", currentUserId);
           setAuction(auctionData.data);
           setBidAmount(parseInt(auctionData.data.current_price) + 5000);
         }
@@ -194,7 +197,8 @@ function AuctionDetail() {
           setAuction(prev => ({
             ...prev,
             current_price: data.bidAmount,
-            bidder_count: parseInt(prev?.bidder_count || 0) + 1
+            bidder_count: parseInt(prev?.bidder_count || 0) + 1,
+            winner_id: data.bidderId
           }));
           setMessage(`New bid: Rp ${data.bidAmount}`);
           setBidAmount(parseInt(data.bidAmount) + 5000);
@@ -214,6 +218,13 @@ function AuctionDetail() {
       socket.on('auction-ended', (data) => {
         setAuctionEnded(true);
         setTimeLeft(0);
+        
+        setAuction(prev => ({
+            ...prev,
+            status: 'ended',        
+            winner_id: data.winnerId
+        }));
+
         setMessage(`Auction ended! Winner: User ${data.winnerId}`);
       });
     }
@@ -336,12 +347,13 @@ function AuctionDetail() {
             )}
         </div>
         ) : (
-        // TAMPILAN JIKA SAYA ADALAH BUYER
+        // TAMPILAN BUYER
         <div style={{ marginBottom: '20px' }}>
-            {!auctionEnded ? (
-                // JIKA LELANG MASIH JALAN -> TAMPILKAN FORM BID
+            {/* KONDISI 1: LELANG MASIH JALAN (ACTIVE) */}
+            {!auctionEnded && auction.status === 'active' && (
                 <div style={{ padding: '20px', border: '1px solid #ddd', borderRadius: '8px' }}>
                     <h3>Place Your Bid</h3>
+                    {/* ... (Form input bid Anda yang lama) ... */}
                     <div style={{ display: 'flex', gap: '10px' }}>
                         <input 
                             type="number" 
@@ -359,11 +371,37 @@ function AuctionDetail() {
                     </div>
                     <small style={{ color: '#666' }}>Minimal bid: Rp {(parseInt(auction.current_price) + 1).toLocaleString()}</small>
                 </div>
-            ) : (
-                // JIKA LELANG SUDAH BERAKHIR
-                <div style={{ padding: '20px', backgroundColor: '#f8d7da', color: '#721c24', borderRadius: '8px' }}>
-                    <h3>🏁 Auction Ended</h3>
-                    <p>Lelang ini telah berakhir.</p>
+            )}
+
+            {(auctionEnded || auction.status === 'ended') && (
+                <div style={{ padding: '20px', borderRadius: '8px', textAlign: 'center', border: '1px solid #ddd' }}>
+                    
+                    {String(currentUserId) === String(auction.winner_id) ? (
+                        <div style={{ backgroundColor: '#d4edda', color: '#155724', padding: '20px', borderRadius: '8px' }}>
+                            <h2 style={{ fontSize: '30px', margin: '10px 0' }}>🎉 SELAMAT! 🎉</h2>
+                            <p>Anda memenangkan lelang ini!</p>
+                            <p>Pesanan telah dibuat otomatis.</p>
+                            <button 
+                                onClick={() => window.location.href = 'http://localhost:8082/order_history.php'} // Arahkan ke PHP Order History
+                                style={{ marginTop: '10px', padding: '10px 20px', backgroundColor: '#28a745', color: 'white', border: 'none', borderRadius: '5px', cursor: 'pointer', fontSize: '16px' }}
+                            >
+                                📦 Lihat Pesanan Saya
+                            </button>
+                        </div>
+                    ) : (
+                        <div style={{ backgroundColor: '#f8d7da', color: '#721c24', padding: '15px', borderRadius: '8px' }}>
+                            <h3>🏁 Lelang Berakhir</h3>
+                            <p>Sayang sekali, lelang ini sudah ditutup.</p>
+                            <p>Pemenang: User #{auction.winner_id || '-'}</p>
+                        </div>
+                    )}
+                </div>
+            )}
+
+            {auction.status === 'canceled' && (
+                <div style={{ padding: '20px', backgroundColor: '#e2e3e5', color: '#383d41', borderRadius: '8px', textAlign: 'center' }}>
+                    <h3>🚫 Dibatalkan</h3>
+                    <p>Lelang ini telah dibatalkan oleh penjual.</p>
                 </div>
             )}
         </div>
