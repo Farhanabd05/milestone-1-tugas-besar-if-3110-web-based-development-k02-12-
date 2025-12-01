@@ -456,6 +456,7 @@ const auctionService = new AuctionService(io);
 
 // Start transition checker
 auctionService.startTransitionChecker();
+app.set('auctionService', auctionService);
 
 // Graceful shutdown
 process.on('SIGTERM', () => {

@@ -1,5 +1,5 @@
 import { useState, useEffect, useRef, useCallback } from 'react';
-import { useParams } from 'react-router-dom';
+import { useParams, useNavigate } from 'react-router-dom';
 import { useAuctionWebSocket } from '../hooks/useAuctionWebSocket';
 import BidHistory from '../components/BidHistory';
 
@@ -17,6 +17,30 @@ function AuctionDetail() {
   
   const { socket, authenticated } = useAuctionWebSocket();
   const timerRef = useRef(null);
+  const navigate = useNavigate();
+  const handleCancelAuction = async () => {
+    if (!window.confirm("Apakah Anda yakin? Jika ada penawar, uang mereka akan dikembalikan.")) return;
+
+    try {
+      const res = await fetch(`/api/node/auctions/${id}/cancel`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ userId: currentUserId })
+      });
+
+      const data = await res.json();
+
+      if (data.success) {
+        alert("Lelang berhasil dibatalkan.");
+        navigate('/auctions');
+      } else {
+        alert(data.message || "Gagal membatalkan lelang.");
+      }
+    } catch (err) {
+      console.error(err);
+      alert("Terjadi kesalahan koneksi.");
+    }
+  };
 
   const fetchUserBalance = useCallback(async () => {
     try {
@@ -204,7 +228,16 @@ function AuctionDetail() {
     };
   }, [socket, authenticated, id, fetchUserBalance]);
 
-  
+  useEffect(() => {
+     if(socket) {
+         socket.on('auction-canceled', () => {
+             alert("Lelang ini baru saja dibatalkan oleh penjual.");
+             navigate('/auctions');
+         });
+         return () => socket.off('auction-canceled');
+     }
+  }, [socket, navigate]);
+
   // 6. BID HANDLER
   
   const handlePlaceBid = () => {
@@ -271,13 +304,38 @@ function AuctionDetail() {
 
       {/* LOGIKA UTAMA: SELLER vs BUYER */}
       {isSeller ? (
-        // TAMPILAN JIKA SAYA ADALAH SELLER
         <div style={{ padding: '20px', backgroundColor: '#fff3cd', border: '1px solid #ffeeba', borderRadius: '8px', color: '#856404', marginBottom: '20px' }}>
             <h3>👑 Sudut Penjual</h3>
             <p>Ini adalah lelang Anda sendiri.</p>
-            <p>Anda tidak dapat menawar barang ini, tetapi Anda bisa memantau harga yang masuk secara real-time.</p>
+            
+            {/* LOGIKA TOMBOL CANCEL */}
+            {(auction.status === 'active' || auction.status === 'scheduled') && (
+                <div style={{ marginTop: '15px' }}>
+                    <button 
+                        onClick={handleCancelAuction}
+                        style={{ 
+                            padding: '10px 20px', 
+                            backgroundColor: '#dc3545', 
+                            color: 'white', 
+                            border: 'none', 
+                            borderRadius: '4px', 
+                            cursor: 'pointer',
+                            fontWeight: 'bold'
+                        }}
+                    >
+                        🚫 Batalkan Lelang
+                    </button>
+                    <p style={{ fontSize: '12px', marginTop: '5px' }}>
+                        *Tindakan ini tidak dapat dibatalkan. Uang penawar tertinggi (jika ada) akan dikembalikan otomatis.
+                    </p>
+                </div>
+            )}
+            
+            {auction.status === 'canceled' && (
+                <p style={{ color: 'red', fontWeight: 'bold' }}>Lelang ini telah dibatalkan.</p>
+            )}
         </div>
-      ) : (
+        ) : (
         // TAMPILAN JIKA SAYA ADALAH BUYER
         <div style={{ marginBottom: '20px' }}>
             {!auctionEnded ? (

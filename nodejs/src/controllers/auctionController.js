@@ -95,8 +95,29 @@ const getAuctionById = async (req, res) => {
   }
 };
 
-module.exports = { 
-  getAuctions, 
+const cancelAuction = async (req, res) => {
+  const { id } = req.params;
+  const { userId } = req.body;
+
+  try {
+    if (!userId) {
+      return res.status(400).json({ success: false, message: 'User ID diperlukan' });
+    }
+
+    const auctionService = req.app.get('auctionService');
+
+    await auctionService.cancelAuction(id, userId);
+
+    res.json({ success: true, message: 'Lelang berhasil dibatalkan' });
+  } catch (error) {
+    console.error(error);
+    res.status(500).json({ success: false, message: error.message || 'Gagal membatalkan lelang' });
+  }
+};
+
+module.exports = {
+  getAuctions,
   getAuctionById,
-  stopAuction 
+  stopAuction,
+  cancelAuction
 };

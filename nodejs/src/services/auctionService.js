@@ -73,35 +73,35 @@ class AuctionService {
       // Check A: Product exists
       if (!auction.product_exists) {
         console.log(`❌ Auction ${auctionId} - Product deleted`);
-        await this.cancelAuction(auctionId, 'Product no longer exists');
+        await this.cancelAuctionStr(auctionId, 'Product no longer exists');
         return;
       }
 
       // Check B: Stock available
       if (auction.stock <= 0) {
         console.log(`❌ Auction ${auctionId} - Out of stock`);
-        await this.cancelAuction(auctionId, 'Product out of stock');
+        await this.cancelAuctionStr(auctionId, 'Product out of stock');
         return;
       }
 
       // Check C: Starting price valid
       if (!auction.starting_price || auction.starting_price <= 0) {
         console.log(`❌ Auction ${auctionId} - Invalid starting price`);
-        await this.cancelAuction(auctionId, 'Invalid starting price');
+        await this.cancelAuctionStr(auctionId, 'Invalid starting price');
         return;
       }
 
       // Check D: Seller exists
       if (!auction.seller_exists) {
         console.log(`❌ Auction ${auctionId} - Seller deleted`);
-        await this.cancelAuction(auctionId, 'Seller account no longer exists');
+        await this.cancelAuctionStr(auctionId, 'Seller account no longer exists');
         return;
       }
 
       // Check E: Time valid
       if (new Date(auction.end_time) <= new Date(auction.start_time)) {
         console.log(`❌ Auction ${auctionId} - Invalid time range`);
-        await this.cancelAuction(auctionId, 'Invalid time configuration');
+        await this.cancelAuctionStr(auctionId, 'Invalid time configuration');
         return;
       }
 
@@ -130,7 +130,7 @@ class AuctionService {
     }
   }
 
-  async cancelAuction(auctionId, reason) {
+  async cancelAuctionStr(auctionId, reason) {
     try {
       await pool.query(`
         UPDATE auctions 
@@ -149,6 +149,73 @@ class AuctionService {
 
     } catch (error) {
       console.error(`Error cancelling auction ${auctionId}:`, error);
+    }
+  }
+  async cancelAuction(auctionId, userId) {
+    const client = await pool.connect();
+    
+    try {
+      await client.query('BEGIN');
+
+      const auctionRes = await client.query(`
+        SELECT * FROM auctions WHERE id = $1 FOR UPDATE
+      `, [auctionId]);
+
+      if (auctionRes.rows.length === 0) {
+        throw new Error('Lelang tidak ditemukan');
+      }
+
+      const auction = auctionRes.rows[0];
+
+      if (String(auction.seller_id) !== String(userId)) {
+        throw new Error('Anda tidak memiliki izin membatalkan lelang ini');
+      }
+
+      if (auction.status !== 'active' && auction.status !== 'scheduled') {
+        throw new Error('Lelang yang sudah berakhir atau dibatalkan tidak bisa dicancel');
+      }
+
+      const highestBidRes = await client.query(`
+        SELECT * FROM auction_bids 
+        WHERE auction_id = $1 
+        ORDER BY bid_amount DESC 
+        LIMIT 1
+      `, [auctionId]);
+
+      if (highestBidRes.rows.length > 0) {
+        const highestBid = highestBidRes.rows[0];
+        console.log(`💸 Refunding IDR ${highestBid.bid_amount} to User ${highestBid.bidder_id} due to cancellation`);
+
+        await client.query(`
+          UPDATE Users 
+          SET balance = balance + $1 
+          WHERE user_id = $2
+        `, [highestBid.bid_amount, highestBid.bidder_id]);
+      }
+
+      await client.query(`
+        UPDATE auctions 
+        SET status = 'cancelled', updated_at = NOW() 
+        WHERE id = $1
+      `, [auctionId]);
+
+      await client.query('COMMIT');
+      
+      console.log(`✅ Auction ${auctionId} cancelled by seller ${userId}`);
+      
+      this.io.of('/auction').to(`auction-${auctionId}`).emit('auction-canceled', {
+        auctionId: auctionId,
+        message: 'Lelang dibatalkan oleh penjual.'
+      });
+
+      return { success: true };
+
+    } catch (error) {
+      await client.query('ROLLBACK');
+      console.error(`Error cancelling auction ${auctionId}:`, error);
+      throw error;
+    } finally {
+      client.release();
     }
   }
 
