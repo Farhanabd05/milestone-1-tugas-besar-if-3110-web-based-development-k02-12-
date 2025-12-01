@@ -16,7 +16,6 @@ class AuctionService {
 
   async checkAuctionTransitions() {
     try {
-      console.log('⏱️ Server Time:', new Date().toISOString());
       const endingSoonResult = await pool.query(`
         SELECT id 
         FROM auctions 
@@ -312,6 +311,12 @@ class AuctionService {
       // TODO: Create order if there's a winner
       if (winnerId) {
         await this.createOrder(auctionId, winnerId, auction.current_price);
+        this.io.of('/auction').to(`user-${winnerId}`).emit('notification', {
+            type: 'success', // Toast akan warna Hijau 🎉
+            message: `🎉 Selamat! Anda memenangkan lelang #${auctionId}.`,
+            auctionId: auctionId
+        });
+        console.log(`🏆 Win notification sent to User ${winnerId}`);
       }
 
     } catch (error) {
