@@ -154,6 +154,45 @@ app.get('/auctions', async (req, res) => {
   }
 });
 
+app.get('/auctions/:id', async (req, res) => {
+  const { id } = req.params;
+  
+  try {
+    const query = `
+      SELECT 
+        a.id, a.product_id, a.seller_id, a.starting_price, a.current_price, 
+        a.status, a.start_time, a.end_time,
+        COUNT(DISTINCT ab.bidder_id) as bidder_count,
+        p.product_name, 
+        p.description, 
+        p.main_image_path as image_url, 
+        u.name as seller_name,
+        u.user_id as seller_user_id
+      FROM auctions a
+      JOIN Product p ON a.product_id = p.product_id
+      JOIN Users u ON a.seller_id = u.user_id
+      LEFT JOIN auction_bids ab ON a.id = ab.auction_id -- JOIN KE BIDS
+      WHERE a.id = $1
+      GROUP BY a.id, p.product_id, u.user_id
+    `;
+    
+    const result = await pool.query(query, [id]);
+    
+    if (result.rows.length === 0) {
+      return res.status(404).json({ success: false, message: 'Lelang tidak ditemukan' });
+    }
+
+    res.json({
+      success: true,
+      data: result.rows[0]
+    });
+
+  } catch (error) {
+    console.error('Error fetching auction detail:', error);
+    res.status(500).json({ success: false, message: 'Server error' });
+  }
+});
+
 // WebSocket connection
 io.on('connection', (socket) => {
     console.log('Client connected:', socket.id);

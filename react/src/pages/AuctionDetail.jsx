@@ -34,14 +34,12 @@ function AuctionDetail() {
   useEffect(() => {
     const fetchData = async () => {
       try {
-        // Fetch auction
-        const auctionRes = await fetch(`/api/node/auctions?status=active`);
+        const auctionRes = await fetch(`/api/node/auctions/${id}`);
         const auctionData = await auctionRes.json();
-        const found = auctionData.data.find(a => a.id == id);
         
-        if (found) {
-          setAuction(found);
-          setBidAmount(parseInt(found.current_price) + 5000);
+        if (auctionData.success) {
+          setAuction(auctionData.data);
+          setBidAmount(parseInt(auctionData.data.current_price) + 5000);
         }
 
         // Fetch server time untuk sync
@@ -227,7 +225,6 @@ function AuctionDetail() {
   };
 
   // 7. RENDER
-// 7. RENDER
   if (!auction) return <div>Loading...</div>;
   
   // Pastikan perbandingan ID aman (string vs number)
@@ -239,15 +236,18 @@ function AuctionDetail() {
       
       {/* FOTO PRODUK */}
       <img 
-        src={`/uploads/products/${auction.image_url}`} 
-        alt={auction.product_name} 
-        style={{ width: '100%', maxHeight: '400px', objectFit: 'cover', borderRadius: '10px' }} 
+        // Perhatikan nama properti: main_image_path (sesuai database) atau image_url (jika di-alias di query)
+        // Di query langkah 1 saya pakai 'p.main_image_path', jadi di sini pakai 'auction.main_image_path'
+        src={`/uploads/products/${auction.main_image_path ? auction.main_image_path.split('/').pop() : ''}`} 
+        alt={auction.product_name}
+        style={{ width: '100%', maxHeight: '400px', objectFit: 'contain', borderRadius: '8px', marginBottom: '20px' }}
+        onError={(e) => { e.target.src = '/public/uploads/ui/placeholder.png'; }}
       />
 
       {/* INFO PRODUK */}
       <h2>{auction.product_name}</h2>
       <p style={{ color: '#666' }}>{auction.description}</p>
-      <p>Dijual oleh: User <strong>{auction.seller_id}</strong></p>
+      <p>Dijual oleh:  <strong>{auction.seller_name} (user {auction.seller_id})</strong></p>
       
       {/* INFO STATUS */}
       <div style={{ margin: '20px 0', padding: '15px', background: '#f8f9fa', borderRadius: '8px' }}>

@@ -198,24 +198,42 @@ class AuctionService {
     }
   }
 
-  async createOrder(auctionId, buyerId, totalPrice) {
+async createOrder(auctionId, buyerId, totalPrice) {
     try {
-      // Get auction details
       const auctionResult = await pool.query(`
-        SELECT product_id, seller_id FROM auctions WHERE id = $1
+        SELECT a.product_id, a.seller_id, s.store_id 
+        FROM auctions a
+        JOIN Store s ON a.seller_id = s.user_id
+        WHERE a.id = $1
       `, [auctionId]);
 
-      if (auctionResult.rows.length === 0) return;
+      if (auctionResult.rows.length === 0) {
+        console.error(`Auction ${auctionId} not found or Seller has no Store.`);
+        return;
+      }
 
-      const { product_id, seller_id } = auctionResult.rows[0];
+      const { product_id, seller_id, store_id } = auctionResult.rows[0];
 
-      // Create order
+      const buyerResult = await pool.query(`
+        SELECT address FROM Users WHERE user_id = $1
+      `, [buyerId]);
+      
+      const shippingAddress = buyerResult.rows[0]?.address || 'Alamat belum diatur';
+
+      const orderResult = await pool.query(`
+        INSERT INTO "Order" (buyer_id, store_id, total_price, shipping_address, status, created_at)
+        VALUES ($1, $2, $3, $4, 'approved', NOW())
+        RETURNING order_id
+      `, [buyerId, store_id, totalPrice, shippingAddress]);
+
+      const orderId = orderResult.rows[0].order_id;
+
       await pool.query(`
-        INSERT INTO "Order" (buyer_id, store_id, total_price, status, created_at)
-        VALUES ($1, $2, $3, 'pending', NOW())
-      `, [buyerId, seller_id, totalPrice]);
+        INSERT INTO Order_Items (order_id, product_id, quantity, price_at_order, subtotal)
+        VALUES ($1, $2, 1, $3, $3)
+      `, [orderId, product_id, totalPrice]);
 
-      console.log(`📦 Order created for auction ${auctionId}`);
+      console.log(`📦 Order created successfully: Order #${orderId} for Auction #${auctionId} (Store #${store_id})`);
 
     } catch (error) {
       console.error(`Error creating order for auction ${auctionId}:`, error);
