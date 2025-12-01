@@ -318,7 +318,10 @@ class AuctionService {
         });
         console.log(`🏆 Win notification sent to User ${winnerId}`);
       }
-
+      // bc ke Room LIST (biar kartu di halaman auction-list hilang/pindah)
+      this.io.of('/auction').to('auction-list').emit('auction-ended', {
+        auctionId: auctionId
+      });
     } catch (error) {
       console.error(`Error ending auction ${auctionId}:`, error);
     }

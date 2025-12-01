@@ -70,33 +70,31 @@ function AuctionList() {
   // Listen for auction-started event
 	// Listen for auction-started event
 	useEffect(() => {
-	console.log(' Setting up auction-started listener');
-	
-	if (!socket) {
-		console.log(' No socket, skipping listener setup');
-		return;
-	}
+    console.log(' Setting up auction-started listener');
+    
+    if (!socket) {
+      return;
+    }
 
-	const handleAuctionStarted = (data) => {
-		console.log('🎉 AUCTION STARTED EVENT RECEIVED:', data);
-		
-		if (activeTab === 'scheduled') {
-		fetchAuctions();
-		}
-		
-		if (activeTab === 'active') {
-		fetchAuctions();
-		}
-	};
+    const handleAuctionStarted = (data) => {
+      console.log('🎉 AUCTION STARTED EVENT RECEIVED:', data);
+      fetchAuctions();
+    };
+    const handleAuctionEnded = (data) => {
+      console.log('🏁 AUCTION ENDED:', data);
+      fetchAuctions(); // Refresh list agar kartu hilang dari tab Active
+    };
 
-	console.log('Attaching listener for auction-started');
-	socket.on('auction-started', handleAuctionStarted);
+    console.log('Attaching listener for auction-started');
+    socket.on('auction-started', handleAuctionStarted);
+    socket.on('auction-ended', handleAuctionEnded);
 
-	return () => {
-		console.log('Cleaning up auction-started listener');
-		socket.off('auction-started', handleAuctionStarted);
-	};
-	}, [socket, activeTab, fetchAuctions]);
+    return () => {
+      console.log('Cleaning up auction-started listener');
+      socket.off('auction-started', handleAuctionStarted);
+      socket.off('auction-ended', handleAuctionEnded);
+    };
+	}, [socket, fetchAuctions]);
 
 // Switch tab
   const handleTabChange = (tab) => {

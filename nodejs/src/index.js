@@ -206,8 +206,6 @@ io.on('connection', (socket) => {
 const auctionNamespace = io.of('/auction');
 
 auctionNamespace.on('connection', async (socket) => {
-    console.log('Auction client connected:', socket.id);
-
     // Join auction-list room
     socket.on('join-auction-list', () => {
         console.log('📥 Received join-auction-list event from', socket.id); // ← ADD THIS
