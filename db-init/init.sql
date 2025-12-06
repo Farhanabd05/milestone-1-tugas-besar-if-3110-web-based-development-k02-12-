@@ -5,8 +5,9 @@ DROP TABLE IF EXISTS "Order_Items", "Order", "Category_Item", "Category", "Cart_
 DROP TYPE IF EXISTS user_role, order_status;
 
 -- Membuat Tipe ENUM --
-CREATE TYPE user_role AS ENUM ('BUYER', 'SELLER');
+CREATE TYPE user_role AS ENUM ('BUYER', 'SELLER', 'ADMIN');
 CREATE TYPE order_status AS ENUM ('waiting_approval', 'approved', 'rejected', 'on_delivery', 'received');
+CREATE TYPE features AS ENUM ('checkout_enabled', 'chat_enabled', 'auction_enabled');
 
 -- === MEMBUAT TABEL === --
 
@@ -131,6 +132,16 @@ CREATE TABLE IF NOT EXISTS auction_bids (
     CONSTRAINT unique_bid_per_auction UNIQUE (auction_id, bidder_id, bid_time)
 );
 
+-- Feature access
+CREATE TABLE feature_access (
+    access_id SERIAL PRIMARY KEY,
+    user_id INTEGER REFERENCES users(user_id) ON DELETE CASCADE,
+    feature_name features NOT NULL,
+    is_enabled BOOLEAN NOT NULL DEFAULT TRUE,
+    reason TEXT,
+    updated_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    UNIQUE (user_id, feature_name)
+);
 
 -- WebSocket tickets table
 CREATE TABLE IF NOT EXISTS ws_tickets (
@@ -184,6 +195,7 @@ INSERT INTO Users (email, password, role, name, address, balance) VALUES ('selle
 INSERT INTO Users (email, password, role, name, address, balance) VALUES ('seller23@nimon.com', '$2b$12$8mLqq/fJA6vErRQdjd2bLu9xpQJBi7qfMF0mRHVqhGnpQ6J5QLA6m', 'SELLER', 'Cut Calista Lazuardi', 'Jl. Siliwangi No. 9, Semarang, BA 68114', 0);
 INSERT INTO Users (email, password, role, name, address, balance) VALUES ('seller24@nimon.com', '$2b$12$U7gwknhyXH4/nQ5mpkkfxOZTWanFTpRrItVgsAnrKK0sOPuAAS.re', 'SELLER', 'Maida Santoso, M.TI.', 'Jl. Ahmad Dahlan No. 01, Bitung, Jambi 27199', 0);
 INSERT INTO Users (email, password, role, name, address, balance) VALUES ('seller25@nimon.com', '$2b$12$7DfizL9kbTlVE8QZ.VnX3eLfcGMV5JVcacSFSEPsWDcBQnncRY9Ry', 'SELLER', 'Yance Sinaga', 'Jalan Wonoayu No. 4, Serang, SN 61460', 0);
+INSERT INTO Users (email, password, role, name, address, balance) VALUES ('admin@nimon.com', '$2y$10$OG3LCebeh2R2o1U7ugJydeEClN/5dgvYeViGhaf.fvlMa.aW2GpB6', 'ADMIN', 'Shioriko Mifune', '-', 0);
 
 --- 3. TOKO (MILIK SELLER) ---
 INSERT INTO Store (user_id, store_name, store_description, store_logo_path, balance) VALUES (21, 'Perum Rahayu Pertiwi', '<b>Stand-alone modular Graphical User Interface</b>', '/images/store/fake_logo.png', 0);
@@ -525,3 +537,7 @@ INSERT INTO auctions (
 
 --- 9. MEMBUAT INDEKS FTS ---
 CREATE INDEX IF NOT EXISTS idx_product_search ON Product USING GIN (search_vector);
+
+INSERT INTO feature_access (user_id, feature_name, is_enabled, reason) VALUES (NULL, 'checkout_enabled', TRUE, '...');
+INSERT INTO feature_access (user_id, feature_name, is_enabled, reason) VALUES (NULL, 'chat_enabled', TRUE, '...');
+INSERT INTO feature_access (user_id, feature_name, is_enabled, reason) VALUES (NULL, 'auction_enabled', TRUE, '...');
