@@ -31,6 +31,10 @@ app.use(express.json());
 const auctionRoutes = require('./routes/auctionRoutes');
 app.use('/', auctionRoutes);
 
+const adminRoutes = require("./routes/adminRoutes");
+app.use("/admin", adminRoutes);
+
+
 // Test endpoint
 app.get('/health', (req, res) => {
     res.json({ status: 'ok', message: 'Node.js server running' });
