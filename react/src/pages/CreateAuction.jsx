@@ -1,17 +1,19 @@
 import { useState, useEffect } from 'react';
-import { useNavigate } from 'react-router-dom';
+import { useNavigate, useSearchParams} from 'react-router-dom';
 
 function CreateAuction() {
   const navigate = useNavigate();
-  
+  const [searchParams] = useSearchParams();
+  const productIdFromUrl = searchParams.get('productId');
   const [products, setProducts] = useState([]);
-  const [selectedProduct, setSelectedProduct] = useState('');
+  const [selectedProduct, setSelectedProduct] = useState(productIdFromUrl || '')
   const [startPrice, setStartPrice] = useState('');
   const [startTime, setStartTime] = useState('');
   const [serverOffset, setServerOffset] = useState(0);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState('');
   const [endTime, setEndTime] = useState('');
+  const currentProduct = products.find(p => String(p.product_id) === String(selectedProduct));
   // 1. Ambil Data Produk & Sync Waktu saat Load
   useEffect(() => {
     const fetchData = async () => {
@@ -110,20 +112,21 @@ function CreateAuction() {
       
       <form onSubmit={handleSubmit}>
         <div style={{ marginBottom: '15px' }}>
-          <label style={{ display: 'block', marginBottom: '5px' }}>Pilih Produk</label>
-          <select 
-            required 
-            value={selectedProduct}
-            onChange={(e) => setSelectedProduct(e.target.value)}
-            style={{ width: '100%', padding: '8px', borderRadius: '4px', border: '1px solid #ddd' }}
-          >
-            <option value="">-- Pilih Produk --</option>
-            {products.map(p => (
-              <option key={p.product_id} value={p.product_id}>
-                {p.product_name} (Stok: {p.stock})
-              </option>
-            ))}
-          </select>
+          <label style={{ display: 'block', marginBottom: '5px' }}>Produk</label>
+            <input 
+              type="text" 
+              readOnly
+              value={currentProduct ? `${currentProduct.product_name} (Stok: ${currentProduct.stock})` : 'Memuat info produk...'}
+              style={{ 
+                width: '100%', 
+                padding: '8px', 
+                borderRadius: '4px', 
+                border: '1px solid #ddd',
+                backgroundColor: '#f5f5f5',
+                color: '#555',
+                cursor: 'not-allowed'
+              }}
+            />
         </div>
 
         <div style={{ marginBottom: '15px' }}>
