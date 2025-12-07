@@ -136,3 +136,48 @@ exports.getGlobalFeatures = async() => {
     `);
     return result.rows;
 };
+
+exports.updateFeatures = async (req, res) => {
+    const client = await db.connect();
+
+    try {
+        const { user_id, features } = req.body;
+
+        if (!Array.isArray(features)) {
+            return res.status(400).json({ error: "Invalid payload: features must be an array" });
+        }
+
+        await client.query("BEGIN");
+
+        for (const f of features) {
+            // sanitasisanitasi
+            const safeReason = (f.reason || "").replace(/[<>]/g, "");
+
+            await client.query(`
+                INSERT INTO feature_access (user_id, feature_name, is_enabled, reason, updated_at)
+                VALUES ($1, $2, $3, $4, NOW())
+                ON CONFLICT (user_id, feature_name)
+                DO UPDATE SET 
+                    is_enabled = EXCLUDED.is_enabled,
+                    reason = EXCLUDED.reason,
+                    updated_at = NOW()
+            `, [
+                user_id,
+                f.feature_name,
+                f.is_enabled,
+                safeReason
+            ]);
+        }
+
+        await client.query("COMMIT");
+
+        res.json({ success: true });
+
+    } catch (err) {
+        await client.query("ROLLBACK");
+        console.error(err);
+        res.status(500).json({ error: "Failed to update features" });
+    } finally {
+        client.release();
+    }
+};

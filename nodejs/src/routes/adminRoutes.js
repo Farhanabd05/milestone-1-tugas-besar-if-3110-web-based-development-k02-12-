@@ -47,4 +47,6 @@ router.get("/users", verifyJWT, async (req, res) => {
     }
 });
 
+router.post("/update-features", adminController.updateFeatures);
+
 module.exports = router;
