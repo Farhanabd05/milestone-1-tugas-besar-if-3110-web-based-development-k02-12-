@@ -157,34 +157,34 @@ INSERT INTO Category (name) VALUES ('Pakaian');
 INSERT INTO Category (name) VALUES ('Makanan & Minuman');
 INSERT INTO Category (name) VALUES ('Mainan & Hobi');
 INSERT INTO Category (name) VALUES ('Otomotif');
--- 1. Tabel Chat Rooms
--- Menghubungkan satu Buyer dan satu Store (Seller)
-CREATE TABLE chat_rooms (
+-- 1. Hapus tabel lama jika salah nama
+DROP TABLE IF EXISTS chat_rooms CASCADE; 
+DROP TABLE IF EXISTS chat_messages CASCADE;
+
+-- 2. Buat Tabel chat_room (Sesuai Standar Tim B)
+CREATE TABLE chat_room (
     id SERIAL PRIMARY KEY,
     buyer_id INT NOT NULL REFERENCES Users(user_id) ON DELETE CASCADE,
     store_id INT NOT NULL REFERENCES Store(store_id) ON DELETE CASCADE,
     created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
     updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
-    
-    -- Opsional: Constraint agar satu buyer & store cuma punya 1 room unik
-    CONSTRAINT unique_chat_pair UNIQUE (buyer_id, store_id)
+    UNIQUE(buyer_id, store_id)
 );
 
--- 2. Tabel Chat Messages
--- Menyimpan isi pesan antar pengguna di dalam Room
+-- 3. Buat Tabel chat_messages
 CREATE TABLE chat_messages (
     id SERIAL PRIMARY KEY,
-    room_id INT NOT NULL REFERENCES chat_rooms(id) ON DELETE CASCADE,
+    room_id INT NOT NULL REFERENCES chat_room(id) ON DELETE CASCADE,
     sender_id INT NOT NULL REFERENCES Users(user_id) ON DELETE CASCADE,
-    message_text TEXT NOT NULL,
+    message TEXT NOT NULL,
     is_read BOOLEAN DEFAULT FALSE,
     created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
 );
 
--- 3. Indexing (Penting untuk performa load chat)
-CREATE INDEX idx_chat_messages_room_id ON chat_messages(room_id);
-CREATE INDEX idx_chat_rooms_buyer_id ON chat_rooms(buyer_id);
-CREATE INDEX idx_chat_rooms_store_id ON chat_rooms(store_id);
+-- 4. Tambahkan Index untuk Performa
+CREATE INDEX idx_chat_room_buyer ON chat_room(buyer_id);
+CREATE INDEX idx_chat_room_store ON chat_room(store_id);
+CREATE INDEX idx_chat_msgs_room ON chat_messages(room_id);
 
 --- 2. PENGGUNA (BUYER & SELLER) ---
 INSERT INTO Users (email, password, role, name, address, balance) VALUES ('buyer1@nimon.com', '$2b$12$LEFaHn2ZIx6MoB7s9pt7sepT1J2IEddUkS/63eQRgAtOz1VSke7U6', 'BUYER', 'Tgk. Gasti Marpaung, S.H.', 'Jl. Ahmad Dahlan No. 816, Depok, Maluku Utara 31169', 14930050);

@@ -468,50 +468,226 @@ auctionNamespace.on('connection', async (socket) => {
     });
 });
 
-// ===== NAMESPACE CHAT =====
+// ============================================
+// CHAT NAMESPACE (Tim B - Production Ready)
+// ============================================
 const chatNamespace = io.of('/chat');
 
-chatNamespace.on('connection', (socket) => {
-    console.log(`💬 User connected to chat: ${socket.id}`);
+chatNamespace.on('connection', async (socket) => {
+  console.log('Chat client connected:', socket.id);
+  
+  // State lokal socket
+  socket.userId = null;
+  socket.currentRoom = null;
+  socket.authenticated = false;
 
-    // 1. Join Room Chat
-    socket.on('join_room', (roomId) => {
-        socket.join(`room_${roomId}`);
-        console.log(`User ${socket.id} joined chat room_${roomId}`);
-    });
+  // 1. EVENT: Authenticate (Wajib Tiket)
+  socket.on('authenticate', async (data) => {
+    const { ticket } = data;
+    try {
+      // Cek tiket di DB
+      const result = await pool.query(`
+        SELECT user_id, expires_at, used 
+        FROM ws_tickets 
+        WHERE ticket = $1
+      `, [ticket]);
 
-    // 2. Kirim Pesan
-    socket.on('send_message', async (data) => {
-        // data = { roomId, senderId, message }
-        console.log('New Message:', data);
+      if (result.rows.length === 0) {
+        return socket.emit('auth-error', { message: 'Tiket tidak valid' });
+      }
 
-        try {
-            // Simpan ke Database
-            const query = `
-                INSERT INTO chat_messages (room_id, sender_id, message_text, created_at) 
-                VALUES ($1, $2, $3, NOW()) 
-                RETURNING *
-            `;
-            const result = await pool.query(query, [data.roomId, data.senderId, data.message]);
-            const savedMessage = result.rows[0];
+      const ticketData = result.rows[0];
 
-            // Kirim balik ke SEMUA orang di room tersebut (termasuk pengirim biar UI update)
-            chatNamespace.to(`room_${data.roomId}`).emit('receive_message', savedMessage);
+      // Cek kadaluarsa
+      if (new Date(ticketData.expires_at) < new Date()) {
+        return socket.emit('auth-error', { message: 'Tiket kadaluarsa' });
+      }
 
-        } catch (err) {
-            console.error('Save message failed:', err);
-            socket.emit('message_error', { message: 'Failed to send message' });
-        }
-    });
+      // Cek apakah sudah dipakai
+      if (ticketData.used) {
+        return socket.emit('auth-error', { message: 'Tiket sudah digunakan' });
+      }
 
-    // 3. Typing Indicator (Bonus UX)
-    socket.on('typing', (data) => {
-        socket.to(`room_${data.roomId}`).emit('partner_typing', data.isTyping);
-    });
+      // Tandai tiket sudah dipakai
+      await pool.query('UPDATE ws_tickets SET used = true WHERE ticket = $1', [ticket]);
 
-    socket.on('disconnect', () => {
-        console.log(`💬 User disconnected from chat: ${socket.id}`);
-    });
+      // Simpan User ID di sesi socket ini
+      socket.userId = ticketData.user_id;
+      socket.authenticated = true;
+      
+      socket.emit('authenticated', { userId: ticketData.user_id });
+      console.log(`✅ Chat User ${ticketData.user_id} authenticated`);
+
+      // === [BARU] AUTO-JOIN SEMUA ROOM ===
+      // Cari semua room di mana user ini terlibat (sebagai Buyer atau Seller)
+      const myRooms = await pool.query(`
+          SELECT cr.id 
+          FROM chat_room cr
+          LEFT JOIN Store s ON cr.store_id = s.store_id
+          WHERE cr.buyer_id = $1 OR s.user_id = $1
+      `, [socket.userId]);
+
+      // Masukkan socket ke dalam semua room tersebut
+      if (myRooms.rows.length > 0) {
+          myRooms.rows.forEach(row => {
+              socket.join(`room_${row.id}`);
+          });
+          console.log(`🔄 User ${socket.userId} auto-joined ${myRooms.rows.length} rooms.`);
+      }
+      // ===================================
+
+    } catch (error) {
+      console.error('Chat auth error:', error);
+      socket.emit('auth-error', { message: 'Gagal autentikasi server' });
+    }
+  });
+
+  // 2. EVENT: Join Room (Dengan Validasi Kepemilikan)
+  socket.on('join_room', async (roomId) => {
+    // Tolak jika belum login
+    if (!socket.authenticated || !socket.userId) {
+      return socket.emit('error', { message: 'Anda belum terautentikasi' });
+    }
+
+    try {
+      // Validasi: Apakah user ini benar-benar anggota room tersebut?
+      // (Mencegah user A mengintip room user B)
+      const roomCheck = await pool.query(`
+        SELECT id, buyer_id, store_id 
+        FROM chat_room 
+        WHERE id = $1
+      `, [roomId]);
+
+      if (roomCheck.rows.length === 0) {
+        return socket.emit('error', { message: 'Room tidak ditemukan' });
+      }
+
+      const room = roomCheck.rows[0];
+      
+      // Ambil user_id milik toko
+      const storeCheck = await pool.query('SELECT user_id FROM Store WHERE store_id = $1', [room.store_id]);
+      const sellerId = storeCheck.rows[0]?.user_id;
+
+      // Cek Hak Akses
+      const isAuthorized = (socket.userId === room.buyer_id || socket.userId === sellerId);
+      
+      if (!isAuthorized) {
+        console.log(`❌ Unauthorized: User ${socket.userId} coba masuk room ${roomId}`);
+        return socket.emit('error', { message: 'Anda tidak memiliki akses ke room ini' });
+      }
+
+      // Join Room Socket.io
+      socket.join(`room_${roomId}`);
+      socket.currentRoom = roomId;
+      console.log(`✅ User ${socket.userId} masuk ke room_${roomId}`);
+
+      // (Opsional) Load history pesan jika belum dimuat via API
+      // socket.emit('room-joined', { roomId });
+
+    } catch (error) {
+      console.error('Join room error:', error);
+      socket.emit('error', { message: 'Gagal join room' });
+    }
+  });
+
+  // 3. EVENT: Send Message (Simpan ke DB)
+  socket.on('send_message', async (data) => {
+    // Validasi dasar
+    if (!socket.authenticated || !socket.userId) return;
+    if (!socket.currentRoom) return socket.emit('error', { message: 'Belum masuk room' });
+
+    const { message } = data;
+    if (!message || !message.trim()) return;
+
+    try {
+      // Simpan ke Database (Persistent)
+      const query = `
+        INSERT INTO chat_messages (room_id, sender_id, message, created_at) 
+        VALUES ($1, $2, $3, NOW()) 
+        RETURNING id, room_id, sender_id, message, created_at, is_read
+      `;
+      const result = await pool.query(query, [socket.currentRoom, socket.userId, message]);
+      const savedMessage = result.rows[0];
+
+      // Update timestamp room agar naik ke atas di list
+      await pool.query('UPDATE chat_room SET updated_at = NOW() WHERE id = $1', [socket.currentRoom]);
+
+      // Broadcast ke semua orang di room tersebut
+      chatNamespace.to(`room_${socket.currentRoom}`).emit('receive_message', {
+        id: savedMessage.id,
+        room_id: savedMessage.room_id,
+        sender_id: savedMessage.sender_id,
+        message_text: savedMessage.message, // Sesuaikan dengan field di frontend
+        created_at: savedMessage.created_at,
+        is_read: false
+      });
+
+      console.log(`📨 Pesan terkirim di room ${socket.currentRoom}`);
+
+    } catch (err) {
+      console.error('Save message failed:', err);
+      socket.emit('error', { message: 'Gagal mengirim pesan' });
+    }
+  });
+
+  // 4. EVENT: Typing Indicator
+  socket.on('typing', (data) => {
+    if (socket.currentRoom) {
+      socket.to(`room_${socket.currentRoom}`).emit('partner_typing', {
+        isTyping: data.isTyping,
+        roomId: socket.currentRoom
+      });
+    }
+  });
+
+  // [DEBUG] 5. EVENT: Mark as Read (Tandai Dibaca)
+  socket.on('mark_as_read', async (data) => {
+    // Cek data yang masuk
+    console.log(`📥 Request Mark Read: Room ${data.roomId} oleh User ${socket.userId}`);
+
+    if (!socket.authenticated || !socket.userId) {
+        console.log("❌ Gagal Mark Read: User belum login");
+        return;
+    }
+
+    try {
+      // Pastikan roomId adalah integer
+      const roomId = parseInt(data.roomId);
+      if (isNaN(roomId)) {
+          console.log("❌ Gagal Mark Read: Room ID tidak valid");
+          return;
+      }
+
+      // Update DB
+      const query = `
+        UPDATE chat_messages
+        SET is_read = true
+        WHERE room_id = $1 
+        AND sender_id != $2
+        AND is_read = false
+      `;
+      
+      const result = await pool.query(query, [roomId, socket.userId]);
+
+      console.log(`✅ Berhasil update DB: ${result.rowCount} pesan ditandai terbaca.`);
+
+      // Jika ada pesan yang diupdate, beritahu lawan bicara
+      if (result.rowCount > 0) {
+          socket.to(`room_${roomId}`).emit('partner_read_messages', {
+            roomId: roomId,
+            readerId: socket.userId
+          });
+      }
+
+    } catch (err) {
+      console.error('❌ Error Database Mark Read:', err);
+    }
+  });
+
+  // 6. Cleanup
+  socket.on('disconnect', () => {
+    console.log(`Chat client disconnected: ${socket.id}`);
+  });
 });
 
 // Ganti bagian AuctionService initialization
