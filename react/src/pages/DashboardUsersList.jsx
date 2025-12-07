@@ -4,34 +4,47 @@ export default function UsersList() {
     const [users, setUsers] = useState([]);
     const [loading, setLoading] = useState(true);
     const [error, setError] = useState("");
+    const [page, setPage] = useState(1);
+    const [totalPages, setTotalPages] = useState(1);
+    const limit = 10;
+
+
+    const fetchUsers = async (page) => {
+        setLoading(true);
+        setError("");
+
+        const token = localStorage.getItem("token");
+        if (!token) {
+            window.location.href = "/login";
+            return;
+        }
+
+        try {
+            const res = await fetch(`http://localhost:3001/admin/users?page=${page}&limit=${limit}`, {
+                headers: { Authorization: "Bearer " + token }
+            });
+
+            if (!res.ok) throw new Error("Failed to fetch users");
+
+            const data = await res.json();
+            setUsers(data.users);
+
+            // Calculate total pages
+            setTotalPages(Math.ceil(data.total / limit));
+        } catch (err) {
+            console.error(err);
+            setError("Failed to fetch users");
+        } finally {
+            setLoading(false);
+        }
+    };
 
     useEffect(() => {
-        const fetchUsers = async () => {
-            const token = localStorage.getItem("token");
-            if (!token) {
-                window.location.href = "/login";
-                return;
-            }
+        fetchUsers(page);
+    }, [page]);
 
-            try {
-                const res = await fetch("http://localhost:3001/admin/users", {
-                    headers: { Authorization: "Bearer " + token }
-                });
-
-                if (!res.ok) throw new Error("Failed to fetch users");
-
-                const data = await res.json();
-                setUsers(data.users);
-            } catch (err) {
-                console.error(err);
-                setError("Failed to fetch users");
-            } finally {
-                setLoading(false);
-            }
-        };
-
-        fetchUsers();
-    }, []);
+    const nextPage = () => setPage(prev => Math.min(prev + 1, totalPages));
+    const prevPage = () => setPage(prev => Math.max(prev - 1, 1));
 
     if (loading) return <p>Loading users...</p>;
     if (error) return <p>{error}</p>;
@@ -67,6 +80,11 @@ export default function UsersList() {
                     </ul>
                 </div>
             ))}
+            <div style={{ marginTop: "1rem" }}>
+                <button onClick={prevPage} disabled={page === 1}>Previous</button>
+                <span style={{ margin: "0 1rem" }}>Page {page} of {totalPages}</span>
+                <button onClick={nextPage} disabled={page === totalPages}>Next</button>
+            </div>
         </div>
     );
 }

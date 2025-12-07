@@ -27,9 +27,13 @@ router.get("/dashboard", verifyJWT, (req, res) => {
 
 // Ambil user dan featurenya
 router.get("/users", verifyJWT, async (req, res) => {
+    const page = parseInt(req.query.page) || 1;
+    const limit = 10;
+    const offset = (page-1)*limit;
+
     try {
-        const users = await adminController.getAllUsersWithFeatures();
-        res.json({ users });
+        const { users, total } = await adminController.getAllUsersWithFeatures(limit, offset);
+        res.json({ users, page, limit, total });
     } catch (err) {
         console.error(err);
         res.status(500).json({ message: "Server error" });

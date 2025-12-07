@@ -53,7 +53,12 @@ exports.getAdminById = async (user_id) => {
 };
 
 // Untuk dashboard
-exports.getAllUsersWithFeatures = async () => {
+exports.getAllUsersWithFeatures = async (limit, offset) => {
+    const countResult = await db.query(`
+        SELECT COUNT(*) AS total FROM users WHERE role <> 'ADMIN'
+    `);
+    const total = parseInt(countResult.rows[0].total, 10);
+
     const result = await db.query(`
         SELECT 
             u.user_id,
@@ -74,7 +79,8 @@ exports.getAllUsersWithFeatures = async () => {
         WHERE f.user_id IS NOT NULL 
         AND u.role <> 'ADMIN'
         ORDER BY u.user_id, f.feature_name
-    `);
+        LIMIT $1 OFFSET $2
+    `, [limit, offset]);
 
     const usersMap = {};
     result.rows.forEach(row => {
@@ -102,5 +108,5 @@ exports.getAllUsersWithFeatures = async () => {
         }
     });
 
-    return Object.values(usersMap);
+    return {users: Object.values(usersMap), total};
 };
