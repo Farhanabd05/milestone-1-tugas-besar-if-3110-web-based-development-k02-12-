@@ -3,7 +3,8 @@ const http = require('http');
 const { Server } = require('socket.io');
 require('dotenv').config();
 const pool = require('./config/database');
-
+const webpush = require('web-push');
+const { sendPushNotification } = require('./services/notificationService');
 const app = express();
 const server = http.createServer(app);
 const io = new Server(server, {
@@ -14,7 +15,11 @@ const io = new Server(server, {
 });
 
 const PORT = process.env.PORT || 3001;
-
+webpush.setVapidDetails(
+  process.env.VAPID_EMAIL,
+  process.env.VAPID_PUBLIC_KEY,
+  process.env.VAPID_PRIVATE_KEY
+);
 // Test DB connection
 pool.query('SELECT NOW()', (err, res) => {
     if (err) {
@@ -394,15 +399,12 @@ auctionNamespace.on('connection', async (socket) => {
                 console.log(`💰 Refunded User ${prevBidder.bidder_id}: +Rp ${prevBidder.bid_amount}`);
                 // cek biar gk ngirim notif ke diri sendiri (misal top-up bid)
                 if (String(prevBidder.bidder_id) !== String(socket.userId)) {
-                    
-                    // kirim pesan ke "kamar pribadi" user yang tersalip
-                    // krn kita udah di dlm 'auctionNamespace', kita bisa pake 'auctionNamespace.to'
-                    auctionNamespace.to(`user-${prevBidder.bidder_id}`).emit('notification', {
-                        type: 'outbid',
-                        message: `[WARNING] Tawaran Anda pada lelang #${auctionId} telah terlampaui!`,
-                        auctionId: auctionId,
-                        newAmount: newBidAmount
-                    });
+                      sendPushNotification(
+                          prevBidder.bidder_id,
+                          'Tawaran Terlampaui 😱',
+                          `Tawaran Anda di lelang #${auctionId} telah disalip! Tawar lagi sekarang.`,
+                          `/auction/${auctionId}`
+                      );
                     
                     console.log(`[NOTIF] Sent outbid notification to User ${prevBidder.bidder_id}`);
                 }
@@ -434,23 +436,31 @@ auctionNamespace.on('connection', async (socket) => {
                 WHERE id = $2
             `, [newBidAmount, auctionId]);
 
+           const countRes = await client.query(
+                'SELECT COUNT(DISTINCT bidder_id) as count FROM auction_bids WHERE auction_id = $1',
+                [auctionId]
+            );
+            const newBidderCount = countRes.rows[0].count;
+
             await client.query('COMMIT'); // Commit transaction
 
             console.log(`[OK] Bid placed: User ${socket.userId} bid Rp ${newBidAmount} on auction ${auctionId}`);
 
-            // Broadcast to all users
+            // Broadcast to all users (Detail Page)
             auctionNamespace.to(`auction-${auctionId}`).emit('bid-placed', {
-              auctionId: auctionId,
-              bidAmount: newBidAmount,
-              bidderId: socket.userId,
-              timestamp: savedBid.bid_time
+                auctionId: auctionId,
+                bidAmount: newBidAmount,
+                bidderId: socket.userId,
+                timestamp: savedBid.bid_time,
+                bidderCount: newBidderCount // kirim juga ke detail biar sinkron
             });
             // bc ke room LIST (Halaman Depan/Dashboard)
             // ini yang bikin timer di card lelang kereset jadi 15 detik lagi
             auctionNamespace.to('auction-list').emit('auction-updated', {
                 auctionId: auctionId,
                 current_price: newBidAmount,
-                last_bid_time: savedBid.bid_time
+                last_bid_time: savedBid.bid_time,
+                bidder_count: newBidderCount
             });
 
             // Confirm to bidder
@@ -496,6 +506,36 @@ app.post('/internal/trigger-refresh', (req, res) => {
     auctionNamespace.to('auction-list').emit('refresh-list');
     
     res.json({ success: true });
+});
+
+app.post('/notifications/subscribe', async (req, res) => {
+  // Ambil data subscription dari body
+  const { subscription, userId } = req.body; 
+  // Di frontend, nnti kirim { subscription: sub, userId: currentUserId }
+  
+  if (!userId || !subscription || !subscription.endpoint) {
+    console.log("[FAIL] Subscribe failed: Missing data", req.body);
+      return res.status(400).json({ error: 'Invalid data' });
+  }
+
+  try {
+    await pool.query(`
+      INSERT INTO Push_Subscriptions (user_id, endpoint, p256dh_key, auth_key)
+      VALUES ($1, $2, $3, $4)
+      ON CONFLICT (endpoint) DO NOTHING -- Cegah duplikat
+    `, [
+      userId, 
+      subscription.endpoint, 
+      subscription.keys.p256dh, 
+      subscription.keys.auth
+    ]);
+    
+    console.log(`🔔 Push subscription saved for User ${userId}`);
+    res.status(201).json({ success: true });
+  } catch (err) {
+    console.error('Save subscription error:', err);
+    res.status(500).json({ error: 'Server error' });
+  }
 });
 
 server.listen(PORT, () => {

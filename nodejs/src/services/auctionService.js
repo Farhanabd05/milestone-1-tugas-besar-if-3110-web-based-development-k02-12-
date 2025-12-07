@@ -1,5 +1,5 @@
 const pool = require('../config/database');
-
+const { sendPushNotification } = require('./notificationService');
 class AuctionService {
   constructor(io) {
     this.io = io;
@@ -33,20 +33,22 @@ class AuctionService {
       const result = await pool.query(`
         SELECT * FROM auctions 
         WHERE 
-          -- Case 1: Waktunya mulai
+          -- Case 1: Waktunya mulai (Scheduled -> Active)
           (status = 'scheduled' AND start_time <= NOW())
           OR 
-          -- Case 2: Waktunya selesai (Revisi Logic Soft Closing)
+          -- Case 2: Waktunya selesai (Active -> Ended)
           (status = 'active' AND (
-             -- Syarat Wajib: Waktu jadwal asli SUDAH LEWAT
-             end_time <= NOW()
-             AND
+             -- OPSI A: Belum ada bid sama sekali DAN Waktu Jadwal Habis
              (
-                -- Sub-syarat: Belum ada bid SAMA SEKALI
                 NOT EXISTS (SELECT 1 FROM auction_bids WHERE auction_id = auctions.id)
-                OR 
-                -- ATAU: Sudah ada bid, TAPI sudah lewat 15 detik dari bid terakhir
-                last_bid_time < NOW() - INTERVAL '15 seconds'
+                AND end_time <= NOW()
+             )
+             OR 
+             -- OPSI B: Sudah ada bid DAN Sudah lewat 15 detik dari bid terakhir
+             -- (Tanpa peduli end_time asli masih ada atau tidak)
+             (
+                EXISTS (SELECT 1 FROM auction_bids WHERE auction_id = auctions.id)
+                AND last_bid_time < NOW() - INTERVAL '15 seconds'
              )
           ))
         ORDER BY id
@@ -78,15 +80,16 @@ class AuctionService {
 
         const namespace = this.io.of('/auction');
         
-        biddersRes.rows.forEach(row => {
+        biddersRes.rows.forEach(async row => {
             // LOG DEBUG 4: Kirim ke room spesifik
             console.log(`👉 Emitting to room: user-${row.bidder_id}`);
             
-            namespace.to(`user-${row.bidder_id}`).emit('notification', {
-                type: 'info', 
-                message: `⏳ Lelang #${auctionId} akan segera berakhir!`, // Pesan pendek dulu
-                auctionId: auctionId
-            });
+            await sendPushNotification(
+                row.bidder_id,
+                'Lelang Segera Berakhir!',
+                `Lelang #${auctionId} akan berakhir dalam 1 menit!`,
+                `/auction/${auctionId}`
+            );
         });
 
         await client.query(`
@@ -369,11 +372,12 @@ class AuctionService {
       // TODO: Create order if there's a winner
       if (winnerId) {
         await this.createOrder(auctionId, winnerId, auction.current_price);
-        this.io.of('/auction').to(`user-${winnerId}`).emit('notification', {
-            type: 'success', // Toast akan warna Hijau 🎉
-            message: `🎉 Selamat! Anda memenangkan lelang #${auctionId}.`,
-            auctionId: auctionId
-        });
+        await sendPushNotification(
+                winnerId,
+                'Selamat! Anda Menang Lelang 🎉',
+                `Anda memenangkan lelang #${auctionId}. Order Otomatis Dibuat.`,
+                `http://localhost:8082/order_history.php` // Atau link order
+        );
         console.log(`🏆 Win notification sent to User ${winnerId}`);
       }
       // bc ke Room LIST (biar kartu di halaman auction-list hilang/pindah)

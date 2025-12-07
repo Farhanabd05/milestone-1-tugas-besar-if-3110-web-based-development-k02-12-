@@ -13,12 +13,20 @@ function AuctionCard({ auction, onClick, onTimerEnd, serverOffset}) {
     const calculateTime = () => {
       const now = Date.now() + serverOffset;
       let targetTime;
-      if (auction.status === 'active'){
-        const endTime = new Date(auction.end_time).getTime();
-        const lastBidTime = auction.last_bid_time ? new Date(auction.last_bid_time).getTime() : 0;
-        const softEndTime = lastBidTime + 15000;
-        targetTime = Math.max(endTime, softEndTime);
-      } else{
+      if (auction.status === 'active') {
+        // cek apakah sudah ada bid? (bisa cek dari bidder_count atau last_bid_time)
+        const hasBid = parseInt(auction.bidder_count) > 0;
+
+        if (hasBid && auction.last_bid_time) {
+            // case 1: Sudah ada bid -> Pakai Rule 15 Detik (Abaikan end_time asli)
+            const lastBidTime = new Date(auction.last_bid_time).getTime();
+            targetTime = lastBidTime + 15000;
+        } else {
+            // case 2: Belum ada bid -> Pakai Rule Jadwal Asli
+            targetTime = new Date(auction.end_time).getTime();
+        }
+      } else {
+        // Status Scheduled
         targetTime = new Date(auction.start_time).getTime();
       }
       const diff = targetTime - now;

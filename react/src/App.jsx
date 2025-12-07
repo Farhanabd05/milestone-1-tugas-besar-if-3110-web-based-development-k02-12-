@@ -5,17 +5,44 @@ import AuctionDetail from './pages/AuctionDetail';
 import CreateAuction from './pages/CreateAuction';
 import Toast from './components/Toast';
 import { useAuctionWebSocket } from './hooks/useAuctionWebSocket';
+import { subscribeUserToPush } from './utils/pushNotification';
 
 function App() {
   const [role, setRole] = useState(null);
+  const [currentUserId, setCurrentUserId] = useState(null);
   const { socket } = useAuctionWebSocket();
   const [toast, setToast] = useState(null);
+  useEffect(() => {
+    // cek user ID ke PHP
+    fetch('/api/get_user_id.php')
+      .then(res => res.json())
+      .then(data => {
+        if (data.success && data.user_id) {
+            setRole(data.role);
+            // cek izin dulu sebelum maksa subscribe
+            if (Notification.permission === 'granted') {
+                // kalau sudah diizinkan sebelumnya, baru kita refresh subscriptionnya
+                subscribeUserToPush(data.user_id);
+            } else if (Notification.permission === 'default') {
+                // kalau statusnya 'default' (belum pernah ditanya), 
+                // jgn tanya sekarang. biarin user klik tombol nanti.
+                console.log("Menunggu user mengaktifkan notifikasi secara manual.");
+            } else {
+                console.log("User telah memblokir notifikasi.");
+            }
+        }
+      })
+      .catch(err => console.error("Gagal cek user:", err));
+  }, []);
   useEffect(() => {
     // Cek role saat aplikasi dimuat
     fetch('/api/get_user_id.php')
       .then(res => res.json())
       .then(data => {
-        if (data.success) setRole(data.role);
+        if (data.success) {
+          setRole(data.role);
+          setCurrentUserId(data.user_id)
+        }
       })
       .catch(err => console.error(err));
   }, []);
@@ -49,6 +76,9 @@ function App() {
         {role === 'SELLER' && (
           <Link to="/create-auction">Create Auction</Link>
         )}
+        <button onClick={() => subscribeUserToPush(currentUserId)}>
+          Aktifkan Notifikasi
+        </button>
       </nav>
       <Routes>
         <Route path="/auctions" element={<AuctionList />} />
