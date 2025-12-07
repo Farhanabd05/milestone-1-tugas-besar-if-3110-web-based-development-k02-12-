@@ -41,3 +41,66 @@ exports.login = async (req, res) => {
         res.status(500).json({message: "Server error!!"});
     }
 };
+
+exports.getAdminById = async (user_id) => {
+    const result = await db.query(
+        'SELECT user_id, email, role, name, address, balance FROM users WHERE user_id = $1',
+        [user_id]
+    );
+
+    if (result.rows.length === 0) return null;
+    return result.rows[0];
+};
+
+// Untuk dashboard
+exports.getAllUsersWithFeatures = async () => {
+    const result = await db.query(`
+        SELECT 
+            u.user_id,
+            u.email,
+            u.name,
+            u.role,
+            u.address,
+            u.balance,
+            u.created_at,
+            u.updated_at,
+            f.feature_name,
+            f.is_enabled,
+            f.reason,
+            f.updated_at AS feature_updated_at
+        FROM users u
+        LEFT JOIN feature_access f
+        ON u.user_id = f.user_id
+        WHERE f.user_id IS NOT NULL 
+        AND u.role <> 'ADMIN'
+        ORDER BY u.user_id, f.feature_name
+    `);
+
+    const usersMap = {};
+    result.rows.forEach(row => {
+        if (!usersMap[row.user_id]) {
+            usersMap[row.user_id] = {
+                user_id: row.user_id,
+                email: row.email,
+                name: row.name,
+                role: row.role,
+                address: row.address,
+                balance: row.balance,
+                created_at: row.created_at,
+                updated_at: row.updated_at,
+                features: []
+            };
+        }
+
+        if (row.feature_name) {
+            usersMap[row.user_id].features.push({
+                name: row.feature_name,
+                is_enabled: row.is_enabled,
+                reason: row.reason,
+                updated_at: row.feature_updated_at
+            });
+        }
+    });
+
+    return Object.values(usersMap);
+};
