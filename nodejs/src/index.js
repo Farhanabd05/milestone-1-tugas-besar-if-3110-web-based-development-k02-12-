@@ -3,6 +3,7 @@ const http = require('http');
 const { Server } = require('socket.io');
 require('dotenv').config();
 const pool = require('./config/database');
+const cors = require('cors');
 const webpush = require('web-push');
 const { sendPushNotification } = require('./services/notificationService');
 const app = express();
@@ -29,6 +30,26 @@ pool.query('SELECT NOW()', (err, res) => {
     }
 });
 
+// untuk react
+app.use(cors({
+    origin: 'http://localhost:5173',
+    methods: ['GET','POST'],
+    credentials: true
+}));
+
+// const bcrypt = require("bcrypt");
+
+// const password = "Admin#123-";
+// const saltRounds = 10;
+
+// bcrypt.hash(password, saltRounds, (err, hash) => {
+//   if (err) {
+//     console.error(err);
+//     return;
+//   }
+//   console.log("Hashed password to put in DB:", hash);
+// });
+
 // Middleware
 app.use(express.json());
 
@@ -37,6 +58,9 @@ const auctionRoutes = require('./routes/auctionRoutes');
 const chatRoutes = require('./routes/chatRoutes');
 app.use('/', auctionRoutes);
 app.use('/', chatRoutes);
+
+const adminRoutes = require("./routes/adminRoutes");
+app.use("/admin", adminRoutes);
 
 // Test endpoint
 app.get('/health', (req, res) => {

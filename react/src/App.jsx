@@ -8,6 +8,9 @@ import { useAuctionWebSocket } from './hooks/useAuctionWebSocket';
 import Chat from './pages/Chat';
 import { subscribeUserToPush } from './utils/pushNotification';
 
+import Login from './pages/Login';
+import Dashboard from './pages/Dashboard';
+
 function App() {
   const [role, setRole] = useState(null);
   const [currentUserId, setCurrentUserId] = useState(null);
@@ -81,83 +84,23 @@ function App() {
             onClose={() => setToast(null)} 
           />
         )}
-        <nav style={{ 
-            padding: '15px 20px', 
-            background: '#fff', 
-            borderBottom: '1px solid #ddd', 
-            margin: 0,
-            display: 'flex',
-            alignItems: 'center',
-            gap: '20px',
-            boxShadow: '0 2px 4px rgba(0,0,0,0.05)',
-            flexShrink: 0
-        }}>
-          <a 
-            href="http://localhost:8082/discovery.php" 
-            style={{ 
-              textDecoration: 'none', 
-              color: '#00AA5B', 
-              fontWeight: 'bold', 
-              fontSize: '1.2em',
-              display: 'flex',
-              alignItems: 'center',
-              gap: '5px'
-            }}
-          >
+        <nav>
+          <a href="http://localhost:8082/discovery.php">
             ← Home (PHP)
           </a>
 
           <div style={{ width: '1px', height: '20px', background: '#ccc' }}></div>
 
-          <Link 
-            to="/auctions" 
-            style={{ 
-              textDecoration: 'none', 
-              color: '#333', 
-              fontWeight: '500',
-              display: 'flex',
-              alignItems: 'center',
-              gap: '5px',
-              transition: 'color 0.2s'
-            }}
-            onMouseOver={(e) => e.target.style.color = '#00AA5B'}
-            onMouseOut={(e) => e.target.style.color = '#333'}
-          >
+          <Link to="/auctions">
             🏛️ Daftar Lelang
           </Link>
           
-          <Link 
-            to="/chat" 
-            style={{ 
-              textDecoration: 'none', 
-              color: '#333', 
-              fontWeight: '500',
-              display: 'flex',
-              alignItems: 'center',
-              gap: '5px',
-              transition: 'color 0.2s'
-            }}
-            onMouseOver={(e) => e.target.style.color = '#00AA5B'}
-            onMouseOut={(e) => e.target.style.color = '#333'}
-          >
+          <Link to="/chat">
             💬 Chat
           </Link>
 
           {role === 'SELLER' && (
-            <Link 
-              to="/create-auction" 
-              style={{ 
-                textDecoration: 'none', 
-                color: '#333', 
-                fontWeight: '500',
-                display: 'flex',
-                alignItems: 'center',
-                gap: '5px',
-                transition: 'color 0.2s'
-              }}
-              onMouseOver={(e) => e.target.style.color = '#00AA5B'}
-              onMouseOut={(e) => e.target.style.color = '#333'}
-            >
+            <Link to="/create-auction" >
               ➕ Buat Lelang
             </Link>
           )}
@@ -168,6 +111,8 @@ function App() {
 
         <div style={{ flex: 1, margin: 0, padding: 0, overflow: 'hidden' }}>
           <Routes>
+            <Route path="/login" element={<Login />} />
+            <Route path="/dashboard" element={<Dashboard />} />
             <Route path="/chat" element={<Chat />} />
             <Route path="/auctions" element={<AuctionList />} />
             <Route path="/auction/:id" element={<AuctionDetail />} />
