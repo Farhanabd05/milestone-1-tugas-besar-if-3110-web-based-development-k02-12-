@@ -53,11 +53,28 @@ exports.getAdminById = async (user_id) => {
 };
 
 // Untuk dashboard
-exports.getAllUsersWithFeatures = async (limit, offset) => {
+exports.getAllUsersWithFeatures = async (limit, offset, search="", roles = []) => {
+    const params = [];
+    let whereClause = ["u.role <> 'ADMIN'"];
+
+    if(search){
+        params.push(`%${search}%`);
+        params.push(`%${search}%`);
+        whereClause.push(`(u.name ILIKE $${params.length - 1} OR u.email ILIKE $${params.length})`);
+    }
+    if(roles.length > 0){
+        const rolePlaceholders = roles.map((_, i) => `$${params.length + i + 1}`).join(", ");
+        params.push(...roles);
+        whereClause.push(`u.role IN (${rolePlaceholders})`);
+    }
+    const whereQuery = whereClause.length ? "WHERE " + whereClause.join(" AND ") : "";
+
     const countResult = await db.query(`
-        SELECT COUNT(*) AS total FROM users WHERE role <> 'ADMIN'
-    `);
+        SELECT COUNT(*) AS total FROM users u ${whereQuery}
+    `, params);
     const total = parseInt(countResult.rows[0].total, 10);
+
+    params.push(limit, offset);
 
     const result = await db.query(`
         SELECT 
@@ -76,11 +93,10 @@ exports.getAllUsersWithFeatures = async (limit, offset) => {
         FROM users u
         LEFT JOIN feature_access f
         ON u.user_id = f.user_id
-        WHERE f.user_id IS NOT NULL 
-        AND u.role <> 'ADMIN'
+        ${whereQuery}
         ORDER BY u.user_id, f.feature_name
-        LIMIT $1 OFFSET $2
-    `, [limit, offset]);
+        LIMIT $${params.length-1} OFFSET $${params.length}
+    `, params);
 
     const usersMap = {};
     result.rows.forEach(row => {

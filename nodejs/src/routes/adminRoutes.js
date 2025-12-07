@@ -27,12 +27,18 @@ router.get("/dashboard", verifyJWT, (req, res) => {
 
 // Ambil user dan featurenya
 router.get("/users", verifyJWT, async (req, res) => {
+    // pagination
     const page = parseInt(req.query.page) || 1;
     const limit = 10;
     const offset = (page-1)*limit;
 
+    // search and filter
+    const search = req.query.search || "";
+    let roles = req.query.roles || "";
+    roles = roles ? roles.split(",") : [];
+
     try {
-        const { users, total } = await adminController.getAllUsersWithFeatures(limit, offset);
+        const { users, total } = await adminController.getAllUsersWithFeatures(limit, offset, search, roles);
         res.json({ users, page, limit, total });
     } catch (err) {
         console.error(err);
