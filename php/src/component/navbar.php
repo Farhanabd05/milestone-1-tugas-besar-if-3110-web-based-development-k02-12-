@@ -46,6 +46,9 @@
                     History
                 </a>
             </li>
+            <li>
+                <a href="http://localhost:5173/chat" target="_blank">💬 Chat</a>
+            </li>
             <li class="nav-balance-desktop">
                  <div class="nav-balance">
                     <span class="balance-amount" data-balance="<?= $balance ?>">Rp<?= number_format($balance, 0, ',', '.') ?></span>
@@ -61,6 +64,9 @@
             <li><a href="/dashboard.php">Dashboard</a></li>
             <li><a href="/product_management.php">Produk</a></li>
             <li><a href="/order_management.php">Orders</a></li>
+            <li>
+                <a href="http://localhost:5173/chat" target="_blank">💬 Chat</a>
+            </li>
             <li>
                 <div class="nav-balance">
                     <span>💰 Saldo:</span>
@@ -85,6 +91,9 @@
                  <li>
                      <a href="/order_history.php">History</a>
                  </li>
+                 <li>
+                     <a href="http://localhost:5173/chat" target="_blank">💬 Chat</a>
+                 </li>
                  <li><a href="/profile.php">Profil</a></li> 
                  <li><a href="#" class="btn-logout" onclick="logout()">Keluar</a></li>
      
@@ -92,6 +101,9 @@
                  <li><a href="/dashboard.php">Dashboard</a></li>
                  <li><a href="/product_management.php">Produk</a></li>
                  <li><a href="/order_management.php">Orders</a></li>
+                 <li>
+                     <a href="http://localhost:5173/chat" target="_blank">💬 Chat</a>
+                 </li>
                  <li>
                      <div class="nav-balance">
                          <span>💰 Saldo:</span>
