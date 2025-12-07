@@ -479,49 +479,5 @@ INSERT INTO auctions (
   NOW()
 );
 
-INSERT INTO auctions (
-  product_id, 
-  seller_id, 
-  starting_price, 
-  current_price, 
-  status, 
-  start_time, 
-  end_time,
-  last_bid_time,
-  created_at
-) VALUES (
-  1,                    -- Product: T-Shirt milik seller 21
-  21,                   -- Seller: Wirda Palastri
-  60000,                -- Starting price: Rp 50,000
-  60000,                -- Current price: Rp 50,000 (belum ada bid)
-  'active',             -- Status: active (siap di-bid)
-  NOW() - INTERVAL '5 minutes',  -- Sudah start 5 menit lalu
-  NOW() + INTERVAL '10 minutes', -- Akan end 10 menit lagi
-  NOW(),                -- Last bid time: sekarang
-  NOW()
-);
-
-INSERT INTO auctions (
-  product_id, 
-  seller_id, 
-  starting_price, 
-  current_price, 
-  status, 
-  start_time, 
-  end_time,
-  last_bid_time,
-  created_at
-) VALUES (
-  1,                    -- Product: T-Shirt milik seller 21
-  21,                   -- Seller: Wirda Palastri
-  60000,                -- Starting price: Rp 50,000
-  60000,                -- Current price: Rp 50,000 (belum ada bid)
-  'active',             -- Status: active (siap di-bid)
-  NOW() + INTERVAL '5 minutes',  -- Sudah start 5 menit lalu
-  NOW() + INTERVAL '10 minutes', -- Akan end 10 menit lagi
-  NOW(),                -- Last bid time: sekarang
-  NOW()
-);
-
 --- 9. MEMBUAT INDEKS FTS ---
 CREATE INDEX IF NOT EXISTS idx_product_search ON Product USING GIN (search_vector);

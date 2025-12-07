@@ -95,7 +95,15 @@ try {
     ]);
     
     $auction_id = $pdo->lastInsertId();
-    
+    // beri jeda 0.5 detik agar DB sempat commit sebelum dibaca Node.js
+    usleep(500000);
+    // panggil node js untuk broadcast update, biar gk perlu refresh manual
+    $ch = curl_init('http://nodejs:3001/internal/trigger-refresh');
+    curl_setopt($ch, CURLOPT_POST, 1);
+    curl_setopt($ch, CURLOPT_RETURNTRANSFER, true);
+    curl_setopt($ch, CURLOPT_TIMEOUT_MS, 500); 
+    curl_exec($ch);
+    curl_close($ch);
     echo json_encode([
         'success' => true,
         'message' => 'Auction created successfully',

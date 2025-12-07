@@ -440,10 +440,17 @@ auctionNamespace.on('connection', async (socket) => {
 
             // Broadcast to all users
             auctionNamespace.to(`auction-${auctionId}`).emit('bid-placed', {
-            auctionId: auctionId,
-            bidAmount: newBidAmount,
-            bidderId: socket.userId,
-            timestamp: savedBid.bid_time
+              auctionId: auctionId,
+              bidAmount: newBidAmount,
+              bidderId: socket.userId,
+              timestamp: savedBid.bid_time
+            });
+            // bc ke room LIST (Halaman Depan/Dashboard)
+            // ini yang bikin timer di card lelang kereset jadi 15 detik lagi
+            auctionNamespace.to('auction-list').emit('auction-updated', {
+                auctionId: auctionId,
+                current_price: newBidAmount,
+                last_bid_time: savedBid.bid_time
             });
 
             // Confirm to bidder
@@ -479,6 +486,16 @@ process.on('SIGTERM', () => {
   console.log('SIGTERM received, stopping transition checker...');
   auctionService.stopTransitionChecker();
   process.exit(0);
+});
+
+app.post('/internal/trigger-refresh', (req, res) => {
+    console.log("🔄 Received refresh trigger from PHP");
+    
+    // Kirim sinyal ke semua client yang ada di halaman List
+    const auctionNamespace = io.of('/auction');
+    auctionNamespace.to('auction-list').emit('refresh-list');
+    
+    res.json({ success: true });
 });
 
 server.listen(PORT, () => {
