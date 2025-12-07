@@ -7,6 +7,7 @@ services:
     volumes:
       - ./php/src:/var/www/html
       - ./nginx.conf:/etc/nginx/conf.d/default.conf
+      - ./react/dist:/var/www/react-dist
     depends_on:
       - php
       - database  

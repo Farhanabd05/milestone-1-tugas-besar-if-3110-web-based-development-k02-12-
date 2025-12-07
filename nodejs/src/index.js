@@ -29,7 +29,9 @@ app.use(express.json());
 
 // Routes
 const auctionRoutes = require('./routes/auctionRoutes');
+const chatRoutes = require('./routes/chatRoutes');
 app.use('/', auctionRoutes);
+app.use('/', chatRoutes);
 
 // Test endpoint
 app.get('/health', (req, res) => {
@@ -463,6 +465,52 @@ auctionNamespace.on('connection', async (socket) => {
 
     socket.on('disconnect', () => {
         console.log('Client disconnected:', socket.id);
+    });
+});
+
+// ===== NAMESPACE CHAT =====
+const chatNamespace = io.of('/chat');
+
+chatNamespace.on('connection', (socket) => {
+    console.log(`💬 User connected to chat: ${socket.id}`);
+
+    // 1. Join Room Chat
+    socket.on('join_room', (roomId) => {
+        socket.join(`room_${roomId}`);
+        console.log(`User ${socket.id} joined chat room_${roomId}`);
+    });
+
+    // 2. Kirim Pesan
+    socket.on('send_message', async (data) => {
+        // data = { roomId, senderId, message }
+        console.log('New Message:', data);
+
+        try {
+            // Simpan ke Database
+            const query = `
+                INSERT INTO chat_messages (room_id, sender_id, message_text, created_at) 
+                VALUES ($1, $2, $3, NOW()) 
+                RETURNING *
+            `;
+            const result = await pool.query(query, [data.roomId, data.senderId, data.message]);
+            const savedMessage = result.rows[0];
+
+            // Kirim balik ke SEMUA orang di room tersebut (termasuk pengirim biar UI update)
+            chatNamespace.to(`room_${data.roomId}`).emit('receive_message', savedMessage);
+
+        } catch (err) {
+            console.error('Save message failed:', err);
+            socket.emit('message_error', { message: 'Failed to send message' });
+        }
+    });
+
+    // 3. Typing Indicator (Bonus UX)
+    socket.on('typing', (data) => {
+        socket.to(`room_${data.roomId}`).emit('partner_typing', data.isTyping);
+    });
+
+    socket.on('disconnect', () => {
+        console.log(`💬 User disconnected from chat: ${socket.id}`);
     });
 });
 

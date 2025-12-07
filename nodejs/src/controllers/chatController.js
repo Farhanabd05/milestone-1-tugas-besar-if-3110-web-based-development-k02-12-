@@ -1,0 +1,109 @@
+const pool = require('../config/database');
+
+const getChatRooms = async (req, res) => {
+  const { userId } = req.query;
+
+  try {
+    const query = `
+      SELECT 
+        cr.id as room_id,
+        CASE 
+          WHEN cr.buyer_id = $1 THEN s.store_name 
+          ELSE u.name 
+        END as partner_name,
+        CASE 
+          WHEN cr.buyer_id = $1 THEN s.store_logo_path 
+          ELSE 'placeholder.png' -- Atau foto profil buyer jika ada
+        END as partner_image,
+        m.message_text as last_message,
+        m.created_at as last_message_time,
+        (SELECT COUNT(*) FROM chat_messages WHERE room_id = cr.id AND is_read = FALSE AND sender_id != $1) as unread_count
+      FROM chat_rooms cr
+      JOIN Users u ON cr.buyer_id = u.user_id
+      JOIN Store s ON cr.store_id = s.store_id
+      LEFT JOIN LATERAL (
+        SELECT message_text, created_at 
+        FROM chat_messages 
+        WHERE room_id = cr.id 
+        ORDER BY created_at DESC 
+        LIMIT 1
+      ) m ON true
+      WHERE cr.buyer_id = $1 OR s.user_id = $1 -- Cek apakah user adalah Buyer atau Seller di room ini
+      ORDER BY m.created_at DESC NULLS LAST
+    `;
+
+    const result = await pool.query(query, [userId]);
+    res.json({ success: true, data: result.rows });
+
+  } catch (error) {
+    console.error('Get chat rooms error:', error);
+    res.status(500).json({ success: false, message: 'Server error' });
+  }
+};
+
+// 2. Mendapatkan riwayat pesan dalam satu room
+const getChatMessages = async (req, res) => {
+  const { roomId } = req.params;
+  const { userId } = req.query; 
+
+  try {
+    const verify = await pool.query(
+      `SELECT * FROM chat_rooms cr JOIN Store s ON cr.store_id = s.store_id 
+       WHERE cr.id = $1 AND (cr.buyer_id = $2 OR s.user_id = $2)`,
+      [roomId, userId]
+    );
+
+    if (verify.rows.length === 0) {
+      return res.status(403).json({ success: false, message: 'Unauthorized' });
+    }
+
+    const query = `
+      SELECT id, sender_id, message_text, is_read, created_at 
+      FROM chat_messages 
+      WHERE room_id = $1 
+      ORDER BY created_at ASC
+    `;
+    
+    const result = await pool.query(query, [roomId]);
+    res.json({ success: true, data: result.rows });
+
+  } catch (error) {
+    console.error('Get messages error:', error);
+    res.status(500).json({ success: false, message: 'Server error' });
+  }
+};
+
+// 3. Mulai Chat Baru (Get or Create Room)
+const initiateChat = async (req, res) => {
+  const { buyerId, storeId } = req.body;
+
+  try {
+    // 1. Cek apakah room sudah ada
+    const checkQuery = `
+      SELECT id FROM chat_rooms 
+      WHERE buyer_id = $1 AND store_id = $2
+    `;
+    const checkResult = await pool.query(checkQuery, [buyerId, storeId]);
+
+    if (checkResult.rows.length > 0) {
+      // Room sudah ada, kembalikan ID-nya
+      return res.json({ success: true, roomId: checkResult.rows[0].id });
+    }
+
+    // 2. Jika belum ada, buat baru
+    const insertQuery = `
+      INSERT INTO chat_rooms (buyer_id, store_id, created_at) 
+      VALUES ($1, $2, NOW()) 
+      RETURNING id
+    `;
+    const insertResult = await pool.query(insertQuery, [buyerId, storeId]);
+    
+    res.json({ success: true, roomId: insertResult.rows[0].id });
+
+  } catch (error) {
+    console.error('Initiate chat error:', error);
+    res.status(500).json({ success: false, message: 'Server error' });
+  }
+};
+
+module.exports = { getChatRooms, getChatMessages, initiateChat };
