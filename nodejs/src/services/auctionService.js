@@ -157,7 +157,16 @@ class AuctionService {
         await this.cancelAuctionStr(auctionId, 'Invalid time configuration');
         return;
       }
+      const activeAuctionCheck = await pool.query(`
+        SELECT id FROM auctions 
+        WHERE seller_id = $1 AND status = 'active' AND id != $2
+      `, [auction.seller_id, auctionId]);
 
+      if (activeAuctionCheck.rows.length > 0) {
+        console.log(`⏳ Seller ${auction.seller_id} is busy with another auction. Postponing start for Auction ${auctionId}.`);
+        return;
+      }
+      
       // All checks passed - start auction
       await pool.query(`
         UPDATE auctions 
