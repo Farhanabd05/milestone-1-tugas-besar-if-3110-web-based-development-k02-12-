@@ -38,8 +38,9 @@ router.get("/users", verifyJWT, async (req, res) => {
     roles = roles ? roles.split(",") : [];
 
     try {
+        const globalFeatures = await adminController.getGlobalFeatures();
         const { users, total } = await adminController.getAllUsersWithFeatures(limit, offset, search, roles);
-        res.json({ users, page, limit, total });
+        res.json({ users, page, limit, total, globalFeatures });
     } catch (err) {
         console.error(err);
         res.status(500).json({ message: "Server error" });

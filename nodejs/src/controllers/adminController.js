@@ -126,3 +126,13 @@ exports.getAllUsersWithFeatures = async (limit, offset, search="", roles = []) =
 
     return {users: Object.values(usersMap), total};
 };
+
+exports.getGlobalFeatures = async() => {
+    const result = await db.query(`
+        SELECT feature_name, is_enabled, reason, updated_at
+        FROM feature_access
+        WHERE user_id IS NULL
+        ORDER BY feature_name
+    `);
+    return result.rows;
+};

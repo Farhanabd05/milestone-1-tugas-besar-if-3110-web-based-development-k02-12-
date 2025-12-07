@@ -12,6 +12,8 @@ export default function UsersList() {
     const [search, setSearch] = useState("");
     const [roles, setRoles] = useState([]);
 
+    const [globalFeatures, setGlobalFeatures]  = useState([]);
+
     const fetchUsers = async (page, search="", roles=[]) => {
         setLoading(true);
         setError("");
@@ -32,7 +34,8 @@ export default function UsersList() {
 
             const data = await res.json();
             setUsers(data.users);
-
+            setGlobalFeatures(data.globalFeatures || []);
+            
             // Calculate total pages
             setTotalPages(Math.ceil(data.total / limit));
         } catch (err) {
@@ -72,6 +75,19 @@ export default function UsersList() {
 
     return (
         <div>
+            {globalFeatures.length > 0 && (
+                <div style={{ marginBottom: "1rem", padding: "1rem", background: "#f0f0f0", borderRadius: "0.5rem" }}>
+                    <h4>Global Feature Flags</h4>
+                    <ul>
+                        {globalFeatures.map(f => (
+                            <li key={f.feature_name}>
+                                {f.feature_name} - {f.is_enabled ? "Enabled" : "Disabled"}
+                                {f.reason ? ` (Reason: ${f.reason})` : ""}
+                            </li>
+                        ))}
+                    </ul>
+                </div>
+            )}
             <div style={{ marginBottom: "1rem" }}>
                 <input
                     type="text"
