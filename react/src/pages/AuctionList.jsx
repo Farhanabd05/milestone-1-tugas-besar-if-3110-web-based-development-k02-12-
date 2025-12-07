@@ -1,6 +1,7 @@
 import { useState, useEffect, useCallback } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useAuctionWebSocket } from '../hooks/useAuctionWebSocket';
+import AuctionCard from '../components/AuctionCard';
 
 function AuctionList() {
   const navigate = useNavigate();
@@ -10,6 +11,7 @@ function AuctionList() {
   const [totalPages, setTotalPages] = useState(1);
   const [search, setSearch] = useState('');
   const [loading, setLoading] = useState(false);
+  const [serverOffset, setServerOffset] = useState(0);
   const { socket, authenticated } = useAuctionWebSocket();
   const LIMIT = 10;
 
@@ -25,10 +27,26 @@ function AuctionList() {
 
     return () => clearTimeout(timer);
   }, [search]);
-  
-  // Fetch auctions
-  const fetchAuctions = useCallback(async () => {
-    setLoading(true);
+  // ambil waktu server untuk sinkronisasi timer
+  useEffect(() => {
+    const fetchServerTime = async () => {
+      try {
+        const res = await fetch('/api/node/server-time');
+        const data = await res.json();
+        if (data.serverTime) {
+          // hitung selisih waktu server dan waktu lokal user
+          setServerOffset(data.serverTime - Date.now());
+        }
+      } catch (e) {
+        console.error("Gagal sinkronisasi waktu server:", e);
+      }
+    };
+    fetchServerTime();
+  }, []);
+    // Fetch auctions (terima param isbackground default false)
+  const fetchAuctions = useCallback(async (isBackground = false) => {
+    // kalau background fethc, jangan set loading true (biar gk kedip)
+    if (!isBackground) setLoading(true);
     try {
       const params = new URLSearchParams({
         status: activeTab,
@@ -43,13 +61,61 @@ function AuctionList() {
       if (data.success) {
         setAuctions(data.data);
         setTotalPages(data.totalPages || 1);
-	}
+	    }
     } catch (error) {
       console.error('Failed to fetch auctions:', error);
     } finally {
-		setLoading(false);
+		  if (!isBackground) setLoading(false);
     }
   }, [activeTab, page, searchDebounce]);
+
+  // listern realtime update dari server
+  useEffect(() => {
+    if (!socket) return;
+
+    // join room khusus update list
+    // (Cek log nodejs: harus muncul "Received join-auction-list event")
+    socket.emit('join-auction-list');
+
+    // fungsi penanganan saat ada data baru masuk
+    const handleAuctionUpdate = (data) => {
+      setAuctions(prevAuctions => 
+        prevAuctions.map(auction => {
+          if (String(auction.id) === String(data.auctionId)) {
+            return {
+              ...auction,
+              // Update field yang mungkin berubah
+              current_price: data.current_price !== undefined ? data.current_price : auction.current_price,
+              bidder_count: data.bidder_count !== undefined ? data.bidder_count : auction.bidder_count,
+              last_bid_time: data.last_bid_time !== undefined ? data.last_bid_time : auction.last_bid_time,
+              
+              // Update Status & Waktu (jika ada di data paket)
+              status: data.status || auction.status,
+              end_time: data.end_time || auction.end_time,
+              start_time: data.start_time || auction.start_time
+            };
+          }
+          return auction;
+        })
+      );
+    };
+
+    const handleRefreshList = () => {
+        console.log("📥 Refresh signal received, fetching new data...");
+        fetchAuctions(true); // Panggil fetch dengan mode background (biar ga loading spin)
+    };
+
+    // Pasang telinga untuk event 'auction-updated'
+    socket.on('auction-updated', handleAuctionUpdate);
+    // ini utk pas create auction
+    socket.on('refresh-list', handleRefreshList);
+    // Bersih-bersih saat pindah halaman
+    return () => {
+      socket.off('auction-updated', handleAuctionUpdate);
+      socket.off('refresh-list', handleRefreshList);
+      socket.emit('leave-auction-list');
+    };
+  }, [socket, fetchAuctions]);
   
   useEffect(() => {
     fetchAuctions();
@@ -169,8 +235,8 @@ function AuctionList() {
             key={auction.id} 
             auction={auction} 
             onClick={() => navigate(`/auction/${auction.id}`)}
-            // Tambahkan ini: Refresh data ketika timer kartu habis
-            onTimerEnd={() => fetchAuctions()} 
+            onTimerEnd={() => fetchAuctions(true)} 
+            serverOffset={serverOffset} // server offset dari app
           />
         ))}
       </div>
@@ -197,101 +263,6 @@ function AuctionList() {
           </button>
         </div>
       )}
-    </div>
-  );
-}
-
-function AuctionCard({ auction, onClick, onTimerEnd}) {
-  const [timeLeft, setTimeLeft] = useState(null);
-
-  useEffect(() => {
-    const calculateTimeLeft = () => {
-      const now = Date.now();
-      const endTime = new Date(auction.status === 'active' ? auction.end_time : auction.start_time).getTime();
-      const remaining = endTime - now;
-      
-      if (remaining <= 0) {
-        setTimeLeft(0);
-		if (auction.status === 'scheduled' && onTimerEnd) {
-             onTimerEnd(); 
-        }
-        return;
-      }
-      
-      setTimeLeft(remaining);
-    };
-
-    // Initial calculation
-    calculateTimeLeft();
-
-    // Update every second
-    const timer = setInterval(calculateTimeLeft, 1000);
-
-    return () => clearInterval(timer);
-  }, [auction.end_time, auction.start_time]);
-
-  const formatTime = (ms) => {
-    if (ms === null || ms <= 0) return '00:00:00';
-    
-    const totalSeconds = Math.floor(ms / 1000);
-    const hours = Math.floor(totalSeconds / 3600);
-    const minutes = Math.floor((totalSeconds % 3600) / 60);
-    const seconds = totalSeconds % 60;
-
-    return `${hours.toString().padStart(2, '0')}:${minutes.toString().padStart(2, '0')}:${seconds.toString().padStart(2, '0')}`;
-  };
-
-  const isActive = auction.status === 'active';
-
-  return (
-    <div 
-      onClick={onClick}
-      style={{
-        border: '1px solid #ddd',
-        borderRadius: '8px',
-        padding: '15px',
-        cursor: 'pointer',
-        transition: 'box-shadow 0.3s',
-      }}
-      onMouseEnter={(e) => e.currentTarget.style.boxShadow = '0 4px 8px rgba(0,0,0,0.2)'}
-      onMouseLeave={(e) => e.currentTarget.style.boxShadow = 'none'}
-    >
-      <img 
-        src={auction.main_image_path || '/placeholder.png'} 
-        alt={auction.product_name}
-        style={{ width: '100%', height: '150px', objectFit: 'cover', borderRadius: '4px' }}
-      />
-      
-      <h3 style={{ margin: '10px 0', fontSize: '16px' }}>
-        {auction.product_name}
-      </h3>
-      
-      <p style={{ color: '#666', fontSize: '14px', margin: '5px 0' }}>
-        {auction.store_name}
-      </p>
-      
-      <p style={{ fontWeight: 'bold', color: '#1976d2', margin: '10px 0' }}>
-        {isActive 
-          ? `Current Bid: Rp ${parseInt(auction.current_price).toLocaleString()}`
-          : `Starting Price: Rp ${parseInt(auction.starting_price).toLocaleString()}`
-        }
-      </p>
-      
-      <p style={{ fontSize: '14px', color: '#666' }}>
-        {auction.bidder_count} bidders
-      </p>
-      
-      {/* Countdown */}
-      <p style={{ 
-        fontSize: '14px', 
-        fontWeight: 'bold',
-        color: timeLeft !== null && timeLeft < 60000 ? '#f44336' : '#ff9800' 
-      }}>
-        {isActive 
-          ? `Ends in: ${formatTime(timeLeft)}`
-          : `Starts in: ${formatTime(timeLeft)}`
-        }
-      </p>
     </div>
   );
 }

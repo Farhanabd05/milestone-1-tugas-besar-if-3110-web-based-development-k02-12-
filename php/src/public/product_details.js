@@ -106,7 +106,28 @@ document.addEventListener("DOMContentLoaded", ()=>{
                     return;
                 }
 
-                const { session, product, categories, store, cart } = data;
+                const { session, product, categories, store, cart, auction } = data;
+                const REACT_URL = "http://localhost:5173";
+                let auctionHtml = '';
+
+                if (auction) {
+                    const isLive = auction.status === 'active';
+                    const label = isLive ? '🔴 SEDANG DILELANG' : '📅 AKAN DILELANG';
+                    const color = isLive ? '#d32f2f' : '#1976d2'; // merah jika live, biru jika scheduled
+
+                    auctionHtml = `
+                        <div style="margin: 15px 0; padding: 15px; border: 1px solid ${color}; border-radius: 8px; background-color: #fffafa;">
+                            <div style="color: ${color}; font-weight: bold; margin-bottom: 5px;">${label}</div>
+                            <div style="font-size: 14px; margin-bottom: 10px;">
+                                Mulai dari: <strong>Rp${Number(auction.starting_price).toLocaleString('id-ID')}</strong>
+                            </div>
+                            <a href="${REACT_URL}/auction/${auction.id}" 
+                            style="display: block; width: 100%; padding: 10px; background-color: ${color}; color: white; text-align: center; border-radius: 5px; text-decoration: none; font-weight: bold;">
+                            Ikuti Lelang Sekarang ➔
+                            </a>
+                        </div>
+                    `;
+                }
 
                 // Build categories HTML
                 const categoriesHTML = categories && categories.length > 0 
@@ -135,7 +156,7 @@ document.addEventListener("DOMContentLoaded", ()=>{
                             </div>
 
                             <div class="price" aria-label="Harga produk">Rp${Number(product.price || 0).toLocaleString('id-ID')}</div>
-                            
+                            ${auctionHtml}
                             <div class="stock">
                                 Stok: <span>${product.stock > 0 ? product.stock : 'Habis'}</span>
                             </div>
@@ -169,11 +190,10 @@ document.addEventListener("DOMContentLoaded", ()=>{
                     const productInfoDiv = container.querySelector('.product-info');
                     productInfoDiv.innerHTML += `
                             <div class="cart-actions">
-                                <button id="cart-btn" class="btn-add-cart" data-product-id="${product.product_id}">
-                                    Tambahkan ke Keranjang
-                                </button>
-                                <button id="redirect-to-cart-btn" class="btn-view-cart" onclick="window.location.href='/cart.php'">
-                                    Lihat Keranjang
+                                <button class="btn-add-cart" id="add-to-cart">Tambah ke Keranjang</button>
+                                <button class="btn-view-cart" onclick="window.location.href='/cart.php'">Lihat Keranjang</button>
+                                <button class="btn-chat" id="btn-chat-seller" data-store-id="${store.store_id}">
+                                    💬 Chat Penjual
                                 </button>
                             </div>
                         `;
@@ -249,6 +269,74 @@ document.addEventListener("DOMContentLoaded", ()=>{
                             product_id: productIdFromButton,
                             quantity: quantity
                         }));
+                    });
+                }
+
+                // === TAMBAHKAN EVENT LISTENER UNTUK TOMBOL CHAT ===
+                const btnChatSeller = document.getElementById('btn-chat-seller');
+                if (btnChatSeller) {
+                    btnChatSeller.addEventListener('click', async function() {
+                        const storeId = this.getAttribute('data-store-id');
+                        
+                        // Disable tombol sementara
+                        btnChatSeller.disabled = true;
+                        const originalText = btnChatSeller.textContent;
+                        btnChatSeller.textContent = '⏳ Memuat...';
+                        
+                        try {
+                            // 1. Ambil user ID dari session
+                            const userRes = await fetch('/api/get_user_id.php');
+                            const userData = await userRes.json();
+                            
+                            if (!userData.user_id) {
+                                showToast('Anda harus login terlebih dahulu', 3000);
+                                setTimeout(() => {
+                                    window.location.href = '/login.php';
+                                }, 1500);
+                                return;
+                            }
+
+                            // 2. Cek apakah user adalah pemilik toko sendiri
+                            // Ambil seller_user_id dari data store
+                            const sellerUserId = store.user_id || product.seller_user_id;
+                            if (String(userData.user_id) === String(sellerUserId)) {
+                                showToast('Anda tidak bisa chat dengan toko sendiri!', 3000);
+                                btnChatSeller.disabled = false;
+                                btnChatSeller.textContent = originalText;
+                                return;
+                            }
+
+                            // 3. Panggil API untuk initiate chat
+                            const chatRes = await fetch('/api/node/chats/initiate', {
+                                method: 'POST',
+                                headers: { 'Content-Type': 'application/json' },
+                                body: JSON.stringify({
+                                    buyerId: userData.user_id,
+                                    storeId: storeId
+                                })
+                            });
+
+                            const chatData = await chatRes.json();
+                            
+                            if (chatData.success) {
+                                showToast('Membuka chat...', 1500);
+                                // Redirect ke halaman chat React (buka di tab baru)
+                                setTimeout(() => {
+                                    window.open(`http://localhost:5173/chat?roomId=${chatData.roomId}`, '_blank');
+                                    btnChatSeller.disabled = false;
+                                    btnChatSeller.textContent = originalText;
+                                }, 1000);
+                            } else {
+                                showToast('Gagal memulai chat: ' + (chatData.message || 'Unknown error'), 3000);
+                                btnChatSeller.disabled = false;
+                                btnChatSeller.textContent = originalText;
+                            }
+                        } catch (err) {
+                            console.error('Error starting chat:', err);
+                            showToast('Terjadi kesalahan saat memulai chat', 3000);
+                            btnChatSeller.disabled = false;
+                            btnChatSeller.textContent = originalText;
+                        }
                     });
                 }
 

@@ -1,5 +1,5 @@
 const pool = require('../config/database');
-
+const { sendPushNotification } = require('./notificationService');
 class AuctionService {
   constructor(io) {
     this.io = io;
@@ -32,14 +32,24 @@ class AuctionService {
       }
       const result = await pool.query(`
         SELECT * FROM auctions 
-        WHERE (status = 'scheduled' AND start_time <= NOW())
-          OR (status = 'active' AND (
-            (
-              -- Auction punya bid DAN sudah 15 detik sejak last bid
-              EXISTS (SELECT 1 FROM auction_bids WHERE auction_id = auctions.id)
-              AND last_bid_time < NOW() - INTERVAL '15 seconds'
-            )
-            OR end_time <= NOW()  -- ATAU sudah lewat end_time
+        WHERE 
+          -- Case 1: Waktunya mulai (Scheduled -> Active)
+          (status = 'scheduled' AND start_time <= NOW())
+          OR 
+          -- Case 2: Waktunya selesai (Active -> Ended)
+          (status = 'active' AND (
+             -- OPSI A: Belum ada bid sama sekali DAN Waktu Jadwal Habis
+             (
+                NOT EXISTS (SELECT 1 FROM auction_bids WHERE auction_id = auctions.id)
+                AND end_time <= NOW()
+             )
+             OR 
+             -- OPSI B: Sudah ada bid DAN Sudah lewat 15 detik dari bid terakhir
+             -- (Tanpa peduli end_time asli masih ada atau tidak)
+             (
+                EXISTS (SELECT 1 FROM auction_bids WHERE auction_id = auctions.id)
+                AND last_bid_time < NOW() - INTERVAL '15 seconds'
+             )
           ))
         ORDER BY id
       `);
@@ -70,15 +80,16 @@ class AuctionService {
 
         const namespace = this.io.of('/auction');
         
-        biddersRes.rows.forEach(row => {
+        biddersRes.rows.forEach(async row => {
             // LOG DEBUG 4: Kirim ke room spesifik
             console.log(`👉 Emitting to room: user-${row.bidder_id}`);
             
-            namespace.to(`user-${row.bidder_id}`).emit('notification', {
-                type: 'info', 
-                message: `⏳ Lelang #${auctionId} akan segera berakhir!`, // Pesan pendek dulu
-                auctionId: auctionId
-            });
+            await sendPushNotification(
+                row.bidder_id,
+                'Lelang Segera Berakhir!',
+                `Lelang #${auctionId} akan berakhir dalam 1 menit!`,
+                `/auction/${auctionId}`
+            );
         });
 
         await client.query(`
@@ -157,16 +168,42 @@ class AuctionService {
         await this.cancelAuctionStr(auctionId, 'Invalid time configuration');
         return;
       }
+      const activeAuctionCheck = await pool.query(`
+        SELECT id FROM auctions 
+        WHERE seller_id = $1 AND status = 'active' AND id != $2
+      `, [auction.seller_id, auctionId]);
 
+      if (activeAuctionCheck.rows.length > 0) {
+        console.log(`⏳ Seller ${auction.seller_id} is busy with another auction. Postponing start for Auction ${auctionId}.`);
+        return;
+      }
+      
       // All checks passed - start auction
       await pool.query(`
         UPDATE auctions 
         SET status = 'active', 
-            last_bid_time = NOW() 
+            last_bid_time = NOW(),
+            end_time = end_time + (NOW() - start_time),
+            start_time = NOW()
         WHERE id = $1
       `, [auctionId]);
 
-      console.log(`✅ Auction ${auctionId} started (scheduled → active)`);
+      // Ambil data terbaru untuk dikirim ke frontend
+      const updatedAuctionRes = await pool.query(`SELECT * FROM auctions WHERE id = $1`, [auctionId]);
+      const updatedAuction = updatedAuctionRes.rows[0];
+
+      console.log(`✅ Auction ${auctionId} started (Late start adjusted).`);
+
+      // --- [TAMBAHAN BARU] Broadcast ke Room List ---
+      // Agar status di card berubah jadi 'active' secara real-time
+      this.io.of('/auction').to('auction-list').emit('auction-updated', {
+          auctionId: auctionId,
+          status: 'active',
+          current_price: updatedAuction.current_price,
+          end_time: updatedAuction.end_time,
+          start_time: updatedAuction.start_time,
+          last_bid_time: updatedAuction.last_bid_time
+      });
 
       // Also broadcast to specific auction room
       this.io.of('/auction').to(`auction-${auctionId}`).emit('auction-started', {
@@ -204,12 +241,14 @@ class AuctionService {
       console.error(`Error cancelling auction ${auctionId}:`, error);
     }
   }
+// Gunakan kode ini untuk menggantikan cancelAuction yang lama
   async cancelAuction(auctionId, userId) {
     const client = await pool.connect();
     
     try {
       await client.query('BEGIN');
 
+      // 1. Validasi & Locking (KODE ASLI ANDA - AMAN)
       const auctionRes = await client.query(`
         SELECT * FROM auctions WHERE id = $1 FOR UPDATE
       `, [auctionId]);
@@ -228,6 +267,8 @@ class AuctionService {
         throw new Error('Lelang yang sudah berakhir atau dibatalkan tidak bisa dicancel');
       }
 
+      // 2. Logic Refund
+      // refund hanya perlu untuk highest bidder karena bidder lain sudah direfund saat tersalip (di logic placeBid)
       const highestBidRes = await client.query(`
         SELECT * FROM auction_bids 
         WHERE auction_id = $1 
@@ -244,8 +285,16 @@ class AuctionService {
           SET balance = balance + $1 
           WHERE user_id = $2
         `, [highestBid.bid_amount, highestBid.bidder_id]);
+        
+        // kirim notifikasi personal ke bidder yang di-refund
+        this.io.of('/auction').to(`user-${highestBid.bidder_id}`).emit('notification', {
+            type: 'info',
+            message: `Lelang #${auctionId} dibatalkan penjual. Dana Rp ${highestBid.bid_amount} telah dikembalikan.`,
+            auctionId
+        });
       }
 
+      // update Status DB
       await client.query(`
         UPDATE auctions 
         SET status = 'cancelled', updated_at = NOW() 
@@ -256,10 +305,23 @@ class AuctionService {
       
       console.log(`✅ Auction ${auctionId} cancelled by seller ${userId}`);
       
-      this.io.of('/auction').to(`auction-${auctionId}`).emit('auction-canceled', {
+      // BROADCASTING
+      // kirim ke Room Detail (Biar user yang lagi lihat tau)
+      this.io.of('/auction').to(`auction-${auctionId}`).emit('auction-canceled', { // Typo di event name frontend Anda 'canceled' (satu L)
         auctionId: auctionId,
         message: 'Lelang dibatalkan oleh penjual.'
       });
+
+      // kirim ke Room List 
+      // agar antrian "Waiting for Queue" di lelang berikutnya tahu jalan sudah kosong
+      this.io.of('/auction').to('auction-list').emit('auction-updated', {
+          auctionId: auctionId,
+          status: 'cancelled'
+      });
+
+      // trigger Refresh List
+      // Untuk memastikan kartu pindah tab atau hilang dari view
+      this.io.of('/auction').to('auction-list').emit('refresh-list');
 
       return { success: true };
 
@@ -271,7 +333,6 @@ class AuctionService {
       client.release();
     }
   }
-
   async endAuction(auctionId) {
     try {
       // Get auction with highest bid
@@ -311,11 +372,12 @@ class AuctionService {
       // TODO: Create order if there's a winner
       if (winnerId) {
         await this.createOrder(auctionId, winnerId, auction.current_price);
-        this.io.of('/auction').to(`user-${winnerId}`).emit('notification', {
-            type: 'success', // Toast akan warna Hijau 🎉
-            message: `🎉 Selamat! Anda memenangkan lelang #${auctionId}.`,
-            auctionId: auctionId
-        });
+        await sendPushNotification(
+                winnerId,
+                'Selamat! Anda Menang Lelang 🎉',
+                `Anda memenangkan lelang #${auctionId}. Order Otomatis Dibuat.`,
+                `http://localhost:8082/order_history.php` // Atau link order
+        );
         console.log(`🏆 Win notification sent to User ${winnerId}`);
       }
       // bc ke Room LIST (biar kartu di halaman auction-list hilang/pindah)

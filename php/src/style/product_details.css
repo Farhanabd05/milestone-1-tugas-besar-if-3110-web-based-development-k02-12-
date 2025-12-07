@@ -163,7 +163,7 @@ body {
   gap: 12px;
   margin-top: 24px;
 }
-.btn-add-cart, .btn-view-cart { 
+.btn-add-cart, .btn-view-cart, .btn-chat { 
   flex: 1;
   border: none; 
   padding: 12px 24px; 
@@ -195,6 +195,22 @@ body {
 .btn-view-cart:hover {
   background: #00AA5B;
   color: white; /* Better contrast on hover */
+}
+
+.btn-chat {
+  background-color: #fff;
+  color: #00AA5B;
+  border: 2px solid #00AA5B;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+}
+
+.btn-chat:hover {
+  background-color: #f0fdf4;
+  border-color: #008d4c;
+  color: #008d4c;
 }
 
 @media (max-width: 768px) { 

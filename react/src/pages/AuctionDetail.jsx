@@ -5,6 +5,7 @@ import BidHistory from '../components/BidHistory';
 
 function AuctionDetail() {
   const { id } = useParams();
+  const navigate = useNavigate();
   const [auction, setAuction] = useState(null);
   const [bidAmount, setBidAmount] = useState('');
   const [message, setMessage] = useState('');
@@ -17,7 +18,7 @@ function AuctionDetail() {
   
   const { socket, authenticated } = useAuctionWebSocket();
   const timerRef = useRef(null);
-  const navigate = useNavigate();
+  
   const handleCancelAuction = async () => {
     if (!window.confirm("Apakah Anda yakin? Jika ada penawar, uang mereka akan dikembalikan.")) return;
 
@@ -42,6 +43,41 @@ function AuctionDetail() {
     }
   };
 
+  // === FUNGSI UNTUK MULAI CHAT ===
+  const handleStartChat = async () => {
+    if (!currentUserId || !auction) return;
+
+    // Cek apakah user adalah seller sendiri
+    if (String(currentUserId) === String(auction.seller_id)) {
+      alert("Anda tidak bisa chat dengan diri sendiri!");
+      return;
+    }
+
+    try {
+      // Panggil API Node.js untuk buat/get room
+      const res = await fetch('/api/node/chats/initiate', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          buyerId: currentUserId,
+          storeId: auction.store_id // Pastikan endpoint detail lelang mengembalikan ini
+        })
+      });
+
+      const data = await res.json();
+      
+      if (data.success) {
+        // Redirect ke halaman Chat dengan membawa state roomId
+        navigate('/chat', { state: { activeRoomId: data.roomId } });
+      } else {
+        alert('Gagal memulai chat: ' + (data.message || 'Unknown error'));
+      }
+    } catch (err) {
+      console.error(err);
+      alert('Error connecting to chat server');
+    }
+  };
+
   const fetchUserBalance = useCallback(async () => {
     try {
       const balanceRes = await fetch('/api/get_user_balance.php');
@@ -62,7 +98,7 @@ function AuctionDetail() {
         const auctionData = await auctionRes.json();
         
         if (auctionData.success) {
-          console.log("DEBUG DATA LELANG:", auctionData.data); // <--- LIHAT INI DI CONSOLE
+          console.log("DEBUG DATA LELANG:", auctionData.data);
           console.log("DEBUG WINNER ID:", auctionData.data.winner_id);
           console.log("DEBUG CURRENT USER:", currentUserId);
           setAuction(auctionData.data);
@@ -78,7 +114,6 @@ function AuctionDetail() {
           const profileRes = await fetch('/api/get_user_id.php');
           const profileData = await profileRes.json();
           
-          // Debugging: Cek data profile di console
           console.log("Profile Data:", profileData);
 
           if (profileData && profileData.user_id) {
@@ -103,7 +138,6 @@ function AuctionDetail() {
 
     socket.on('bid-success', (data) => {
       setMessage('Your bid was placed successfully!');
-      // Update balance locally (optimistic)
       if (data.newBalance !== undefined) {
         setUserBalance(data.newBalance);
       }
@@ -114,43 +148,41 @@ function AuctionDetail() {
 
   // 2. COUNTDOWN TIMER LOGIC
   useEffect(() => {
-    if (!auction || !auction.end_time) return;
-
-    const endTime = new Date(auction.end_time).getTime();
+    if (!auction) return;
 
     function updateCountdown() {
       const now = Date.now() + serverOffset;
-      const remaining = endTime - now;
+      let targetTime;
 
-      if (remaining <= 0) {
-        setTimeLeft(0);
-        setAuctionEnded(true);
-        setMessage('Auction has ended!');
-        return; // Stop timer
+      if (parseInt(auction.bidder_count) > 0 && auction.last_bid_time){
+        const lastBidMillis = new Date(auction.last_bid_time).getTime();
+        targetTime = lastBidMillis + 15000;
+      } else {
+        targetTime = new Date(auction.end_time).getTime();
       }
-
+      const remaining = targetTime - now;
+      if (remaining <= 0){
+        // gk langsung setauctionended true di sin jk blm ada konfirm dr server
+        // biarin websocker auction ended yg memfinalisasi status
+        setTimeLeft(0);
+        return;
+      }
       setTimeLeft(remaining);
-      
       // Schedule next update
       timerRef.current = setTimeout(updateCountdown, 1000);
     }
 
-    // Start countdown
     updateCountdown();
 
-    // Cleanup
     return () => {
-      if (timerRef.current) {
-        clearTimeout(timerRef.current);
-      }
+      clearTimeout(timerRef.current);
     };
   }, [auction, serverOffset]);
 
-  // 3. HANDLE PAGE VISIBILITY (sleep/background)
+  // 3. HANDLE PAGE VISIBILITY
   useEffect(() => {
     const handleVisibilityChange = () => {
       if (!document.hidden && auction) {
-        // Tab visible again - recalculate
         const now = Date.now() + serverOffset;
         const endTime = new Date(auction.end_time).getTime();
         const remaining = endTime - now;
@@ -187,7 +219,7 @@ function AuctionDetail() {
     return `${minutes.toString().padStart(2, '0')}:${seconds.toString().padStart(2, '0')}`;
   };
 
-  // 5. WEBSOCKET SETUP (existing code)
+  // 5. WEBSOCKET SETUP
   useEffect(() => {
     if (socket && authenticated && id) {
       socket.emit('join-auction', id);
@@ -198,7 +230,8 @@ function AuctionDetail() {
             ...prev,
             current_price: data.bidAmount,
             bidder_count: parseInt(prev?.bidder_count || 0) + 1,
-            winner_id: data.bidderId
+            winner_id: data.bidderId,
+            last_bid_time: data.timestamp
           }));
           setMessage(`New bid: Rp ${data.bidAmount}`);
           setBidAmount(parseInt(data.bidAmount) + 5000);
@@ -250,7 +283,6 @@ function AuctionDetail() {
   }, [socket, navigate]);
 
   // 6. BID HANDLER
-  
   const handlePlaceBid = () => {
     if (!socket || !authenticated) {
       setMessage('Not connected to WebSocket');
@@ -271,7 +303,6 @@ function AuctionDetail() {
   // 7. RENDER
   if (!auction) return <div>Loading...</div>;
   
-  // Pastikan perbandingan ID aman (string vs number)
   const isSeller = String(currentUserId) === String(auction.seller_id);
 
   return (
@@ -280,8 +311,6 @@ function AuctionDetail() {
       
       {/* FOTO PRODUK */}
       <img 
-        // Perhatikan nama properti: main_image_path (sesuai database) atau image_url (jika di-alias di query)
-        // Di query langkah 1 saya pakai 'p.main_image_path', jadi di sini pakai 'auction.main_image_path'
         src={`/uploads/products/${auction.main_image_path ? auction.main_image_path.split('/').pop() : ''}`} 
         alt={auction.product_name}
         style={{ width: '100%', maxHeight: '400px', objectFit: 'contain', borderRadius: '8px', marginBottom: '20px' }}
@@ -291,7 +320,30 @@ function AuctionDetail() {
       {/* INFO PRODUK */}
       <h2>{auction.product_name}</h2>
       <p style={{ color: '#666' }}>{auction.description}</p>
-      <p>Dijual oleh:  <strong>{auction.seller_name} (user {auction.seller_id})</strong></p>
+      <p>Dijual oleh: <strong>{auction.seller_name} (user {auction.seller_id})</strong></p>
+      
+      {/* === TOMBOL CHAT PENJUAL === */}
+      {!isSeller && (
+        <div style={{ marginTop: '10px', marginBottom: '20px' }}>
+          <button 
+            onClick={handleStartChat}
+            style={{
+              padding: '8px 16px',
+              backgroundColor: '#25D366',
+              color: 'white',
+              border: 'none',
+              borderRadius: '5px',
+              cursor: 'pointer',
+              fontWeight: 'bold',
+              display: 'inline-flex',
+              alignItems: 'center',
+              gap: '5px'
+            }}
+          >
+            💬 Chat Penjual
+          </button>
+        </div>
+      )}
       
       {/* INFO STATUS */}
       <div style={{ margin: '20px 0', padding: '15px', background: '#f8f9fa', borderRadius: '8px' }}>
@@ -319,7 +371,6 @@ function AuctionDetail() {
             <h3>👑 Sudut Penjual</h3>
             <p>Ini adalah lelang Anda sendiri.</p>
             
-            {/* LOGIKA TOMBOL CANCEL */}
             {(auction.status === 'active' || auction.status === 'scheduled') && (
                 <div style={{ marginTop: '15px' }}>
                     <button 
@@ -347,13 +398,10 @@ function AuctionDetail() {
             )}
         </div>
         ) : (
-        // TAMPILAN BUYER
         <div style={{ marginBottom: '20px' }}>
-            {/* KONDISI 1: LELANG MASIH JALAN (ACTIVE) */}
             {!auctionEnded && auction.status === 'active' && (
                 <div style={{ padding: '20px', border: '1px solid #ddd', borderRadius: '8px' }}>
                     <h3>Place Your Bid</h3>
-                    {/* ... (Form input bid Anda yang lama) ... */}
                     <div style={{ display: 'flex', gap: '10px' }}>
                         <input 
                             type="number" 
@@ -375,14 +423,13 @@ function AuctionDetail() {
 
             {(auctionEnded || auction.status === 'ended') && (
                 <div style={{ padding: '20px', borderRadius: '8px', textAlign: 'center', border: '1px solid #ddd' }}>
-                    
                     {String(currentUserId) === String(auction.winner_id) ? (
                         <div style={{ backgroundColor: '#d4edda', color: '#155724', padding: '20px', borderRadius: '8px' }}>
                             <h2 style={{ fontSize: '30px', margin: '10px 0' }}>🎉 SELAMAT! 🎉</h2>
                             <p>Anda memenangkan lelang ini!</p>
                             <p>Pesanan telah dibuat otomatis.</p>
                             <button 
-                                onClick={() => window.location.href = 'http://localhost:8082/order_history.php'} // Arahkan ke PHP Order History
+                                onClick={() => window.location.href = 'http://localhost:8082/order_history.php'}
                                 style={{ marginTop: '10px', padding: '10px 20px', backgroundColor: '#28a745', color: 'white', border: 'none', borderRadius: '5px', cursor: 'pointer', fontSize: '16px' }}
                             >
                                 📦 Lihat Pesanan Saya
