@@ -21,12 +21,21 @@ exports.login = async (req, res) => {
 
         // console.log(password);
         // console.log(admin.password);
+        // console.log(admin.name);
         const match = await bcrypt.compare(password, admin.password);
         if (!match) return res.status(401).json({ message: "Invalid credentials" });
 
         const token = generateToken(admin);
 
-        return res.json({ token });
+        return res.json({ 
+            token,
+            user: {
+                id: admin.user_id,
+                email: admin.email,
+                role: admin.role,
+                name: admin.name,
+            }
+         });
     } catch(err) {
         console.error(err);
         res.status(500).json({message: "Server error!!"});

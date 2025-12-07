@@ -55,6 +55,7 @@ services:
       - DB_NAME=nimonspedia
       - DB_USER=user
       - DB_PASSWORD=password
+      - JWT_SECRET=9f9759d6b3518d09097215bcb22ca5f6
     depends_on:
       - database
     networks:

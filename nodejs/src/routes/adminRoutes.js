@@ -6,8 +6,7 @@ const verifyJWT = require("../middleware/verifyJWT");
 
 router.post("/login", adminController.login);
 
-// untuk testing
-router.get("/test", verifyJWT, (req, res) => {
+router.get("/dashboard", verifyJWT, (req, res) => {
     res.json({ message: "Authenticated", admin: req.admin });
 });
 

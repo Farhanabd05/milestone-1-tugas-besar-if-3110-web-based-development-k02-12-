@@ -7,6 +7,7 @@ import Toast from './components/Toast';
 import { useAuctionWebSocket } from './hooks/useAuctionWebSocket';
 
 import Login from './pages/Login';
+import Dashboard from './pages/Dashboard';
 
 function App() {
   const [role, setRole] = useState(null);
@@ -54,6 +55,7 @@ function App() {
       </nav>
       <Routes>
         <Route path="/login" element={<Login />} />
+        <Route path="/dashboard" element={<Dashboard />} />
 
         <Route path="/auctions" element={<AuctionList />} />
         <Route path="/auction/:id" element={<AuctionDetail />} />
