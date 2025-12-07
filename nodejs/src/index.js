@@ -4,6 +4,8 @@ const { Server } = require('socket.io');
 require('dotenv').config();
 const pool = require('./config/database');
 
+const cors = require('cors');
+
 const app = express();
 const server = http.createServer(app);
 const io = new Server(server, {
@@ -24,6 +26,26 @@ pool.query('SELECT NOW()', (err, res) => {
     }
 });
 
+// untuk react
+app.use(cors({
+    origin: 'http://localhost:5173',
+    methods: ['GET','POST'],
+    credentials: true
+}));
+
+// const bcrypt = require("bcrypt");
+
+// const password = "Admin#123-";
+// const saltRounds = 10;
+
+// bcrypt.hash(password, saltRounds, (err, hash) => {
+//   if (err) {
+//     console.error(err);
+//     return;
+//   }
+//   console.log("Hashed password to put in DB:", hash);
+// });
+
 // Middleware
 app.use(express.json());
 
@@ -33,7 +55,6 @@ app.use('/', auctionRoutes);
 
 const adminRoutes = require("./routes/adminRoutes");
 app.use("/admin", adminRoutes);
-
 
 // Test endpoint
 app.get('/health', (req, res) => {
@@ -485,6 +506,6 @@ process.on('SIGTERM', () => {
   process.exit(0);
 });
 
-server.listen(PORT, () => {
+server.listen(PORT, "0.0.0.0", () => {
     console.log(`Server running on port ${PORT}`);
 });

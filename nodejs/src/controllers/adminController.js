@@ -6,17 +6,21 @@ exports.login = async (req, res) => {
     try{
         const { email, password } = req.body;
 
-        const [rows] = await db.query(
-            "SELECT * FROM users WHERE email = ? LIMIT 1",
+        const result = await db.query(
+            'SELECT * FROM users WHERE email = $1 LIMIT 1',
             [email]
         );
 
-        if (rows.length === 0 || rows[0].user_role !== "ADMIN") {
+        const rows =  result.rows;
+
+        if (rows.length === 0 || rows[0].role !== "ADMIN") {
             return res.status(401).json({ message: "Invalid email or password" });
         }
 
         const admin = rows[0];
 
+        // console.log(password);
+        // console.log(admin.password);
         const match = await bcrypt.compare(password, admin.password);
         if (!match) return res.status(401).json({ message: "Invalid credentials" });
 
@@ -25,6 +29,6 @@ exports.login = async (req, res) => {
         return res.json({ token });
     } catch(err) {
         console.error(err);
-        res.status(500).json({message: "Server error"});
+        res.status(500).json({message: "Server error!!"});
     }
 };

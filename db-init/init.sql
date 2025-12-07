@@ -195,7 +195,7 @@ INSERT INTO Users (email, password, role, name, address, balance) VALUES ('selle
 INSERT INTO Users (email, password, role, name, address, balance) VALUES ('seller23@nimon.com', '$2b$12$8mLqq/fJA6vErRQdjd2bLu9xpQJBi7qfMF0mRHVqhGnpQ6J5QLA6m', 'SELLER', 'Cut Calista Lazuardi', 'Jl. Siliwangi No. 9, Semarang, BA 68114', 0);
 INSERT INTO Users (email, password, role, name, address, balance) VALUES ('seller24@nimon.com', '$2b$12$U7gwknhyXH4/nQ5mpkkfxOZTWanFTpRrItVgsAnrKK0sOPuAAS.re', 'SELLER', 'Maida Santoso, M.TI.', 'Jl. Ahmad Dahlan No. 01, Bitung, Jambi 27199', 0);
 INSERT INTO Users (email, password, role, name, address, balance) VALUES ('seller25@nimon.com', '$2b$12$7DfizL9kbTlVE8QZ.VnX3eLfcGMV5JVcacSFSEPsWDcBQnncRY9Ry', 'SELLER', 'Yance Sinaga', 'Jalan Wonoayu No. 4, Serang, SN 61460', 0);
-INSERT INTO Users (email, password, role, name, address, balance) VALUES ('admin@nimon.com', '$2y$10$OG3LCebeh2R2o1U7ugJydeEClN/5dgvYeViGhaf.fvlMa.aW2GpB6', 'ADMIN', 'Shioriko Mifune', '-', 0);
+INSERT INTO Users (email, password, role, name, address, balance) VALUES ('admin@nimon.com', '$2b$10$S/NeJ4.4F8grXM3l/d0gk.kiltL684wbPS8tH0YD0z1PP6VPvNrIW', 'ADMIN', 'Shioriko Mifune', '-', 0);
 
 --- 3. TOKO (MILIK SELLER) ---
 INSERT INTO Store (user_id, store_name, store_description, store_logo_path, balance) VALUES (21, 'Perum Rahayu Pertiwi', '<b>Stand-alone modular Graphical User Interface</b>', '/images/store/fake_logo.png', 0);

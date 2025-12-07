@@ -6,6 +6,8 @@ import CreateAuction from './pages/CreateAuction';
 import Toast from './components/Toast';
 import { useAuctionWebSocket } from './hooks/useAuctionWebSocket';
 
+import Login from './pages/Login';
+
 function App() {
   const [role, setRole] = useState(null);
   const { socket } = useAuctionWebSocket();
@@ -51,6 +53,8 @@ function App() {
         )}
       </nav>
       <Routes>
+        <Route path="/login" element={<Login />} />
+
         <Route path="/auctions" element={<AuctionList />} />
         <Route path="/auction/:id" element={<AuctionDetail />} />
         <Route path="/create-auction" element={

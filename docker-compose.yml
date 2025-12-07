@@ -59,7 +59,22 @@ services:
       - database
     networks:
       - nimon-net
-    
+  react:
+    build:
+      context: ./react
+      dockerfile: Dockerfile
+    ports:
+      - "5173:5173"
+    volumes:
+      - ./react:/app
+      - /app/node_modules
+    environment:
+      - CHOKIDAR_USEPOLLING=true
+    depends_on:
+      - nodejs
+    networks:
+      - nimon-net
+ 
 volumes:
   db-data:
 
