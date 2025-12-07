@@ -68,6 +68,16 @@ try {
         echo json_encode(['error'=>'Toko tidak ditemukan!']);
         exit;
     }
+    // Cek apakah ada lelang yang statusnya 'active' atau 'scheduled' untuk produk ini
+    $auctionStmt = $pdo->prepare("
+        SELECT id, status, starting_price, current_price 
+        FROM auctions 
+        WHERE product_id = ? AND status IN ('active', 'scheduled')
+        ORDER BY created_at DESC 
+        LIMIT 1
+    ");
+    $auctionStmt->execute([$productId]);
+    $auction = $auctionStmt->fetch(PDO::FETCH_ASSOC);
     // ambil cart hanya jika buyer login
     $cart = ['quantity' => 0]; // deafault utk guest
     if ($sessionRole==='BUYER' && $buyerId){
@@ -89,7 +99,8 @@ try {
         'product' => $product,
         'categories' => $categories,
         'store' => $store,
-        'cart' => $cart
+        'cart' => $cart,
+        'auction' => $auction ?: null
     ]);
 } catch (Exception $e) {
     http_response_code(500);

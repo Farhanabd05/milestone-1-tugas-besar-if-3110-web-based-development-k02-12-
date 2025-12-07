@@ -148,31 +148,34 @@ function AuctionDetail() {
 
   // 2. COUNTDOWN TIMER LOGIC
   useEffect(() => {
-    if (!auction || !auction.end_time) return;
-
-    const endTime = new Date(auction.end_time).getTime();
+    if (!auction) return;
 
     function updateCountdown() {
       const now = Date.now() + serverOffset;
-      const remaining = endTime - now;
+      let targetTime;
 
-      if (remaining <= 0) {
+      if (parseInt(auction.bidder_count) > 0 && auction.last_bid_time){
+        const lastBidMillis = new Date(auction.last_bid_time).getTime();
+        targetTime = lastBidMillis + 15000;
+      } else {
+        targetTime = new Date(auction.end_time).getTime();
+      }
+      const remaining = targetTime - now;
+      if (remaining <= 0){
+        // gk langsung setauctionended true di sin jk blm ada konfirm dr server
+        // biarin websocker auction ended yg memfinalisasi status
         setTimeLeft(0);
-        setAuctionEnded(true);
-        setMessage('Auction has ended!');
         return;
       }
-
       setTimeLeft(remaining);
+      // Schedule next update
       timerRef.current = setTimeout(updateCountdown, 1000);
     }
 
     updateCountdown();
 
     return () => {
-      if (timerRef.current) {
-        clearTimeout(timerRef.current);
-      }
+      clearTimeout(timerRef.current);
     };
   }, [auction, serverOffset]);
 
@@ -227,7 +230,8 @@ function AuctionDetail() {
             ...prev,
             current_price: data.bidAmount,
             bidder_count: parseInt(prev?.bidder_count || 0) + 1,
-            winner_id: data.bidderId
+            winner_id: data.bidderId,
+            last_bid_time: data.timestamp
           }));
           setMessage(`New bid: Rp ${data.bidAmount}`);
           setBidAmount(parseInt(data.bidAmount) + 5000);

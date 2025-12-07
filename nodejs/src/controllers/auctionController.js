@@ -65,24 +65,34 @@ const getAuctionById = async (req, res) => {
 
     const query = `
       SELECT 
-        a.id, a.product_id, a.seller_id, a.starting_price, a.current_price, 
-        a.status, a.start_time, a.end_time,
-        p.product_name, 
-        p.description, 
-        p.main_image_path,
-        u.name AS seller_name,
-        (SELECT COUNT(DISTINCT bidder_id) FROM auction_bids WHERE auction_id = a.id) as bidder_count,
+        a.id, 
+        a.product_id, 
+        a.seller_id, 
+        a.starting_price, 
+        a.current_price, 
+        a.status, 
+        a.start_time, 
+        a.end_time, 
+        a.last_bid_time,  -- << [TAMBAHAN WAJIB] Jangan sampai ketinggalan!
+        COUNT(DISTINCT ab.bidder_id) as bidder_count,
         (
             SELECT bidder_id 
             FROM auction_bids 
             WHERE auction_id = a.id 
             ORDER BY bid_amount DESC 
             LIMIT 1
-        ) as winner_id
+        ) as winner_id,
+        p.product_name, 
+        p.description, 
+        p.main_image_path, 
+        u.name as seller_name,
+        u.user_id as seller_user_id
       FROM auctions a
       JOIN Product p ON a.product_id = p.product_id
       JOIN Users u ON a.seller_id = u.user_id
+      LEFT JOIN auction_bids ab ON a.id = ab.auction_id
       WHERE a.id = $1
+      GROUP BY a.id, p.product_id, u.user_id, p.product_name, p.description, p.main_image_path, u.name, u.user_id
     `;
 
     const result = await pool.query(query, [id]);

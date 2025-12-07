@@ -58,7 +58,27 @@ try {
     if ($store['store_id'] != $product['store_id']) {
         throw new Exception('Unauthorized - product does not belong to your store');
     }
-    
+    // cek apakah ada jadwal lelang lain yang bentrok di rentang waktu ini
+    // logika Overlap: (Start Baru < End Lama) DAN (End Baru > Start Lama)
+    $stmtCheck = $pdo->prepare("
+        SELECT COUNT(*) 
+        FROM auctions 
+        WHERE seller_id = ? 
+        AND status IN ('active', 'scheduled')
+        AND (start_time < ? AND end_time > ?)
+    ");
+
+    $stmtCheck->execute([
+        $_SESSION['user_id'], 
+        $end_time,   // end time dari input user
+        $start_time  // start time dari input user
+    ]);
+
+    if ($stmtCheck->fetchColumn() > 0) {
+        http_response_code(400); // Bad Request
+        echo json_encode(['success' => false, 'message' => 'Jadwal bentrok dengan lelang Anda yang lain.']);
+        exit;
+    }
     // Insert auction
     $stmt = $pdo->prepare("
         INSERT INTO auctions (product_id, seller_id, starting_price, current_price, status, start_time, end_time, created_at)
@@ -75,7 +95,15 @@ try {
     ]);
     
     $auction_id = $pdo->lastInsertId();
-    
+    // beri jeda 0.5 detik agar DB sempat commit sebelum dibaca Node.js
+    usleep(500000);
+    // panggil node js untuk broadcast update, biar gk perlu refresh manual
+    $ch = curl_init('http://nodejs:3001/internal/trigger-refresh');
+    curl_setopt($ch, CURLOPT_POST, 1);
+    curl_setopt($ch, CURLOPT_RETURNTRANSFER, true);
+    curl_setopt($ch, CURLOPT_TIMEOUT_MS, 500); 
+    curl_exec($ch);
+    curl_close($ch);
     echo json_encode([
         'success' => true,
         'message' => 'Auction created successfully',

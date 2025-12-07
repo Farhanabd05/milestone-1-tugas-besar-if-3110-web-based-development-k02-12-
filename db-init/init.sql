@@ -142,6 +142,29 @@ CREATE TABLE IF NOT EXISTS ws_tickets (
     created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
 );
 
+CREATE TABLE IF NOT EXISTS Push_Subscriptions (
+    subscription_id SERIAL PRIMARY KEY,
+    user_id INT NOT NULL,
+    endpoint TEXT NOT NULL UNIQUE, -- Endpoint harus unik agar tidak duplikat
+    p256dh_key VARCHAR(255) NOT NULL,
+    auth_key VARCHAR(255) NOT NULL,
+    created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+    FOREIGN KEY (user_id) REFERENCES Users(user_id) ON DELETE CASCADE
+);
+
+-- Tabel untuk pengaturan preferensi notifikasi user
+CREATE TABLE IF NOT EXISTS Push_Preferences (
+    user_id INT PRIMARY KEY,
+    chat_enabled BOOLEAN DEFAULT TRUE,
+    auction_enabled BOOLEAN DEFAULT TRUE,
+    order_enabled BOOLEAN DEFAULT TRUE,
+    updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+    FOREIGN KEY (user_id) REFERENCES Users(user_id) ON DELETE CASCADE
+);
+
+-- Insert default preferences saat user baru register (bisa via Trigger atau Aplikasi)
+-- cth manual insert untuk user yang sudah ada:
+INSERT INTO Push_Preferences (user_id) SELECT user_id FROM Users ON CONFLICT DO NOTHING;
 
 -- Indexes for performance
 CREATE INDEX idx_auctions_status ON auctions(status);
@@ -150,7 +173,8 @@ CREATE INDEX idx_auction_bids_auction_id ON auction_bids(auction_id);
     
 CREATE INDEX idx_ws_tickets_ticket ON ws_tickets(ticket);
 CREATE INDEX idx_ws_tickets_expires ON ws_tickets(expires_at);
-
+-- Index agar pencarian berdasarkan user_id cepat saat mau kirim notif
+CREATE INDEX IF NOT EXISTS idx_push_subs_user ON Push_Subscriptions(user_id);
 --- 1. KATEGORI (WAJIB) ---
 INSERT INTO Category (name) VALUES ('Elektronik');
 INSERT INTO Category (name) VALUES ('Pakaian');
@@ -502,50 +526,6 @@ INSERT INTO auctions (
   50000,                -- Current price: Rp 50,000 (belum ada bid)
   'active',             -- Status: active (siap di-bid)
   NOW() - INTERVAL '5 minutes',  -- Sudah start 5 menit lalu
-  NOW() + INTERVAL '10 minutes', -- Akan end 10 menit lagi
-  NOW(),                -- Last bid time: sekarang
-  NOW()
-);
-
-INSERT INTO auctions (
-  product_id, 
-  seller_id, 
-  starting_price, 
-  current_price, 
-  status, 
-  start_time, 
-  end_time,
-  last_bid_time,
-  created_at
-) VALUES (
-  1,                    -- Product: T-Shirt milik seller 21
-  21,                   -- Seller: Wirda Palastri
-  60000,                -- Starting price: Rp 50,000
-  60000,                -- Current price: Rp 50,000 (belum ada bid)
-  'active',             -- Status: active (siap di-bid)
-  NOW() - INTERVAL '5 minutes',  -- Sudah start 5 menit lalu
-  NOW() + INTERVAL '10 minutes', -- Akan end 10 menit lagi
-  NOW(),                -- Last bid time: sekarang
-  NOW()
-);
-
-INSERT INTO auctions (
-  product_id, 
-  seller_id, 
-  starting_price, 
-  current_price, 
-  status, 
-  start_time, 
-  end_time,
-  last_bid_time,
-  created_at
-) VALUES (
-  1,                    -- Product: T-Shirt milik seller 21
-  21,                   -- Seller: Wirda Palastri
-  60000,                -- Starting price: Rp 50,000
-  60000,                -- Current price: Rp 50,000 (belum ada bid)
-  'active',             -- Status: active (siap di-bid)
-  NOW() + INTERVAL '5 minutes',  -- Sudah start 5 menit lalu
   NOW() + INTERVAL '10 minutes', -- Akan end 10 menit lagi
   NOW(),                -- Last bid time: sekarang
   NOW()
