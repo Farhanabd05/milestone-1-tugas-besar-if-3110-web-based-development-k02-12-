@@ -5,8 +5,9 @@ DROP TABLE IF EXISTS "Order_Items", "Order", "Category_Item", "Category", "Cart_
 DROP TYPE IF EXISTS user_role, order_status;
 
 -- Membuat Tipe ENUM --
-CREATE TYPE user_role AS ENUM ('BUYER', 'SELLER');
+CREATE TYPE user_role AS ENUM ('BUYER', 'SELLER', 'ADMIN');
 CREATE TYPE order_status AS ENUM ('waiting_approval', 'approved', 'rejected', 'on_delivery', 'received');
+CREATE TYPE features AS ENUM ('checkout_enabled', 'chat_enabled', 'auction_enabled');
 
 -- === MEMBUAT TABEL === --
 
@@ -131,6 +132,16 @@ CREATE TABLE IF NOT EXISTS auction_bids (
     CONSTRAINT unique_bid_per_auction UNIQUE (auction_id, bidder_id, bid_time)
 );
 
+-- Feature access
+CREATE TABLE feature_access (
+    access_id SERIAL PRIMARY KEY,
+    user_id INTEGER REFERENCES users(user_id) ON DELETE CASCADE,
+    feature_name features NOT NULL,
+    is_enabled BOOLEAN NOT NULL DEFAULT TRUE,
+    reason TEXT,
+    updated_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    UNIQUE (user_id, feature_name)
+);
 
 -- WebSocket tickets table
 CREATE TABLE IF NOT EXISTS ws_tickets (
@@ -181,6 +192,34 @@ INSERT INTO Category (name) VALUES ('Pakaian');
 INSERT INTO Category (name) VALUES ('Makanan & Minuman');
 INSERT INTO Category (name) VALUES ('Mainan & Hobi');
 INSERT INTO Category (name) VALUES ('Otomotif');
+-- 1. Hapus tabel lama jika salah nama
+DROP TABLE IF EXISTS chat_rooms CASCADE; 
+DROP TABLE IF EXISTS chat_messages CASCADE;
+
+-- 2. Buat Tabel chat_room (Sesuai Standar Tim B)
+CREATE TABLE chat_room (
+    id SERIAL PRIMARY KEY,
+    buyer_id INT NOT NULL REFERENCES Users(user_id) ON DELETE CASCADE,
+    store_id INT NOT NULL REFERENCES Store(store_id) ON DELETE CASCADE,
+    created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+    updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+    UNIQUE(buyer_id, store_id)
+);
+
+-- 3. Buat Tabel chat_messages
+CREATE TABLE chat_messages (
+    id SERIAL PRIMARY KEY,
+    room_id INT NOT NULL REFERENCES chat_room(id) ON DELETE CASCADE,
+    sender_id INT NOT NULL REFERENCES Users(user_id) ON DELETE CASCADE,
+    message TEXT NOT NULL,
+    is_read BOOLEAN DEFAULT FALSE,
+    created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
+);
+
+-- 4. Tambahkan Index untuk Performa
+CREATE INDEX idx_chat_room_buyer ON chat_room(buyer_id);
+CREATE INDEX idx_chat_room_store ON chat_room(store_id);
+CREATE INDEX idx_chat_msgs_room ON chat_messages(room_id);
 
 --- 2. PENGGUNA (BUYER & SELLER) ---
 INSERT INTO Users (email, password, role, name, address, balance) VALUES ('buyer1@nimon.com', '$2b$12$LEFaHn2ZIx6MoB7s9pt7sepT1J2IEddUkS/63eQRgAtOz1VSke7U6', 'BUYER', 'Tgk. Gasti Marpaung, S.H.', 'Jl. Ahmad Dahlan No. 816, Depok, Maluku Utara 31169', 14930050);
@@ -208,6 +247,7 @@ INSERT INTO Users (email, password, role, name, address, balance) VALUES ('selle
 INSERT INTO Users (email, password, role, name, address, balance) VALUES ('seller23@nimon.com', '$2b$12$8mLqq/fJA6vErRQdjd2bLu9xpQJBi7qfMF0mRHVqhGnpQ6J5QLA6m', 'SELLER', 'Cut Calista Lazuardi', 'Jl. Siliwangi No. 9, Semarang, BA 68114', 0);
 INSERT INTO Users (email, password, role, name, address, balance) VALUES ('seller24@nimon.com', '$2b$12$U7gwknhyXH4/nQ5mpkkfxOZTWanFTpRrItVgsAnrKK0sOPuAAS.re', 'SELLER', 'Maida Santoso, M.TI.', 'Jl. Ahmad Dahlan No. 01, Bitung, Jambi 27199', 0);
 INSERT INTO Users (email, password, role, name, address, balance) VALUES ('seller25@nimon.com', '$2b$12$7DfizL9kbTlVE8QZ.VnX3eLfcGMV5JVcacSFSEPsWDcBQnncRY9Ry', 'SELLER', 'Yance Sinaga', 'Jalan Wonoayu No. 4, Serang, SN 61460', 0);
+INSERT INTO Users (email, password, role, name, address, balance) VALUES ('admin@nimon.com', '$2b$10$S/NeJ4.4F8grXM3l/d0gk.kiltL684wbPS8tH0YD0z1PP6VPvNrIW', 'ADMIN', 'Shioriko Mifune', '-', 0);
 
 --- 3. TOKO (MILIK SELLER) ---
 INSERT INTO Store (user_id, store_name, store_description, store_logo_path, balance) VALUES (21, 'Perum Rahayu Pertiwi', '<b>Stand-alone modular Graphical User Interface</b>', '/images/store/fake_logo.png', 0);
@@ -505,3 +545,82 @@ INSERT INTO auctions (
 
 --- 9. MEMBUAT INDEKS FTS ---
 CREATE INDEX IF NOT EXISTS idx_product_search ON Product USING GIN (search_vector);
+
+INSERT INTO feature_access (user_id, feature_name, is_enabled, reason) VALUES (NULL, 'checkout_enabled', TRUE, '...');
+INSERT INTO feature_access (user_id, feature_name, is_enabled, reason) VALUES (NULL, 'chat_enabled', TRUE, '...');
+INSERT INTO feature_access (user_id, feature_name, is_enabled, reason) VALUES (NULL, 'auction_enabled', TRUE, '...');
+INSERT INTO feature_access (user_id, feature_name, is_enabled, reason) VALUES (1, 'checkout_enabled', TRUE, '...');
+INSERT INTO feature_access (user_id, feature_name, is_enabled, reason) VALUES (1, 'chat_enabled', TRUE, '...');
+INSERT INTO feature_access (user_id, feature_name, is_enabled, reason) VALUES (1, 'auction_enabled', TRUE, '...');
+INSERT INTO feature_access (user_id, feature_name, is_enabled, reason) VALUES (2, 'checkout_enabled', TRUE, '...');
+INSERT INTO feature_access (user_id, feature_name, is_enabled, reason) VALUES (2, 'chat_enabled', TRUE, '...');
+INSERT INTO feature_access (user_id, feature_name, is_enabled, reason) VALUES (2, 'auction_enabled', TRUE, '...');
+INSERT INTO feature_access (user_id, feature_name, is_enabled, reason) VALUES (3, 'checkout_enabled', TRUE, '...');
+INSERT INTO feature_access (user_id, feature_name, is_enabled, reason) VALUES (3, 'chat_enabled', TRUE, '...');
+INSERT INTO feature_access (user_id, feature_name, is_enabled, reason) VALUES (3, 'auction_enabled', TRUE, '...');
+INSERT INTO feature_access (user_id, feature_name, is_enabled, reason) VALUES (4, 'checkout_enabled', TRUE, '...');
+INSERT INTO feature_access (user_id, feature_name, is_enabled, reason) VALUES (4, 'chat_enabled', TRUE, '...');
+INSERT INTO feature_access (user_id, feature_name, is_enabled, reason) VALUES (4, 'auction_enabled', TRUE, '...');
+INSERT INTO feature_access (user_id, feature_name, is_enabled, reason) VALUES (5, 'checkout_enabled', TRUE, '...');
+INSERT INTO feature_access (user_id, feature_name, is_enabled, reason) VALUES (5, 'chat_enabled', TRUE, '...');
+INSERT INTO feature_access (user_id, feature_name, is_enabled, reason) VALUES (5, 'auction_enabled', TRUE, '...');
+INSERT INTO feature_access (user_id, feature_name, is_enabled, reason) VALUES (6, 'checkout_enabled', TRUE, '...');
+INSERT INTO feature_access (user_id, feature_name, is_enabled, reason) VALUES (6, 'chat_enabled', TRUE, '...');
+INSERT INTO feature_access (user_id, feature_name, is_enabled, reason) VALUES (6, 'auction_enabled', TRUE, '...');
+INSERT INTO feature_access (user_id, feature_name, is_enabled, reason) VALUES (7, 'checkout_enabled', TRUE, '...');
+INSERT INTO feature_access (user_id, feature_name, is_enabled, reason) VALUES (7, 'chat_enabled', TRUE, '...');
+INSERT INTO feature_access (user_id, feature_name, is_enabled, reason) VALUES (7, 'auction_enabled', TRUE, '...');
+INSERT INTO feature_access (user_id, feature_name, is_enabled, reason) VALUES (8, 'checkout_enabled', TRUE, '...');
+INSERT INTO feature_access (user_id, feature_name, is_enabled, reason) VALUES (8, 'chat_enabled', TRUE, '...');
+INSERT INTO feature_access (user_id, feature_name, is_enabled, reason) VALUES (8, 'auction_enabled', TRUE, '...');
+INSERT INTO feature_access (user_id, feature_name, is_enabled, reason) VALUES (9, 'checkout_enabled', TRUE, '...');
+INSERT INTO feature_access (user_id, feature_name, is_enabled, reason) VALUES (9, 'chat_enabled', TRUE, '...');
+INSERT INTO feature_access (user_id, feature_name, is_enabled, reason) VALUES (9, 'auction_enabled', TRUE, '...');
+INSERT INTO feature_access (user_id, feature_name, is_enabled, reason) VALUES (10, 'checkout_enabled', TRUE, '...');
+INSERT INTO feature_access (user_id, feature_name, is_enabled, reason) VALUES (10, 'chat_enabled', TRUE, '...');
+INSERT INTO feature_access (user_id, feature_name, is_enabled, reason) VALUES (10, 'auction_enabled', TRUE, '...');
+INSERT INTO feature_access (user_id, feature_name, is_enabled, reason) VALUES (11, 'checkout_enabled', TRUE, '...');
+INSERT INTO feature_access (user_id, feature_name, is_enabled, reason) VALUES (11, 'chat_enabled', TRUE, '...');
+INSERT INTO feature_access (user_id, feature_name, is_enabled, reason) VALUES (11, 'auction_enabled', TRUE, '...');
+INSERT INTO feature_access (user_id, feature_name, is_enabled, reason) VALUES (12, 'checkout_enabled', TRUE, '...');
+INSERT INTO feature_access (user_id, feature_name, is_enabled, reason) VALUES (12, 'chat_enabled', TRUE, '...');
+INSERT INTO feature_access (user_id, feature_name, is_enabled, reason) VALUES (12, 'auction_enabled', TRUE, '...');
+INSERT INTO feature_access (user_id, feature_name, is_enabled, reason) VALUES (13, 'checkout_enabled', TRUE, '...');
+INSERT INTO feature_access (user_id, feature_name, is_enabled, reason) VALUES (13, 'chat_enabled', TRUE, '...');
+INSERT INTO feature_access (user_id, feature_name, is_enabled, reason) VALUES (13, 'auction_enabled', TRUE, '...');
+INSERT INTO feature_access (user_id, feature_name, is_enabled, reason) VALUES (14, 'checkout_enabled', TRUE, '...');
+INSERT INTO feature_access (user_id, feature_name, is_enabled, reason) VALUES (14, 'chat_enabled', TRUE, '...');
+INSERT INTO feature_access (user_id, feature_name, is_enabled, reason) VALUES (14, 'auction_enabled', TRUE, '...');
+INSERT INTO feature_access (user_id, feature_name, is_enabled, reason) VALUES (15, 'checkout_enabled', TRUE, '...');
+INSERT INTO feature_access (user_id, feature_name, is_enabled, reason) VALUES (15, 'chat_enabled', TRUE, '...');
+INSERT INTO feature_access (user_id, feature_name, is_enabled, reason) VALUES (15, 'auction_enabled', TRUE, '...');
+INSERT INTO feature_access (user_id, feature_name, is_enabled, reason) VALUES (16, 'checkout_enabled', TRUE, '...');
+INSERT INTO feature_access (user_id, feature_name, is_enabled, reason) VALUES (16, 'chat_enabled', TRUE, '...');
+INSERT INTO feature_access (user_id, feature_name, is_enabled, reason) VALUES (16, 'auction_enabled', TRUE, '...');
+INSERT INTO feature_access (user_id, feature_name, is_enabled, reason) VALUES (17, 'checkout_enabled', TRUE, '...');
+INSERT INTO feature_access (user_id, feature_name, is_enabled, reason) VALUES (17, 'chat_enabled', TRUE, '...');
+INSERT INTO feature_access (user_id, feature_name, is_enabled, reason) VALUES (17, 'auction_enabled', TRUE, '...');
+INSERT INTO feature_access (user_id, feature_name, is_enabled, reason) VALUES (18, 'checkout_enabled', TRUE, '...');
+INSERT INTO feature_access (user_id, feature_name, is_enabled, reason) VALUES (18, 'chat_enabled', TRUE, '...');
+INSERT INTO feature_access (user_id, feature_name, is_enabled, reason) VALUES (18, 'auction_enabled', TRUE, '...');
+INSERT INTO feature_access (user_id, feature_name, is_enabled, reason) VALUES (19, 'checkout_enabled', TRUE, '...');
+INSERT INTO feature_access (user_id, feature_name, is_enabled, reason) VALUES (19, 'chat_enabled', TRUE, '...');
+INSERT INTO feature_access (user_id, feature_name, is_enabled, reason) VALUES (19, 'auction_enabled', TRUE, '...');
+INSERT INTO feature_access (user_id, feature_name, is_enabled, reason) VALUES (20, 'checkout_enabled', TRUE, '...');
+INSERT INTO feature_access (user_id, feature_name, is_enabled, reason) VALUES (20, 'chat_enabled', TRUE, '...');
+INSERT INTO feature_access (user_id, feature_name, is_enabled, reason) VALUES (20, 'auction_enabled', TRUE, '...');
+INSERT INTO feature_access (user_id, feature_name, is_enabled, reason) VALUES (21, 'checkout_enabled', TRUE, '...');
+INSERT INTO feature_access (user_id, feature_name, is_enabled, reason) VALUES (21, 'chat_enabled', TRUE, '...');
+INSERT INTO feature_access (user_id, feature_name, is_enabled, reason) VALUES (21, 'auction_enabled', TRUE, '...');
+INSERT INTO feature_access (user_id, feature_name, is_enabled, reason) VALUES (22, 'checkout_enabled', TRUE, '...');
+INSERT INTO feature_access (user_id, feature_name, is_enabled, reason) VALUES (22, 'chat_enabled', TRUE, '...');
+INSERT INTO feature_access (user_id, feature_name, is_enabled, reason) VALUES (22, 'auction_enabled', TRUE, '...');
+INSERT INTO feature_access (user_id, feature_name, is_enabled, reason) VALUES (23, 'checkout_enabled', TRUE, '...');
+INSERT INTO feature_access (user_id, feature_name, is_enabled, reason) VALUES (23, 'chat_enabled', TRUE, '...');
+INSERT INTO feature_access (user_id, feature_name, is_enabled, reason) VALUES (23, 'auction_enabled', TRUE, '...');
+INSERT INTO feature_access (user_id, feature_name, is_enabled, reason) VALUES (24, 'checkout_enabled', TRUE, '...');
+INSERT INTO feature_access (user_id, feature_name, is_enabled, reason) VALUES (24, 'chat_enabled', TRUE, '...');
+INSERT INTO feature_access (user_id, feature_name, is_enabled, reason) VALUES (24, 'auction_enabled', TRUE, '...');
+INSERT INTO feature_access (user_id, feature_name, is_enabled, reason) VALUES (25, 'checkout_enabled', TRUE, '...');
+INSERT INTO feature_access (user_id, feature_name, is_enabled, reason) VALUES (25, 'chat_enabled', TRUE, '...');
+INSERT INTO feature_access (user_id, feature_name, is_enabled, reason) VALUES (25, 'auction_enabled', TRUE, '...');
