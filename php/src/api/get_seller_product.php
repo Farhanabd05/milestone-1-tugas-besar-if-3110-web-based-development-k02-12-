@@ -73,12 +73,14 @@ try {
     $offset = ($page - 1) * $limit;
     if ($totalPages === 0) $page = 1;
 
-    $dataSql = "SELECT p.product_id, p.product_name, p.price, p.stock, p.main_image_path, c.name as category_name
+    $dataSql = "SELECT p.product_id, p.product_name, p.price, p.stock, p.main_image_path, c.name as category_name, MAX(a.id) as auction_id 
                 FROM Product p
                 LEFT JOIN Category_Item ci ON p.product_id = ci.product_id
                 LEFT JOIN Category c ON ci.category_id = c.category_id
+                LEFT JOIN auctions a ON p.product_id = a.product_id 
+                AND a.status IN ('active', 'scheduled') 
                 WHERE $baseWhere
-                GROUP BY p.product_id, c.name
+                GROUP BY p.product_id, c.name, p.product_name, p.price, p.stock, p.main_image_path
                 $orderBy
                 LIMIT ? OFFSET ?";
     

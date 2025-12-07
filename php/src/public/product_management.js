@@ -81,6 +81,29 @@ document.addEventListener('DOMContentLoaded', () => {
         `;
         
         products.forEach(p => {
+            const REACT_URL = "http://localhost:5173";
+            let auctionButton = '';
+            if (p.auction_id) { 
+                // case 1: sudah ada lelang (Active/Scheduled) -> Tampilkan tombol "Lihat Lelang"
+                auctionButton = `
+                    <a href="${REACT_URL}/auction/${p.auction_id}" 
+                       target="_blank"
+                       class="btn-auction-view" 
+                       style="background-color: #2196F3; color: white; padding: 6px 12px; border-radius: 4px; text-decoration: none; margin-right: 5px; font-size: 13px; display: inline-flex; align-items: center;">
+                       Lihat Lelang
+                    </a>
+                `;
+            } else { 
+                // case 2: belum ada lelang -> tampilkan tombol "Mulai Lelang" -> mengarah ke form Create Auction di React
+                auctionButton = `
+                    <a href="${REACT_URL}/create-auction?productId=${p.product_id}" 
+                       target="_blank"
+                       class="btn-auction-start"
+                       style="background-color: #FF9800; color: white; padding: 6px 12px; border-radius: 4px; text-decoration: none; margin-right: 5px; font-size: 13px; display: inline-flex; align-items: center;">
+                       Mulai Lelang
+                    </a>
+                `;
+            }
             tableHtml += `
                 <tr id="product-row-${p.product_id}">
                     <td><img class="product-image" src="${p.main_image_path || '/images/placeholder.png'}" alt="${p.product_name}"></td>
@@ -89,6 +112,7 @@ document.addEventListener('DOMContentLoaded', () => {
                     <td>Rp ${Number(p.price).toLocaleString('id-ID')}</td>
                     <td>${p.stock}</td>
                     <td class="actions">
+                        ${auctionButton}
                         <a href="/edit_product.php?product_id=${p.product_id}" class="btn-edit">
                             <img src="../style/icons/pen-line.svg" alt="Edit" class="action-icon">
                         </a>
