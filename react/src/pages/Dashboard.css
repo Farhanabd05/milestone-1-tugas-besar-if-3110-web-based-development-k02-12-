@@ -39,6 +39,14 @@ html, body, #root {
   font-weight: 600;
 }
 
+.logout-btn {
+    padding: "8px 14px";
+    color: "#d9534f";
+    border: "none";
+    color: "white";
+    border-radius: "6px";
+    cursor: "pointer";
+}
 
 /* global feature */
 
