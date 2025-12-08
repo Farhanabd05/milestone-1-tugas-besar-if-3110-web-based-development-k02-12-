@@ -248,7 +248,7 @@ class AuctionService {
     try {
       await client.query('BEGIN');
 
-      // 1. Validasi & Locking (KODE ASLI ANDA - AMAN)
+      // 1. Validasi & Locking
       const auctionRes = await client.query(`
         SELECT * FROM auctions WHERE id = $1 FOR UPDATE
       `, [auctionId]);
@@ -266,7 +266,10 @@ class AuctionService {
       if (auction.status !== 'active' && auction.status !== 'scheduled') {
         throw new Error('Lelang yang sudah berakhir atau dibatalkan tidak bisa dicancel');
       }
-
+      // Karena dibatalkan seller, barang dianggap kembali ke gudang
+      const qtyReturn = auction.quantity;
+      await client.query("UPDATE Product SET stock = stock + $1 WHERE product_id = $2", [qtyReturn, auction.product_id]);
+      console.log(`🚫 Auction ${auctionId} canceled. Stock refunded: +${qtyReturn}`);
       // 2. Logic Refund
       // refund hanya perlu untuk highest bidder karena bidder lain sudah direfund saat tersalip (di logic placeBid)
       const highestBidRes = await client.query(`
@@ -379,6 +382,26 @@ class AuctionService {
                 `http://localhost:8082/order_history.php` // Atau link order
         );
         console.log(`🏆 Win notification sent to User ${winnerId}`);
+      } else {
+        await pool.query(`UPDATE auctions SET status = 'ended' WHERE id = $1`, [auctionId]);
+        //  KEMBALIKAN STOK (REFUND STOCK)
+        // Karena tidak laku, barang dikembalikan ke gudang
+        const auctionInfo = await pool.query('SELECT product_id, quantity FROM auctions WHERE id = $1', [auctionId]);
+      
+        if (auctionInfo.rows.length > 0) {
+            const { product_id, quantity } = auctionInfo.rows[0];
+            // Default quantity 1 jika null (jaga-jaga)
+            const qtyReturn = quantity || 1; 
+
+            await pool.query(`
+               UPDATE Product SET stock = stock + $1 WHERE product_id = $2
+            `, [qtyReturn, product_id]);
+          
+            console.log(`↩️ Auction ${auctionId} ended (No Winner). Stock refunded: +${qtyReturn}`);
+        }
+
+        console.log(`✅ Auction ${auctionId} ended. Winner: none`);
+        return;
       }
       // bc ke Room LIST (biar kartu di halaman auction-list hilang/pindah)
       this.io.of('/auction').to('auction-list').emit('auction-ended', {
