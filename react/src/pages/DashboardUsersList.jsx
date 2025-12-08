@@ -7,7 +7,7 @@ export default function UsersList() {
     
     const [page, setPage] = useState(1);
     const [totalPages, setTotalPages] = useState(1);
-    const limit = 10;
+    const limit = 12;
     
     const [search, setSearch] = useState("");
     const [roles, setRoles] = useState([]);
@@ -17,6 +17,18 @@ export default function UsersList() {
     const [modalOpen, setModalOpen] = useState(false);
     const [editingTarget, setEditingTarget] = useState(null); // null = global
     const [featureEdits, setFeatureEdits] = useState([]);
+
+    // alternatif agar tidak instal svg dsb :D
+    const featureIcons = {
+        Checkout: "🛒",
+        Auction: "🏷️",
+        Chat: "💬",
+    };
+
+    const statusEmoji = {
+        enabled: "🟢",
+        disabled: "🔴"
+    };
 
     const fetchUsers = async (page, search="", roles=[]) => {
         setLoading(true);
@@ -117,17 +129,24 @@ export default function UsersList() {
     const noUsers = users.length === 0;
 
     return (
-        <div>
+        <>
             {globalFeatures.length > 0 && (
-                <div style={{ marginBottom: "1rem", padding: "1rem", background: "#f0f0f0", borderRadius: "0.5rem" }}>
+                <div className="global-features">
                     <h4>Global Feature Flags</h4>
-                    <ul>
-                        {globalFeatures.map(f => (
-                            <li key={f.feature_name}>
-                                {f.feature_name} - {f.is_enabled ? "Enabled" : "Disabled"}
-                                {f.reason ? ` (Reason: ${f.reason})` : ""}
-                            </li>
-                        ))}
+                    <ul className="feature-list">
+                        {globalFeatures.map(f => {
+                            const icon = featureIcons[f.feature_name] || "⚙️";
+                            const stateEmoji = f.is_enabled ? statusEmoji.enabled : statusEmoji.disabled;
+
+                            return (
+                                <li key={f.feature_name}>
+                                    {icon} {(f.feature_name).replace(/_enabled$/, "").replace(/\b\w/g, c => c.toUpperCase())} - {stateEmoji} 
+                                    <span className={f.is_enabled ? "feature-enabled" : "feature-disabled"}>
+                                        {f.is_enabled ? "Enabled" : "Disabled"}
+                                    </span>
+                                </li>
+                            );
+                        })}
                     </ul>
                     <button 
                         onClick={() => {
@@ -144,22 +163,23 @@ export default function UsersList() {
                     </button>
                 </div>
             )}
-            <div style={{ marginBottom: "1rem" }}>
+            <div className="filter-bar">
                 <input
                     type="text"
                     placeholder="Search name or email..."
                     value={search}
                     onChange={(e) => setSearch(e.target.value)}
-                    style={{ marginRight: "1rem" }}
                 />
+                <div className="role-filters">
+                    <label>
+                        <input
+                            type="checkbox"
+                            checked={roles.includes("BUYER")}
+                            onChange={() => toggleRole("BUYER")}
+                        /> Buyer
+                    </label>
+                </div>
                 <label>
-                    <input
-                        type="checkbox"
-                        checked={roles.includes("BUYER")}
-                        onChange={() => toggleRole("BUYER")}
-                    /> Buyer
-                </label>
-                <label style={{ marginLeft: "1rem" }}>
                     <input
                         type="checkbox"
                         checked={roles.includes("SELLER")}
@@ -169,77 +189,68 @@ export default function UsersList() {
             </div>
 
             {noUsers ? (
-                <p style={{ fontStyle: "italic", color: "#888" }}>User not found</p>
+                <p>User not found</p>
             ) : (
-                <div style={{ display: "grid", gap: "1rem" }}>
+                <div className="user-grid">
                 {users.map(user => (
                     <div
                         key={user.user_id}
-                        style={{
-                            border: "1px solid #ccc",
-                            padding: "1rem",
-                            borderRadius: "0.5rem",
-                            background: "#f9f9f9"
-                        }}
                     >
-                        <h3>{user.name} ({user.role})</h3>
-                        <p>Email: {user.email}</p>
-                        <p>Address: {user.address || "-"}</p>
-                        <p>Balance: ${user.balance}</p>
-                        <p>Created At: {new Date(user.created_at).toLocaleString()}</p>
-                        <p>Updated At: {new Date(user.updated_at).toLocaleString()}</p>
+                        <div className="user-card">
 
-                        <h4>Features:</h4>
-                        <ul>
-                            {user.features.map(f => (
-                                <li key={f.name}>
-                                    {f.name} - {f.is_enabled ? "Enabled" : "Disabled"} 
-                                    {f.reason ? ` (Reason: ${f.reason})` : ""}
-                                </li>
-                            ))}
-                            {user.features.length === 0 && <li>No features assigned</li>}
-                        </ul>
-                        <button
-                            onClick={() => {
-                                setEditingTarget(user.user_id);
-                                setFeatureEdits(user.features.map(f => ({
-                                    feature_name: f.name,
-                                    is_enabled: f.is_enabled,
-                                    reason: f.reason || ""
-                                })));
-                                setModalOpen(true);
-                            }}
-                        >
-                            Edit Features
-                        </button>
+                            <h3>{user.name} ({user.role})</h3>
+                            <p>Email: {user.email}</p>
+                            <p>Address: {user.address || "-"}</p>
+                            <p>Balance: ${user.balance}</p>
+                            <p>Created At: {new Date(user.created_at).toLocaleString()}</p>
+                            <p>Updated At: {new Date(user.updated_at).toLocaleString()}</p>
+
+                            <h4>Features:</h4>
+                            <ul className="feature-list">
+                                {user.features.map(f => {
+                                    const icon = featureIcons[f.name] || "⚙️";
+                                    const stateEmoji = f.is_enabled ? statusEmoji.enabled : statusEmoji.disabled;
+
+                                    return (
+                                        <li key={f.name}>
+                                            {icon} {(f.name).replace(/_enabled$/, "").replace(/\b\w/g, c => c.toUpperCase())} - {stateEmoji} 
+                                            <span className={f.is_enabled ? "feature-enabled" : "feature-disabled"}>
+                                                {f.is_enabled ? "Enabled" : "Disabled"}
+                                            </span>
+                                        </li>
+                                    );
+                                })}
+                            </ul>
+                            <button
+                                onClick={() => {
+                                    setEditingTarget(user.user_id);
+                                    setFeatureEdits(user.features.map(f => ({
+                                        feature_name: f.name,
+                                        is_enabled: f.is_enabled,
+                                        reason: f.reason || ""
+                                    })));
+                                    setModalOpen(true);
+                                }}
+                            >
+                                Edit Features
+                            </button>
+                        </div>
                     </div>
                 ))}
-                <div style={{ marginTop: "1rem" }}>
+                <div className="pagination">
                     <button onClick={prevPage} disabled={page === 1}>Previous</button>
-                    <span style={{ margin: "0 1rem" }}>Page {page} of {totalPages}</span>
+                    <span>Page {page} of {totalPages}</span>
                     <button onClick={nextPage} disabled={page === totalPages}>Next</button>
                 </div>
 
-                {modalOpen && (
-                    <div style={{
-                        position: "fixed",
-                        inset: 0,
-                        background: "rgba(0,0,0,0.4)",
-                        display: "flex",
-                        justifyContent: "center",
-                        alignItems: "center"
-                    }}>
-                        <div style={{
-                            background: "white",
-                            padding: "1.5rem",
-                            borderRadius: "0.5rem",
-                            width: "400px"
-                        }}>
+                <div className={`modal-overlay ${modalOpen ? "open" : ""}`}>
+                    {modalOpen && (
+                        <div className="modal-box">
                             <h3>{editingTarget === null ? "Edit Global Features" : "Edit User Features"}</h3>
 
-                            <div style={{ maxHeight: "300px", overflowY: "auto" }}>
+                            <div>
                                 {featureEdits.map((f, i) => (
-                                    <div key={f.feature_name} style={{ marginBottom: "1rem" }}>
+                                    <div key={f.feature_name}>
                                         <label>
                                             <input 
                                                 type="checkbox"
@@ -270,30 +281,24 @@ export default function UsersList() {
                                                 updated[i].reason = safeValue;
                                                 setFeatureEdits(updated);
                                             }}
-                                            style={{
-                                                width: "100%",
-                                                marginTop: "0.5rem",
-                                                padding: "0.4rem"
-                                            }}
                                         />
                                     </div>
                                 ))}
                             </div>
 
-                            <div style={{ marginTop: "1rem", textAlign: "right" }}>
+                            <div className="modal-actions">
                                 <button onClick={() => setModalOpen(false)}>Cancel</button>
                                 <button 
-                                    style={{ marginLeft: "1rem" }}
                                     onClick={() => handleSubmitFeatureChanges()}
                                 >
                                     Save
                                 </button>
                             </div>
                         </div>
-                    </div>
-                )}
+                    )}
+                </div>
             </div>
-            )};
-        </div>
+            )}
+        </>
     );
 }

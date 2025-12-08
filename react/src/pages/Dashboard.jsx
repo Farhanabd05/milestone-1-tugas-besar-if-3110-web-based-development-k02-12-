@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 import Header from "./DashboardHeader";
 import UsersList from "./DashboardUsersList";
+import './Dashboard.css';
 
 export default function Dashboard() {
     const [admin, setAdmin] = useState(null);
@@ -25,7 +26,7 @@ export default function Dashboard() {
     if (loading) return null;
 
     return (
-        <div style={{ padding: "2rem" }}>
+        <div className="dashboard">
             <h1>Admin Dashboard</h1>
             <Header admin={admin} />
             <UsersList />

@@ -10,6 +10,7 @@ import { subscribeUserToPush } from './utils/pushNotification';
 
 import Login from './pages/Login';
 import Dashboard from './pages/Dashboard';
+import { useLocation } from "react-router-dom";
 
 function App() {
   const [role, setRole] = useState(null);
@@ -17,6 +18,9 @@ function App() {
   const { socket } = useAuctionWebSocket();
   const [toast, setToast] = useState(null);
   
+  const location = useLocation();
+  const isAuthPage = location.pathname.startsWith("/dashboard") || location.pathname === "/login";
+
   useEffect(() => {
     // cek user ID ke PHP
     fetch('/api/get_user_id.php')
@@ -67,62 +71,71 @@ function App() {
   }, [socket]);
   
   return (
-    <BrowserRouter>
-      <div style={{ 
-        margin: 0, 
-        padding: 0, 
-        width: '100%', 
-        minHeight: '100vh',
-        display: 'flex',
-        flexDirection: 'column',
-        backgroundColor: '#ffffff'
-      }}>
-        {toast && (
-          <Toast 
-            message={toast.message} 
-            type={toast.type} 
-            onClose={() => setToast(null)} 
-          />
-        )}
-        <nav>
-          <a href="http://localhost:8082/discovery.php">
-            ← Home (PHP)
-          </a>
-
-          <div style={{ width: '1px', height: '20px', background: '#ccc' }}></div>
-
-          <Link to="/auctions">
-            🏛️ Daftar Lelang
-          </Link>
-          
-          <Link to="/chat">
-            💬 Chat
-          </Link>
-
-          {role === 'SELLER' && (
-            <Link to="/create-auction" >
-              ➕ Buat Lelang
-            </Link>
-          )}
-          <button onClick={() => subscribeUserToPush(currentUserId)}>
-            Aktifkan Notifikasi
-          </button>
-        </nav>
-
+    <>
+      {isAuthPage ? (
         <div style={{ flex: 1, margin: 0, padding: 0, overflow: 'hidden' }}>
           <Routes>
             <Route path="/login" element={<Login />} />
             <Route path="/dashboard" element={<Dashboard />} />
-            <Route path="/chat" element={<Chat />} />
-            <Route path="/auctions" element={<AuctionList />} />
-            <Route path="/auction/:id" element={<AuctionDetail />} />
-            <Route path="/create-auction" element={
-                role === 'SELLER' ? <CreateAuction /> : <div>Akses Ditolak: Khusus Seller</div>
-            } />
           </Routes>
         </div>
-      </div>
-    </BrowserRouter>
+      ) : (
+        <div style={{ 
+          margin: 0, 
+          padding: 0, 
+          width: '100%', 
+          minHeight: '100vh',
+          display: 'flex',
+          flexDirection: 'column',
+          backgroundColor: '#ffffff'
+        }}>
+          {toast && (
+            <Toast 
+              message={toast.message} 
+              type={toast.type} 
+              onClose={() => setToast(null)} 
+            />
+          )}
+          <nav>
+            <a href="http://localhost:8082/discovery.php">
+              ← Home (PHP)
+            </a>
+
+            <div style={{ width: '1px', height: '20px', background: '#ccc' }}></div>
+
+            <Link to="/auctions">
+              🏛️ Daftar Lelang
+            </Link>
+            
+            <Link to="/chat">
+              💬 Chat
+            </Link>
+
+            {role === 'SELLER' && (
+              <Link to="/create-auction" >
+                ➕ Buat Lelang
+              </Link>
+            )}
+            <button onClick={() => subscribeUserToPush(currentUserId)}>
+              Aktifkan Notifikasi
+            </button>
+          </nav>
+
+          <div style={{ flex: 1, margin: 0, padding: 0, overflow: 'hidden' }}>
+            <Routes>
+              <Route path="/login" element={<Login />} />
+              <Route path="/dashboard" element={<Dashboard />} />
+              <Route path="/chat" element={<Chat />} />
+              <Route path="/auctions" element={<AuctionList />} />
+              <Route path="/auction/:id" element={<AuctionDetail />} />
+              <Route path="/create-auction" element={
+                  role === 'SELLER' ? <CreateAuction /> : <div>Akses Ditolak: Khusus Seller</div>
+              } />
+            </Routes>
+          </div>
+        </div>
+        )}
+      </>
   );
 }
 
