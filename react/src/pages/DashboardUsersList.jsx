@@ -7,7 +7,7 @@ export default function UsersList() {
     
     const [page, setPage] = useState(1);
     const [totalPages, setTotalPages] = useState(1);
-    const limit = 12;
+    const limit = 5;
     
     const [search, setSearch] = useState("");
     const [roles, setRoles] = useState([]);

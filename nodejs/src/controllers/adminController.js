@@ -57,16 +57,23 @@ exports.getAllUsersWithFeatures = async (limit, offset, search="", roles = []) =
     const params = [];
     let whereClause = ["u.role <> 'ADMIN'"];
 
-    if(search){
-        params.push(`%${search}%`);
-        params.push(`%${search}%`);
-        whereClause.push(`(u.name ILIKE $${params.length - 1} OR u.email ILIKE $${params.length})`);
+    if (search) {
+        params.push(`%${search}%`, `%${search}%`);
+        const nameIndex = params.length - 1;
+        const emailIndex = params.length;
+        whereClause.push(`(u.name ILIKE $${nameIndex} OR u.email ILIKE $${emailIndex})`);
     }
-    if(roles.length > 0){
-        const rolePlaceholders = roles.map((_, i) => `$${params.length + i + 1}`).join(", ");
+    
+    if (roles.length > 0) {
+        const startIndex = params.length + 1;
+        const rolePlaceholders = roles
+            .map((_, i) => `$${startIndex + i}`)
+            .join(", ");
+
         params.push(...roles);
         whereClause.push(`u.role IN (${rolePlaceholders})`);
     }
+    
     const whereQuery = whereClause.length ? "WHERE " + whereClause.join(" AND ") : "";
 
     const countResult = await db.query(`
@@ -74,57 +81,58 @@ exports.getAllUsersWithFeatures = async (limit, offset, search="", roles = []) =
     `, params);
     const total = parseInt(countResult.rows[0].total, 10);
 
-    params.push(limit, offset);
-
-    const result = await db.query(`
-        SELECT 
-            u.user_id,
-            u.email,
-            u.name,
-            u.role,
-            u.address,
-            u.balance,
-            u.created_at,
-            u.updated_at,
-            f.feature_name,
-            f.is_enabled,
-            f.reason,
-            f.updated_at AS feature_updated_at
+        const paginatedUsersSQL = `
+        SELECT u.user_id, u.email, u.name, u.role, u.address, u.balance, u.created_at, u.updated_at
         FROM users u
-        LEFT JOIN feature_access f
-        ON u.user_id = f.user_id
         ${whereQuery}
-        ORDER BY u.user_id, f.feature_name
-        LIMIT $${params.length-1} OFFSET $${params.length}
-    `, params);
+        ORDER BY u.user_id
+        LIMIT $${params.length + 1}
+        OFFSET $${params.length + 2}
+    `;
 
-    const usersMap = {};
-    result.rows.forEach(row => {
-        if (!usersMap[row.user_id]) {
-            usersMap[row.user_id] = {
-                user_id: row.user_id,
-                email: row.email,
-                name: row.name,
-                role: row.role,
-                address: row.address,
-                balance: row.balance,
-                created_at: row.created_at,
-                updated_at: row.updated_at,
-                features: []
-            };
-        }
+    const paginatedParams = [...params, limit, offset];
+    const usersResult = await db.query(paginatedUsersSQL, paginatedParams);
 
-        if (row.feature_name) {
-            usersMap[row.user_id].features.push({
-                name: row.feature_name,
-                is_enabled: row.is_enabled,
-                reason: row.reason,
-                updated_at: row.feature_updated_at
-            });
+    if (usersResult.rows.length === 0) {
+        return { users: [], total };
+    }
+
+    const userIds = usersResult.rows.map(u => u.user_id);
+
+    const featureParams = userIds;
+    const featurePlaceholders = userIds
+        .map((_, i) => `$${i + 1}`)
+        .join(", ");
+
+    const featuresResult = await db.query(
+        `
+        SELECT user_id, feature_name, is_enabled, reason, updated_at AS feature_updated_at
+        FROM feature_access
+        WHERE user_id IN (${featurePlaceholders})
+        ORDER BY user_id, feature_name
+        `,
+        featureParams
+    );
+
+    const featuresByUser = {};
+    featuresResult.rows.forEach(row => {
+        if (!featuresByUser[row.user_id]) {
+            featuresByUser[row.user_id] = [];
         }
+        featuresByUser[row.user_id].push({
+            name: row.feature_name,
+            is_enabled: row.is_enabled,
+            reason: row.reason,
+            updated_at: row.feature_updated_at
+        });
     });
 
-    return {users: Object.values(usersMap), total};
+    const finalUsers = usersResult.rows.map(u => ({
+        ...u,
+        features: featuresByUser[u.user_id] || []
+    }));
+
+    return { users: finalUsers, total };
 };
 
 exports.getGlobalFeatures = async() => {
