@@ -51,6 +51,7 @@ export default function UsersList() {
             const data = await res.json();
             setUsers(data.users);
             setGlobalFeatures(data.globalFeatures || []);
+            // await new Promise(r => setTimeout(r, 1000)); // proof for loading skeleton
 
             // Calculate total pages
             setTotalPages(Math.ceil(data.total / limit));
@@ -123,7 +124,18 @@ export default function UsersList() {
     const nextPage = () => setPage(prev => Math.min(prev + 1, totalPages));
     const prevPage = () => setPage(prev => Math.max(prev - 1, 1));
 
-    if (loading) return <p>Loading users...</p>;
+    if (loading) return (
+        <div className="user-grid">
+            {Array.from({ length: 6 }).map((_, i) => (
+                <div key={i} className="user-card skeleton-card">
+                    <div className="skeleton skeleton-title"></div>
+                    <div className="skeleton skeleton-line"></div>
+                    <div className="skeleton skeleton-line"></div>
+                    <div className="skeleton skeleton-line short"></div>
+                </div>
+            ))}
+        </div>
+    );
     if (error) return <p>{error}</p>;
 
     const noUsers = users.length === 0;
