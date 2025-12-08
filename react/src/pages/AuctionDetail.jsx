@@ -384,6 +384,7 @@ function AuctionDetail() {
       <div style={{ margin: '20px 0', padding: '15px', background: '#f8f9fa', borderRadius: '8px' }}>
           <p>Current Price: <strong>Rp {parseInt(auction.current_price).toLocaleString()}</strong></p>
           <p>Total Bidders: {auction.bidder_count}</p>
+          <p>Quantity Items: {auction.quantity}</p>
           <p>Your Balance: <strong>Rp {userBalance !== null ? parseInt(userBalance).toLocaleString() : 'Loading...'}</strong></p>
           <p>Status: {authenticated ? '🟢 Live' : '🔴 Connecting...'}</p>
 
