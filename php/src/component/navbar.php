@@ -49,6 +49,9 @@
             <li>
                 <a href="http://localhost:5173/chat" target="_blank">💬 Chat</a>
             </li>
+            <li>
+                <a href="http://localhost:5173/auctions" target="_blank">Auction</a>
+            </li>   
             <li class="nav-balance-desktop">
                  <div class="nav-balance">
                     <span class="balance-amount" data-balance="<?= $balance ?>">Rp<?= number_format($balance, 0, ',', '.') ?></span>
@@ -66,6 +69,9 @@
             <li><a href="/order_management.php">Orders</a></li>
             <li>
                 <a href="http://localhost:5173/chat" target="_blank">💬 Chat</a>
+            </li>
+            <li>
+                <a href="http://localhost:5173/auctions" target="_blank">Auction</a>
             </li>
             <li>
                 <div class="nav-balance">
@@ -94,6 +100,9 @@
                  <li>
                      <a href="http://localhost:5173/chat" target="_blank">💬 Chat</a>
                  </li>
+                 <li>
+                     <a href="http://localhost:5173/auctions" target="_blank">Auction</a>
+                 </li>
                  <li><a href="/profile.php">Profil</a></li> 
                  <li><a href="#" class="btn-logout" onclick="logout()">Keluar</a></li>
      
@@ -103,6 +112,9 @@
                  <li><a href="/order_management.php">Orders</a></li>
                  <li>
                      <a href="http://localhost:5173/chat" target="_blank">💬 Chat</a>
+                 </li>
+                 <li>
+                     <a href="http://localhost:5173/auctions" target="_blank">Auction</a>
                  </li>
                  <li>
                      <div class="nav-balance">
