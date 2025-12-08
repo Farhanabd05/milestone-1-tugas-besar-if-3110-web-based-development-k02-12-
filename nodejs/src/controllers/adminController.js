@@ -153,6 +153,14 @@ exports.updateFeatures = async (req, res) => {
             // sanitasisanitasi
             const safeReason = (f.reason || "").replace(/[<>]/g, "");
 
+            await client.query(
+                `SELECT 1 FROM feature_access
+                WHERE (user_id = $1 OR ($1 IS NULL AND user_id IS NULL))
+                AND feature_name = $2
+                FOR UPDATE`,
+                [user_id, f.feature_name]
+            );
+
             await client.query(`
             UPDATE feature_access
             SET 
