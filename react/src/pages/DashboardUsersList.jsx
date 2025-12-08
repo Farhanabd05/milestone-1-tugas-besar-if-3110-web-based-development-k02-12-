@@ -18,6 +18,12 @@ export default function UsersList() {
     const [editingTarget, setEditingTarget] = useState(null); // null = global
     const [featureEdits, setFeatureEdits] = useState([]);
 
+    const [toast, setToast] = useState("");
+    const showToast = (msg) => {
+        setToast(msg);
+        setTimeout(() => setToast(""), 2000);
+    };
+
     // alternatif agar tidak instal svg dsb :D
     const featureIcons = {
         Checkout: "🛒",
@@ -94,8 +100,8 @@ export default function UsersList() {
             if (!res.ok) throw new Error("Update failed");
 
             setModalOpen(false);
+            showToast("Feature updated successfully!");
             fetchUsers(page, search, roles); // refresh page
-
         } catch (err) {
             alert("Failed to update features");
             console.error(err);
@@ -142,6 +148,11 @@ export default function UsersList() {
 
     return (
         <>
+            {toast && (
+                <div className="toast success-toast">
+                    {toast}
+                </div>
+            )}
             {globalFeatures.length > 0 && (
                 <div className="global-features">
                     <h4>Global Feature Flags</h4>

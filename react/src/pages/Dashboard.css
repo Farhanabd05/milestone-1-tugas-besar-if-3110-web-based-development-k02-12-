@@ -250,3 +250,28 @@ html, body, #root {
     50% { opacity: 1; }
     100% { opacity: 0.5; }
 }
+
+/* toast */
+.toast {
+    position: fixed;
+    top: 20px;
+    right: 20px;
+    padding: 10px 16px;
+    border-radius: 8px;
+    color: white;
+    font-weight: bold;
+    z-index: 9999;
+    opacity: 0;
+    animation: fadeInOut 2s ease forwards;
+}
+
+.success-toast {
+    background: #4caf50;
+}
+
+@keyframes fadeInOut {
+    0% { opacity: 0; transform: translateY(-10px); }
+    10% { opacity: 1; transform: translateY(0); }
+    90% { opacity: 1; transform: translateY(0); }
+    100% { opacity: 0; transform: translateY(-10px); }
+}
