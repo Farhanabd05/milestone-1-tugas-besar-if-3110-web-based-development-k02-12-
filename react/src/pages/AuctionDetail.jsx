@@ -102,7 +102,7 @@ function AuctionDetail() {
         setAuction(auctionData.data);
         
         // Ambil min_increment dari DB, atau fallback ke 5000
-        const minInc = parseFloat(auctionData.data.min_increment) || 5000;
+        const minInc = parseFloat(auctionData.data.min_increment);
         minIncrementRef.current = minInc; // Simpan ke ref agar websocket bisa baca
 
         // Update bid amount default jika belum diisi user

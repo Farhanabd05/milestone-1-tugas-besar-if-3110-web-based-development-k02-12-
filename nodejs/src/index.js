@@ -193,6 +193,7 @@ app.get('/auctions/:id', async (req, res) => {
       SELECT 
         a.id, a.product_id, a.seller_id, a.starting_price, a.current_price, 
         a.status, a.start_time, a.end_time,
+        a.min_increment, a.quantity,
         COUNT(DISTINCT ab.bidder_id) as bidder_count,
         p.product_name, 
         p.description, 

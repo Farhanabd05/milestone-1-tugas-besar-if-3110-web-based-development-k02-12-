@@ -425,7 +425,7 @@ class AuctionService {
       // 3. hitung Harga Satuan (Unit Price)
       // totalPrice adalah "Subtotal" (Total Harga Menang Lelang)
       // price_at_order adalah Harga Satuan
-      const unitPrice = parseFloat(totalPrice) / finalQty;
+      const unitPrice = Math.round(parseFloat(totalPrice) / finalQty);
 
       // 4. Masukkan finalQty dan unitPrice ke Order_Items
       await pool.query(`

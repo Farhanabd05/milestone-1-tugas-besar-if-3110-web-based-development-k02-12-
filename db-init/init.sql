@@ -121,7 +121,7 @@ CREATE TABLE IF NOT EXISTS auctions (
     updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
     ending_soon_notified BOOLEAN DEFAULT FALSE,
     quantity INT DEFAULT 1,
-    min_increment DECIMAL(15, 2) DEFAULT 10000;
+    min_increment DECIMAL(15, 2) DEFAULT 10000
 );
 
 -- Auction bids table
