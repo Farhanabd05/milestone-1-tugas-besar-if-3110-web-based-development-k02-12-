@@ -85,6 +85,12 @@ try {
         $stmt = $pdo->prepare('INSERT INTO Store (user_id, store_name, store_description) VALUES (?, ?, ?)');
         $stmt->execute([$newUserId, $storeName, $storeDesc]);
     }
+    
+    // feature access
+    $stmt = $pdo->prepare('INSERT INTO feature_access (user_id, feature_name, is_enabled, reason) VALUES (?, ?, TRUE, ?)');
+    $stmt->execute([$newUserId, 'checkout_enabled', '...']);
+    $stmt->execute([$newUserId, 'chat_enabled', '...']);
+    $stmt->execute([$newUserId, 'auction_enabled', '...']);
 
     $pdo->commit();
 
