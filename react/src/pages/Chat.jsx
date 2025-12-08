@@ -1,5 +1,5 @@
 import { useState, useEffect, useRef } from 'react';
-import { useLocation } from 'react-router-dom';
+import { useLocation, useNavigate } from 'react-router-dom';
 import { useChatWebSocket } from '../hooks/useChatWebSocket';
 import './Chat.css';
 
@@ -9,97 +9,106 @@ function Chat() {
   const [messages, setMessages] = useState([]);
   const [inputMsg, setInputMsg] = useState('');
   const [currentUserId, setCurrentUserId] = useState(null);
-  
+  const [previewItem, setPreviewItem] = useState(null);
   const [searchTerm, setSearchTerm] = useState('');
-  const [isPartnerTyping, setIsPartnerTyping] = useState(false);
-  
-  // REFS PENTING (Untuk mengatasi bug pindah chat)
+
+  // REFS (Penyelamat Race Condition)
   const activeRoomRef = useRef(null); 
-  const typingTimeoutRef = useRef(null);
   const messagesEndRef = useRef(null);
+  const fileInputRef = useRef(null);
   
   const { socket, authenticated } = useChatWebSocket();
   const location = useLocation();
+  const navigate = useNavigate();
 
-  // 1. Sinkronisasi State activeRoom ke Ref
-  // Ini trik agar socket bisa baca room terbaru tanpa perlu restart listener
+  // 1. Sync Ref agar socket selalu tahu room aktif terbaru
   useEffect(() => {
     activeRoomRef.current = activeRoom;
   }, [activeRoom]);
 
-  // 2. Ambil User ID Saya
+  // 2. Ambil User ID & Fetch Rooms Awal
   useEffect(() => {
     fetch('/api/get_user_id.php')
       .then(res => res.json())
-      .then(data => setCurrentUserId(data.user_id));
+      .then(data => {
+        if (data.user_id) {
+            setCurrentUserId(data.user_id);
+            fetchChatRooms(data.user_id);
+        }
+      });
   }, []);
 
-  // 3. Fetch Rooms Awal
-  const fetchChatRooms = async () => {
-    if (!currentUserId) return;
+  const fetchChatRooms = async (userId) => {
     try {
-      const res = await fetch(`/api/node/chats?userId=${currentUserId}`);
+      const res = await fetch(`/api/node/chats?userId=${userId}`);
       const data = await res.json();
       if (data.success) {
-        // Sort: Pesan terbaru di atas
-        const sorted = data.data.sort((a, b) => 
-            new Date(b.last_message_time || 0) - new Date(a.last_message_time || 0)
-        );
-        setChatRooms(sorted);
+        setChatRooms(data.data); // Load awal saja, jangan di-load terus menerus
       }
-    } catch (err) {
-      console.error("Gagal ambil room:", err);
-    }
+    } catch (err) { console.error(err); }
   };
 
-  useEffect(() => {
-    if (currentUserId) fetchChatRooms();
-  }, [currentUserId]);
-
-  // 4. Auto Select Room dari URL
+  // 3. Auto Select Room dari URL (Logic Penjaga)
   useEffect(() => {
     const searchParams = new URLSearchParams(location.search);
     const roomIdFromUrl = searchParams.get('roomId');
-    const targetId = roomIdFromUrl ? parseInt(roomIdFromUrl) : null;
+    
+    // Tangkap Preview Produk
+    const productData = searchParams.get('previewProduct');
+    if (productData) {
+        try { 
+            const parsed = JSON.parse(productData);
+            setPreviewItem(parsed);
+            
+            // Hapus parameter agar bersih
+            searchParams.delete('previewProduct');
+            navigate(`?${searchParams.toString()}`, { replace: true });
+            
+        } catch (e) { /* Silent fail */ }
+    }
 
-    if (targetId && chatRooms.length > 0) {
-      // Cek apakah room sudah aktif, jika belum baru pindah
-      if (!activeRoom || parseInt(activeRoom.room_id) !== targetId) {
-        const targetRoom = chatRooms.find(r => parseInt(r.room_id) === targetId);
-        if (targetRoom) handleRoomSelect(targetRoom);
+    if (roomIdFromUrl && chatRooms.length > 0) {
+      const targetId = parseInt(roomIdFromUrl);
+      const targetRoom = chatRooms.find(r => parseInt(r.room_id) === targetId);
+      
+      if (targetRoom) {
+          if (!activeRoom || parseInt(activeRoom.room_id) !== targetId) {
+             handleRoomSelect(targetRoom);
+          }
       }
     }
-  }, [chatRooms, location.search]);
+  }, [chatRooms, location.search, navigate]);
 
-  // 5. Handle Klik Room
+  // 4. Handle Ganti Room (Manual Click)
   const handleRoomSelect = (room) => {
-    // Set state room aktif
-    setActiveRoom(room);
-    setMessages([]); // Kosongkan pesan lama biar tidak kedip
-    setIsPartnerTyping(false);
+    // Jangan lakukan apa-apa jika klik room yang sama
+    if (activeRoom && activeRoom.room_id === room.room_id) return;
 
-    // Ambil history pesan
+    setActiveRoom(room);
+    setMessages([]); // Kosongkan layar
+    
+    // Ambil pesan
     fetchMessages(room.room_id);
     
+    // Join Socket
     if (socket && authenticated) {
-      // Join room socket
       socket.emit('join_room', room.room_id);
-      // Tandai sudah dibaca
       socket.emit('mark_as_read', { roomId: room.room_id });
       
-      // Hapus badge unread secara visual
-      setChatRooms(prevRooms => prevRooms.map(r => {
-        if (parseInt(r.room_id) === parseInt(room.room_id)) {
-            return { ...r, unread_count: 0 };
-        }
-        return r;
-      }));
+      // Update UI lokal biar badge hilang (tanpa fetch ulang)
+      setChatRooms(prev => prev.map(r => 
+        r.room_id === room.room_id ? { ...r, unread_count: 0 } : r
+      ));
     }
   };
 
   const fetchMessages = async (roomId) => {
     try {
-      const res = await fetch(`/api/node/chats/${roomId}/messages?userId=${currentUserId}`);
+      // Gunakan currentUserId dari state atau ref jika state belum update
+      const uid = currentUserId; 
+      if(!uid) return;
+
+      const res = await fetch(`/api/node/chats/${roomId}/messages?userId=${uid}`);
       const data = await res.json();
       if (data.success) {
         setMessages(data.data);
@@ -108,88 +117,111 @@ function Chat() {
     } catch (err) { console.error(err); }
   };
 
-  // 6. LOGIKA SOCKET UTAMA (Perbaikan Bug "Mental Balik")
+  // 5. SOCKET LISTENER (Jantung Chat)
   useEffect(() => {
     if (!socket) return;
 
-    // Handler Pesan Masuk
     const handleReceiveMessage = (newMsg) => {
       const msgRoomId = parseInt(newMsg.room_id);
       
-      // PENTING: Gunakan Ref untuk cek room aktif (bukan state activeRoom)
-      // Ini mencegah socket listener ter-reset
+      // Cek room mana yang user LIHAT sekarang (pakai REF, bukan State)
       const currentActiveId = activeRoomRef.current ? parseInt(activeRoomRef.current.room_id) : null;
-      const isViewingChat = msgRoomId === currentActiveId;
+      const isViewing = msgRoomId === currentActiveId;
 
-      // A. Jika sedang melihat chat ini -> Update Bubble & Scroll
-      if (isViewingChat) {
+      // A. Jika sedang melihat room ini -> Tambah Bubble
+      if (isViewing) {
         setMessages(prev => [...prev, newMsg]);
         scrollToBottom();
-        setIsPartnerTyping(false);
         socket.emit('mark_as_read', { roomId: msgRoomId });
       }
 
-      // B. Update Sidebar (Bubble & Sorting)
+      // B. Update Sidebar (Tanpa Fetch Ulang API PHP)
       setChatRooms(prevRooms => {
         const roomIndex = prevRooms.findIndex(r => parseInt(r.room_id) === msgRoomId);
-        
-        if (roomIndex === -1) {
-            fetchChatRooms(); // Room baru belum ada di list, fetch ulang
-            return prevRooms;
-        }
+        if (roomIndex === -1) return prevRooms; // Room baru? abaikan dulu biar aman
 
-        const targetRoom = { ...prevRooms[roomIndex] };
+        const updatedRooms = [...prevRooms];
+        const targetRoom = { ...updatedRooms[roomIndex] };
+
+        // Update Preview Text
+        if (newMsg.message_type === 'image') targetRoom.last_message = '📷 Gambar';
+        else if (newMsg.message_type === 'product') targetRoom.last_message = '📦 Produk';
+        else targetRoom.last_message = newMsg.message_text;
         
-        // Update teks preview
-        targetRoom.last_message = newMsg.message_text;
         targetRoom.last_message_time = newMsg.created_at;
 
-        // Logic Badge: Hanya tambah jika KITA TIDAK sedang melihat chat itu
-        if (!isViewingChat) {
-            const currentCount = parseInt(targetRoom.unread_count || 0);
-            targetRoom.unread_count = currentCount + 1;
+        // Update Badge jika tidak dilihat
+        if (!isViewing) {
+            targetRoom.unread_count = parseInt(targetRoom.unread_count || 0) + 1;
         } else {
             targetRoom.unread_count = 0;
         }
 
-        // Pindahkan ke paling atas (Sorting)
-        const otherRooms = prevRooms.filter((_, idx) => idx !== roomIndex);
-        return [targetRoom, ...otherRooms];
+        updatedRooms[roomIndex] = targetRoom;
+        
+        return updatedRooms;
       });
     };
 
-    const handlePartnerTyping = (data) => {
-        const currentActiveId = activeRoomRef.current ? parseInt(activeRoomRef.current.room_id) : null;
-        // Hanya update typing jika di room yang sama
-        if (currentActiveId && parseInt(data.roomId) === currentActiveId) {
-            setIsPartnerTyping(data.isTyping);
-        }
-    };
-
-    // Daftarkan listener
     socket.on('receive_message', handleReceiveMessage);
-    socket.on('partner_typing', handlePartnerTyping);
 
-    // Cleanup saat unmount / socket berubah
+    // Re-join jika socket reconnect
+    if (authenticated && activeRoomRef.current) {
+        socket.emit('join_room', activeRoomRef.current.room_id);
+    }
+
     return () => {
       socket.off('receive_message', handleReceiveMessage);
-      socket.off('partner_typing', handlePartnerTyping);
     };
+  }, [socket, authenticated]); // Dependency minimal agar tidak restart-restart
+
+  // 6. Handle Upload Gambar (Ke PHP)
+  const handleFileUpload = async (e) => {
+    const file = e.target.files[0];
     
-    // PERHATIKAN: Dependency array HANYA [socket]. 
-    // activeRoom TIDAK dimasukkan agar listener tidak restart saat ganti chat.
-  }, [socket]); 
+    // [FIX 1] Reset value input agar event onChange bisa jalan lagi kalau user pilih file yang sama
+    e.target.value = null; 
 
+    if (!file) return;
 
-  // 7. Handle Kirim Pesan
-  const handleInputChange = (e) => {
-    setInputMsg(e.target.value);
-    if (socket && activeRoom) {
-       socket.emit('typing', { roomId: activeRoom.room_id, isTyping: true });
-       if (typingTimeoutRef.current) clearTimeout(typingTimeoutRef.current);
-       typingTimeoutRef.current = setTimeout(() => {
-           socket.emit('typing', { roomId: activeRoom.room_id, isTyping: false });
-       }, 3000);
+    // [FIX 2] Validasi Ukuran di Client Dulu (Biar gak buang waktu upload kalau kegedean)
+    if (file.size > 5 * 1024 * 1024) {
+        alert("File terlalu besar! Maksimal 5MB.");
+        return;
+    }
+
+    const formData = new FormData();
+    formData.append('image', file);
+
+    // Kasih feedback visual loading
+    const attachBtn = document.querySelector('.btn-attach');
+    const originalBtnContent = attachBtn.innerHTML;
+    attachBtn.innerHTML = '⏳';
+    attachBtn.disabled = true;
+
+    try {
+        const res = await fetch('/api/chat_upload.php', { method: 'POST', body: formData });
+        const data = await res.json();
+
+        if (data.success) {
+            const payload = {
+                roomId: activeRoom.room_id,
+                senderId: currentUserId,
+                message: '',
+                type: 'image',
+                attachment: { url: data.url } 
+            };
+            socket.emit('send_message', payload);
+        } else {
+            console.error("Upload Error Detail:", data);
+            alert('Upload gagal: ' + data.message);
+        }
+    } catch (err) { 
+        console.error(err); 
+        alert('Error koneksi upload'); 
+    } finally {
+        attachBtn.innerHTML = originalBtnContent;
+        attachBtn.disabled = false;
     }
   };
 
@@ -200,38 +232,32 @@ function Chat() {
     const payload = {
       roomId: activeRoom.room_id,
       senderId: currentUserId,
-      message: inputMsg
+      message: inputMsg,
+      type: 'text'
     };
-
     socket.emit('send_message', payload);
-    socket.emit('typing', { roomId: activeRoom.room_id, isTyping: false });
     setInputMsg('');
   };
 
+  const sendProductPreview = () => {
+      if (!previewItem || !activeRoom) return;
+      socket.emit('send_message', {
+          roomId: activeRoom.room_id,
+          senderId: currentUserId,
+          message: `Produk: ${previewItem.name}`,
+          type: 'product',
+          attachment: previewItem
+      });
+      setPreviewItem(null);
+  };
+
   const scrollToBottom = () => {
-    setTimeout(() => {
-        messagesEndRef.current?.scrollIntoView({ behavior: "smooth" });
-    }, 100);
+    setTimeout(() => messagesEndRef.current?.scrollIntoView({ behavior: "smooth" }), 100);
   };
 
-  // Helper Formatter
-  const formatTime = (isoString) => {
-    if (!isoString) return '';
-    const date = new Date(isoString);
-    return date.toLocaleTimeString('id-ID', { hour: '2-digit', minute: '2-digit' });
-  };
-
-  const formatSidebarTime = (isoString) => {
-     if (!isoString) return '';
-     const date = new Date(isoString);
-     const now = new Date();
-     const isToday = date.getDate() === now.getDate() && date.getMonth() === now.getMonth();
-     return isToday ? formatTime(isoString) : date.toLocaleDateString('id-ID', { day: 'numeric', month: 'short' });
-  };
-
-  const filteredRooms = chatRooms.filter(room => 
-    room.partner_name.toLowerCase().includes(searchTerm.toLowerCase())
-  );
+  // Render Helpers
+  const formatTime = (iso) => iso ? new Date(iso).toLocaleTimeString('id-ID', {hour:'2-digit', minute:'2-digit'}) : '';
+  const filteredRooms = chatRooms.filter(r => r.partner_name.toLowerCase().includes(searchTerm.toLowerCase()));
 
   return (
     <div className="chat-layout">
@@ -239,85 +265,82 @@ function Chat() {
       <div className="chat-sidebar">
         <div className="sidebar-header">
            <div className="search-container">
-             <span className="search-icon">🔍</span>
-             <input 
-               type="text" 
-               placeholder="Cari chat..." 
-               value={searchTerm}
-               onChange={(e) => setSearchTerm(e.target.value)}
-             />
+             <input type="text" placeholder="Cari chat..." value={searchTerm} onChange={(e) => setSearchTerm(e.target.value)} />
            </div>
         </div>
-
         <div className="room-list">
-          {filteredRooms.length === 0 ? (
-            <div className="empty-room-text">Tidak ada percakapan</div>
-          ) : (
-            filteredRooms.map(room => (
-              <div 
-                key={room.room_id} 
-                className={`room-card ${activeRoom?.room_id === room.room_id ? 'active' : ''}`}
-                onClick={() => handleRoomSelect(room)}
-              >
+          {filteredRooms.map(room => (
+            <div key={room.room_id} 
+                 className={`room-card ${activeRoom?.room_id === room.room_id ? 'active' : ''}`}
+                 onClick={() => handleRoomSelect(room)}>
                 <div className="room-avatar">
-                  {room.partner_image && room.partner_image !== 'placeholder.png' ? (
-                     <img src={room.partner_image} alt="Avatar" />
-                  ) : (
-                     <span>{room.partner_name.charAt(0).toUpperCase()}</span>
-                  )}
+                    {room.partner_image && room.partner_image !== 'placeholder.png' 
+                        ? <img src={room.partner_image} onError={(e)=>e.target.style.display='none'} alt="avatar" /> 
+                        : <span>{room.partner_name.charAt(0)}</span>
+                    }
                 </div>
                 <div className="room-info">
-                  <div className="room-top">
-                    <span className="room-name">{room.partner_name}</span>
-                    <span className="room-time">{formatSidebarTime(room.last_message_time)}</span>
-                  </div>
-                  <div className="room-bottom">
-                    <span className="last-msg">
-                        {room.last_message || 'Belum ada pesan'}
-                    </span>
-                    {parseInt(room.unread_count) > 0 && (
-                        <span className="unread-badge">{room.unread_count}</span>
-                    )}
-                  </div>
+                    <div className="room-top">
+                        <span className="room-name">{room.partner_name}</span>
+                        <span className="room-time">{formatTime(room.last_message_time)}</span>
+                    </div>
+                    <div className="room-bottom">
+                        <span className="last-msg">{room.last_message}</span>
+                        {parseInt(room.unread_count) > 0 && <span className="unread-badge">{room.unread_count}</span>}
+                    </div>
                 </div>
-              </div>
-            ))
-          )}
+            </div>
+          ))}
         </div>
       </div>
 
-      {/* Main Chat */}
+      {/* Main Area */}
       <div className="chat-main">
         {!activeRoom ? (
-          <div className="empty-state">
-            <div className="empty-state-icon">💬</div>
-            <h3>Selamat Datang di Nimonspedia Chat</h3>
-            <p>Pilih percakapan di sebelah kiri untuk mulai mengobrol.</p>
-          </div>
+          <div className="empty-state"><h3>Pilih percakapan</h3></div>
         ) : (
           <>
-            <div className="chat-header">
-               <div className="header-avatar">
-                  <span>{activeRoom.partner_name.charAt(0)}</span>
-               </div>
-               <div className="header-info">
-                 <h4>{activeRoom.partner_name}</h4>
-                 {isPartnerTyping && (
-                    <div className="typing-indicator">sedang mengetik...</div>
-                 )}
-               </div>
-            </div>
-
+            <div className="chat-header"><h4>{activeRoom.partner_name}</h4></div>
+            
             <div className="messages-container">
               {messages.map((msg, idx) => {
                 const isMe = String(msg.sender_id) === String(currentUserId);
+                
+                // Parsing attachment aman
+                let attach = msg.attachment_info;
+                if (typeof attach === 'string') {
+                    try { attach = JSON.parse(attach); } catch(e){}
+                }
+
                 return (
                   <div key={idx} className={`message-wrapper ${isMe ? 'self' : 'other'}`}>
                     <div className={`chat-bubble ${isMe ? 'self' : 'other'}`}>
-                      {msg.message_text}
-                      <div className="msg-meta">
-                         <span className="msg-time">{formatTime(msg.created_at)}</span>
-                         {isMe && <span className="msg-status">✓</span>}
+                      
+                      {/* GAMBAR */}
+                      {msg.message_type === 'image' && attach && (
+                          <div className="msg-image-container">
+                              <img src={attach.url} className="msg-image" alt="img" />
+                          </div>
+                      )}
+
+                      {/* PRODUK */}
+                      {msg.message_type === 'product' && attach && (
+                          <a href={`/product_details.php?product_id=${attach.id}`} target="_blank" rel="noreferrer" className="product-card-bubble">
+                              <img src={attach.image} style={{width:50, height:50, objectFit:'cover'}} alt={attach.name} />
+                              <div>
+                                  <div style={{fontWeight:'bold', fontSize:13}}>{attach.name}</div>
+                                  <div style={{color:'green', fontSize:12}}>Rp {parseInt(attach.price).toLocaleString()}</div>
+                              </div>
+                          </a>
+                      )}
+
+                      {/* TEKS */}
+                      {(msg.message_text || (!attach && msg.message_type === 'text')) && 
+                        <div>{msg.message_text}</div>
+                      }
+                      
+                      <div style={{fontSize:10, textAlign:'right', opacity:0.7, marginTop:4}}>
+                        {formatTime(msg.created_at)} {isMe && '✓'}
                       </div>
                     </div>
                   </div>
@@ -326,14 +349,30 @@ function Chat() {
               <div ref={messagesEndRef} />
             </div>
 
+            {/* Preview Bar */}
+            {previewItem && (
+                <div className="preview-bar">
+                    <div className="preview-content">
+                        <img src={previewItem.image} style={{width:50, height:50, objectFit:'cover', borderRadius:4}} alt={previewItem.name} />
+                        <div className="preview-info">
+                            <strong>{previewItem.name}</strong><br/>
+                            <small>Kirim detail produk ke penjual?</small>
+                        </div>
+                    </div>
+                    <div style={{display:'flex', gap:10}}>
+                        <button className="btn-send-preview" onClick={sendProductPreview}>
+                            Kirim
+                        </button>
+                        <button className="btn-cancel-preview" onClick={() => setPreviewItem(null)}>✕</button>
+                    </div>
+                </div>
+            )}
+
             <form className="chat-input-container" onSubmit={handleSend}>
-              <input 
-                type="text" 
-                value={inputMsg}
-                onChange={handleInputChange}
-                placeholder="Ketik pesan..."
-              />
-              <button type="submit" className="btn-send">➤</button>
+               <input type="file" ref={fileInputRef} style={{display:'none'}} onChange={handleFileUpload} accept="image/*" />
+               <button type="button" className="btn-attach" onClick={() => fileInputRef.current.click()}>📎</button>
+               <input type="text" value={inputMsg} onChange={(e) => setInputMsg(e.target.value)} placeholder="Tulis pesan..." />
+               <button type="submit" className="btn-send">➤</button>
             </form>
           </>
         )}

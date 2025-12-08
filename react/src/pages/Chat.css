@@ -338,14 +338,14 @@
   animation: fadeIn 0.3s ease;
 }
 
-/* Messages Container */
+/* === AREA PESAN (MAIN) === */
 .messages-container {
   flex: 1;
-  padding: 20px;
+  padding: 20px 5%;
   overflow-y: auto;
   display: flex;
   flex-direction: column;
-  gap: 12px;
+  gap: 8px;
   background: #f9fafb;
   scroll-behavior: smooth;
 }
@@ -393,14 +393,14 @@
   align-items: flex-start;
 }
 
-/* Chat Bubble */
+/* Bubble Styling */
 .chat-bubble {
-  padding: 11px 15px;
-  border-radius: 14px;
-  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.08);
+  padding: 8px 12px;
+  border-radius: 8px;
+  box-shadow: 0 1px 1px rgba(0,0,0,0.1);
   position: relative;
-  font-size: 14px;
-  line-height: 1.5;
+  font-size: 14.5px;
+  line-height: 1.4;
   word-wrap: break-word;
   max-width: 100%;
 }
@@ -448,139 +448,211 @@
   align-items: center;
 }
 
-.msg-status.sent {
-  color: rgba(255, 255, 255, 0.7);
+/* === GAMBAR === */
+.msg-image-container {
+  margin: -4px -8px 4px -8px;
+  border-radius: 8px;
+  overflow: hidden;
+  background: #f0f0f0;
 }
 
-.msg-status.delivered {
-  color: rgba(255, 255, 255, 0.85);
+.msg-image {
+  display: block;
+  width: 100%;
+  height: auto;
+  max-width: 280px;
+  max-height: 350px;
+  object-fit: cover;
+  cursor: pointer;
 }
 
-.msg-status.read {
-  color: #60a5fa;
-}
-
-/* Loading Skeleton */
-.loading-skeleton {
-  padding: 20px;
+/* === TAMPILAN PESAN PRODUK (PREVIEW) === */
+.product-card-bubble {
   display: flex;
-  flex-direction: column;
-  gap: 16px;
-}
-
-.skeleton-message-wrapper {
-  display: flex;
-  gap: 12px;
-  align-items: flex-start;
-}
-
-.skeleton-message-wrapper.self {
-  justify-content: flex-end;
-}
-
-.skeleton-avatar {
-  width: 40px;
-  height: 40px;
-  border-radius: 50%;
-  background: linear-gradient(90deg, #e5e7eb 25%, #f3f4f6 50%, #e5e7eb 75%);
-  background-size: 200% 100%;
-  animation: shimmer 1.8s infinite;
-  flex-shrink: 0;
-}
-
-.skeleton-message {
-  height: 45px;
-  max-width: 320px;
-  border-radius: 14px;
-  background: linear-gradient(90deg, #e5e7eb 25%, #f3f4f6 50%, #e5e7eb 75%);
-  background-size: 200% 100%;
-  animation: shimmer 1.8s infinite;
-}
-
-.skeleton-message.short {
-  max-width: 200px;
-}
-
-.skeleton-message.long {
-  max-width: 420px;
-}
-
-@keyframes shimmer {
-  0% {
-    background-position: -200% 0;
-  }
-  100% {
-    background-position: 200% 0;
-  }
-}
-
-/* Chat Input Container */
-.chat-input-container {
-  padding: 14px 20px;
-  background: #ffffff;
-  border-top: 1px solid #e5e7eb;
-  display: flex;
-  align-items: center;
-  gap: 12px;
-  box-shadow: 0 -2px 8px rgba(0, 0, 0, 0.03);
-}
-
-.chat-input-container input {
-  flex: 1;
-  padding: 12px 16px;
-  border-radius: 24px;
-  border: 1px solid #e5e7eb;
-  background: #f9fafb;
-  font-size: 14px;
-  outline: none;
-  color: #1f2937;
-  font-family: inherit;
+  gap: 10px;
+  background-color: rgba(255, 255, 255, 0.9);
+  padding: 8px;
+  border-radius: 6px;
+  border: 1px solid #ddd;
+  margin-bottom: 5px;
+  max-width: 280px;
+  cursor: pointer;
+  text-decoration: none;
   transition: all 0.2s;
 }
 
-.chat-input-container input::placeholder {
+.product-card-bubble:hover {
+  transform: translateY(-2px);
+  box-shadow: 0 4px 8px rgba(0,0,0,0.1);
+}
+
+.product-thumb {
+  width: 60px;
+  height: 60px;
+  object-fit: cover;
+  border-radius: 4px;
+  background-color: #eee;
+  flex-shrink: 0;
+}
+
+.product-details {
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  overflow: hidden;
+  flex: 1;
+}
+
+.product-name {
+  font-size: 13px;
+  font-weight: 600;
+  color: #333;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  margin-bottom: 2px;
+}
+
+.product-price {
+  font-size: 13px;
+  color: #00AA5B;
+  font-weight: bold;
+}
+
+/* === INPUT AREA (FINAL FIX) === */
+.chat-input-container {
+  padding: 8px 12px;
+  background: #f0f2f5;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  border-top: 1px solid #ddd;
+}
+
+.chat-input-container input[type="text"] {
+  flex: 1;
+  padding: 10px 16px;
+  border-radius: 20px;
+  border: 1px solid #e5e7eb;
+  background: #ffffff;
+  font-size: 15px;
+  color: #000000; /* HITAM PEKAT */
+  outline: none;
+  height: 40px;
+  box-sizing: border-box;
+  transition: all 0.2s;
+}
+
+.chat-input-container input[type="text"]::placeholder {
   color: #9ca3af;
 }
 
-.chat-input-container input:focus {
+.chat-input-container input[type="text"]:focus {
   border-color: #3b82f6;
-  background: #ffffff;
   box-shadow: 0 0 0 3px rgba(59, 130, 246, 0.1);
 }
 
-/* Send Button */
-.btn-send {
-  background: linear-gradient(135deg, #3b82f6, #2563eb);
-  color: white;
-  border: none;
-  border-radius: 50%;
-  width: 44px;
-  height: 44px;
-  cursor: pointer;
+/* Tombol KECIL (32px) */
+.btn-send, .btn-attach {
+  width: 32px !important;  /* DIPERKECIL LAGI + !important */
+  height: 32px !important;
+  min-width: 32px;
+  min-height: 32px;
+  flex-shrink: 0;
   display: flex;
   align-items: center;
   justify-content: center;
-  font-size: 18px;
+  border-radius: 50%;
+  border: none;
+  cursor: pointer;
   transition: all 0.2s;
-  flex-shrink: 0;
-  box-shadow: 0 4px 12px rgba(59, 130, 246, 0.3);
+  padding: 0;
+  font-size: 14px; /* Icon lebih kecil */
 }
 
-.btn-send:hover {
+.btn-send {
+  background: linear-gradient(135deg, #3b82f6, #2563eb);
+  color: white;
+  box-shadow: 0 2px 4px rgba(59, 130, 246, 0.25);
+}
+
+.btn-send:hover { 
   background: linear-gradient(135deg, #2563eb, #1d4ed8);
-  transform: scale(1.05);
-  box-shadow: 0 6px 16px rgba(59, 130, 246, 0.4);
+  transform: scale(1.1);
 }
 
 .btn-send:active {
-  transform: scale(0.95);
+  transform: scale(0.9);
 }
 
-.btn-send:disabled {
-  background: #d1d5db;
-  cursor: not-allowed;
-  transform: scale(1);
-  box-shadow: none;
+.btn-attach {
+  background: transparent;
+  color: #54656f;
+  font-size: 18px;
+}
+
+.btn-attach:hover { 
+  background: rgba(0,0,0,0.05);
+  color: #3b82f6;
+}
+
+/* === BAR PREVIEW SEBELUM KIRIM === */
+.preview-bar {
+  position: absolute;
+  bottom: 70px;
+  left: 20px;
+  right: 20px;
+  background: #e8f5e9;
+  padding: 10px 20px;
+  border: 1px solid #c8e6c9;
+  border-radius: 8px;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  box-shadow: 0 -2px 10px rgba(0,0,0,0.05);
+  z-index: 50;
+}
+
+.preview-content { 
+  display: flex; 
+  gap: 10px; 
+  align-items: center; 
+}
+
+.preview-content img { 
+  width: 50px; 
+  height: 50px; 
+  object-fit: cover; 
+  border-radius: 4px;
+  box-shadow: 0 2px 4px rgba(0,0,0,0.1);
+}
+
+.preview-info strong {
+  display: block;
+  color: #1f2937;
+  font-size: 14px;
+  margin-bottom: 4px;
+}
+
+.preview-info small {
+  color: #666;
+  font-size: 12px;
+}
+
+.btn-cancel-preview {
+  background: none;
+  border: none;
+  font-size: 18px;
+  font-weight: bold;
+  color: #888;
+  cursor: pointer;
+  padding: 5px;
+  transition: all 0.2s;
+}
+
+.btn-cancel-preview:hover { 
+  color: #d32f2f;
+  transform: scale(1.1);
 }
 
 /* Empty State Main Panel */
@@ -634,20 +706,17 @@
     max-width: 85%;
   }
 
-  .chat-header {
-    padding: 12px 16px;
+  .msg-image {
+    max-width: 220px;
   }
 
-  .messages-container {
-    padding: 16px;
-  }
-
-  .chat-input-container {
-    padding: 12px 16px;
-  }
-
-  .btn-send {
+  .btn-send, .btn-attach {
     width: 40px;
     height: 40px;
+  }
+
+  .chat-input-container input {
+    height: 40px;
+    font-size: 14px;
   }
 }

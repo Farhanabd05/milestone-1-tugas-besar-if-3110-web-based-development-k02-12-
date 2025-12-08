@@ -148,9 +148,9 @@ CREATE TABLE feature_access (
 -- WebSocket tickets table
 CREATE TABLE IF NOT EXISTS ws_tickets (
     id SERIAL PRIMARY KEY,
-    ticket VARCHAR(64) UNIQUE NOT NULL,
-    user_id INTEGER NOT NULL REFERENCES Users(user_id) ON DELETE CASCADE,
-    used BOOLEAN DEFAULT false,
+    ticket VARCHAR(255) UNIQUE NOT NULL,
+    user_id INT NOT NULL REFERENCES Users(user_id) ON DELETE CASCADE,
+    used BOOLEAN DEFAULT FALSE,
     expires_at TIMESTAMP NOT NULL,
     created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
 );
@@ -214,14 +214,20 @@ CREATE TABLE chat_messages (
     room_id INT NOT NULL REFERENCES chat_room(id) ON DELETE CASCADE,
     sender_id INT NOT NULL REFERENCES Users(user_id) ON DELETE CASCADE,
     message TEXT NOT NULL,
+    
+    -- [BARU] Kolom untuk fitur Image & Item Preview
+    message_type VARCHAR(20) DEFAULT 'text',
+    attachment_info JSONB DEFAULT NULL,
+    
     is_read BOOLEAN DEFAULT FALSE,
     created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
 );
 
 -- 4. Tambahkan Index untuk Performa
-CREATE INDEX idx_chat_room_buyer ON chat_room(buyer_id);
-CREATE INDEX idx_chat_room_store ON chat_room(store_id);
-CREATE INDEX idx_chat_msgs_room ON chat_messages(room_id);
+CREATE INDEX IF NOT EXISTS idx_chat_room_buyer ON chat_room(buyer_id);
+CREATE INDEX IF NOT EXISTS idx_chat_room_store ON chat_room(store_id);
+CREATE INDEX IF NOT EXISTS idx_chat_msgs_room ON chat_messages(room_id);
+CREATE INDEX IF NOT EXISTS idx_ws_tickets_ticket ON ws_tickets(ticket);
 
 --- 2. PENGGUNA (BUYER & SELLER) ---
 INSERT INTO Users (email, password, role, name, address, balance) VALUES ('buyer1@nimon.com', '$2b$12$LEFaHn2ZIx6MoB7s9pt7sepT1J2IEddUkS/63eQRgAtOz1VSke7U6', 'BUYER', 'Tgk. Gasti Marpaung, S.H.', 'Jl. Ahmad Dahlan No. 816, Depok, Maluku Utara 31169', 14930050);

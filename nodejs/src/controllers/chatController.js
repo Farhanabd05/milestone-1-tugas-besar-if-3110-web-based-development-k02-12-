@@ -5,7 +5,6 @@ const getChatRooms = async (req, res) => {
   const { userId } = req.query;
 
   try {
-    // FIX: Menggunakan 'chat_room' (bukan chat_rooms)
     const query = `
       SELECT 
         cr.id as room_id,
@@ -24,7 +23,13 @@ const getChatRooms = async (req, res) => {
       JOIN Users u ON cr.buyer_id = u.user_id
       JOIN Store s ON cr.store_id = s.store_id
       LEFT JOIN LATERAL (
-        SELECT message, created_at 
+        SELECT 
+            CASE 
+                WHEN message_type = 'image' THEN '📷 Mengirim gambar'
+                WHEN message_type = 'product' THEN '📦 Mengirim produk'
+                ELSE message 
+            END as message, 
+            created_at 
         FROM chat_messages 
         WHERE room_id = cr.id 
         ORDER BY created_at DESC 
@@ -49,7 +54,6 @@ const getChatMessages = async (req, res) => {
   const { userId } = req.query; 
 
   try {
-    // FIX: Menggunakan 'chat_room'
     const verify = await pool.query(
       `SELECT * FROM chat_room cr JOIN Store s ON cr.store_id = s.store_id 
        WHERE cr.id = $1 AND (cr.buyer_id = $2 OR s.user_id = $2)`,
@@ -60,9 +64,16 @@ const getChatMessages = async (req, res) => {
       return res.status(403).json({ success: false, message: 'Unauthorized' });
     }
 
-    // FIX: Kolom 'message' bukan 'message_text'
+    // [PERBAIKAN] Tambahkan kolom message_type dan attachment_info
     const query = `
-      SELECT id, sender_id, message as message_text, is_read, created_at 
+      SELECT 
+        id, 
+        sender_id, 
+        message as message_text, 
+        message_type, 
+        attachment_info,
+        is_read, 
+        created_at 
       FROM chat_messages 
       WHERE room_id = $1 
       ORDER BY created_at ASC
@@ -82,7 +93,6 @@ const initiateChat = async (req, res) => {
   const { buyerId, storeId } = req.body;
 
   try {
-    // FIX: Menggunakan 'chat_room'
     // 1. Cek apakah room sudah ada
     const checkQuery = `
       SELECT id FROM chat_room 

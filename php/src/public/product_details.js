@@ -1,68 +1,71 @@
-function showSkeletons(){
+function showSkeletons() {
     const container = document.getElementById("product-details");
-    
     container.innerHTML = `
         <div class="skeleton-card" role="status" aria-live="polite">
             <div>⏳ Memuat detail produk...</div>
         </div>
-     `;    
+     `;
 }
 
-function setupQuantityControls(stock, initQuantity){
+function setupQuantityControls(stock, initQuantity) {
     const input = document.getElementById("quantity-input");
     const incBtn = document.getElementById("inc-btn");
     const decBtn = document.getElementById("dec-btn");
     const addToCartBtn = document.getElementById("cart-btn");
+    
     input.value = initQuantity || 0;
     const isOutOfStock = (stock === 0);
-    if(isOutOfStock){
+    
+    if (isOutOfStock) {
         input.disabled = true;
         incBtn.disabled = true;
         decBtn.disabled = true;
-    }else{
+    } else {
         input.disabled = false;
         incBtn.disabled = false;
         decBtn.disabled = false;
     }
-    if(addToCartBtn){
+    
+    if (addToCartBtn) {
         addToCartBtn.disabled = isOutOfStock;
+        if (isOutOfStock) {
+            addToCartBtn.textContent = "Stok Habis";
+        }
     }
-    if (isOutOfStock && addToCartBtn){
-        addToCartBtn.textContent = "Stok Habis";
+
+    function clamp(val) {
+        return Math.min(Math.max(val, 0), stock);
     }
-    function clamp(val){
-        return Math.min(Math.max(val,0), stock);
-    }
-    function update(newVal){
-        const clampedVal =clamp(newVal);
+
+    function update(newVal) {
+        const clampedVal = clamp(newVal);
         input.value = clampedVal;
-        input.setAttribute('aria-valuenow', clampedVal);      
-        if (decBtn) decBtn.disabled = (clampedVal <= 0 || (stock===0));
-        if (incBtn) incBtn.disabled = (clampedVal >= stock || (stock===0));
+        input.setAttribute('aria-valuenow', clampedVal);
+        if (decBtn) decBtn.disabled = (clampedVal <= 0 || (stock === 0));
+        if (incBtn) incBtn.disabled = (clampedVal >= stock || (stock === 0));
         if (addToCartBtn) {
             addToCartBtn.disabled = (clampedVal === 0 || stock === 0);
         }
-
     }
 
-    incBtn.addEventListener("click", ()=>{
+    incBtn.addEventListener("click", () => {
         const current = parseInt(input.value) || 0;
-        update(current+1);
+        update(current + 1);
     });
-    decBtn.addEventListener("click", ()=>{
+    decBtn.addEventListener("click", () => {
         const current = parseInt(input.value) || 0;
-        update(current-1);
+        update(current - 1);
     });
-    input.addEventListener("input", ()=>{
+    input.addEventListener("input", () => {
         const val = parseInt(input.value);
-        if (isNaN(val)) input.value=0;
+        if (isNaN(val)) input.value = 0;
         else update(val);
     });
     update(initQuantity || 0);
 }
 
 function updateNavbarCartCount(count) {
-    const cartBadge = document.getElementById('cart-badge'); 
+    const cartBadge = document.getElementById('cart-badge');
     if (cartBadge) {
         cartBadge.textContent = count;
         if (count > 0) {
@@ -73,13 +76,32 @@ function updateNavbarCartCount(count) {
     }
 }
 
-document.addEventListener("DOMContentLoaded", ()=>{
+// Toast Function
+function showToast(message, duration = 3000) {
+    const container = document.getElementById('toast-container');
+    const toast = document.createElement('div');
+    toast.className = 'toast';
+    toast.innerText = message;
+    container.appendChild(toast);
+
+    setTimeout(() => {
+        toast.classList.add('show');
+    }, 50);
+
+    setTimeout(() => {
+        toast.classList.remove('show');
+        setTimeout(() => {
+            container.removeChild(toast);
+        }, 300);
+    }, duration);
+}
+
+document.addEventListener("DOMContentLoaded", () => {
     const params = new URLSearchParams(window.location.search);
     const storeId = params.get("store_id");
     const productId = params.get("product_id");
 
-    // just in case validation on php didnt work
-    if(!storeId||!productId){
+    if (!storeId || !productId) {
         console.error("Store ID or Product ID missing");
         document.getElementById("product-details").innerHTML = '<h2>Parameter tidak valid.</h2>';
         window.location.href = "/discovery.php";
@@ -87,11 +109,9 @@ document.addEventListener("DOMContentLoaded", ()=>{
     }
 
     const container = document.getElementById("product-details");
-
     showSkeletons();
+
     const xhrLoad = new XMLHttpRequest();
-    // console.log('store_id',storeId);
-    // console.log('product_id', productId);
     const apiUrl = `/api/get_product_details.php?store_id=${storeId}&product_id=${productId}`;
     xhrLoad.open('GET', apiUrl, true);
 
@@ -100,43 +120,20 @@ document.addEventListener("DOMContentLoaded", ()=>{
             try {
                 const data = JSON.parse(xhrLoad.responseText);
 
-                // cek error
                 if (data.error) {
                     container.innerHTML = `<h2>${data.error}</h2>`;
                     return;
                 }
 
-                const { session, product, categories, store, cart, auction } = data;
-                const REACT_URL = "http://localhost:5173";
-                let auctionHtml = '';
-
-                if (auction) {
-                    const isLive = auction.status === 'active';
-                    const label = isLive ? '🔴 SEDANG DILELANG' : '📅 AKAN DILELANG';
-                    const color = isLive ? '#d32f2f' : '#1976d2'; // merah jika live, biru jika scheduled
-
-                    auctionHtml = `
-                        <div style="margin: 15px 0; padding: 15px; border: 1px solid ${color}; border-radius: 8px; background-color: #fffafa;">
-                            <div style="color: ${color}; font-weight: bold; margin-bottom: 5px;">${label}</div>
-                            <div style="font-size: 14px; margin-bottom: 10px;">
-                                Mulai dari: <strong>Rp${Number(auction.starting_price).toLocaleString('id-ID')}</strong>
-                            </div>
-                            <a href="${REACT_URL}/auction/${auction.id}" 
-                            style="display: block; width: 100%; padding: 10px; background-color: ${color}; color: white; text-align: center; border-radius: 5px; text-decoration: none; font-weight: bold;">
-                            Ikuti Lelang Sekarang ➔
-                            </a>
-                        </div>
-                    `;
-                }
+                const { session, product, categories, store, cart } = data;
 
                 // Build categories HTML
-                const categoriesHTML = categories && categories.length > 0 
+                const categoriesHTML = categories && categories.length > 0
                     ? categories.map(c => `<span class="category-tag">${c.name}</span>`).join('')
                     : '<span class="category-tag">Tidak ada kategori</span>';
 
-                // Render HTML dengan struktur baru
-                 container.innerHTML = `
-
+                // Render HTML
+                container.innerHTML = `
                     <div class="product-grid">
                         <div class="image-section">
                             <img 
@@ -156,7 +153,7 @@ document.addEventListener("DOMContentLoaded", ()=>{
                             </div>
 
                             <div class="price" aria-label="Harga produk">Rp${Number(product.price || 0).toLocaleString('id-ID')}</div>
-                            ${auctionHtml}
+                            
                             <div class="stock">
                                 Stok: <span>${product.stock > 0 ? product.stock : 'Habis'}</span>
                             </div>
@@ -177,20 +174,16 @@ document.addEventListener("DOMContentLoaded", ()=>{
                                     max="${product.stock || 0}" 
                                     readonly
                                     aria-label="Jumlah produk"
-                                    aria-valuemin="0"
-                                    aria-valuemax="${product.stock || 0}"
-                                    aria-valuenow="${cart.quantity}"
                                 >
                                 <button id="inc-btn" aria-label="Tambah jumlah">+</button>
                             </div>
-                     </div>
-                 `;
+                     `;
 
                 if (session === "BUYER") {
                     const productInfoDiv = container.querySelector('.product-info');
                     productInfoDiv.innerHTML += `
                             <div class="cart-actions">
-                                <button class="btn-add-cart" id="add-to-cart">Tambah ke Keranjang</button>
+                                <button class="btn-add-cart" id="add-to-cart">Tambahkan ke Keranjang</button>
                                 <button class="btn-view-cart" onclick="window.location.href='/cart.php'">Lihat Keranjang</button>
                                 <button class="btn-chat" id="btn-chat-seller" data-store-id="${store.store_id}">
                                     💬 Chat Penjual
@@ -204,10 +197,8 @@ document.addEventListener("DOMContentLoaded", ()=>{
                                 <a href="/login.php">Masuk</a> atau <a href="/register.php">Daftar</a> untuk menambahkan ke keranjang
                             </div>
                         `;
-
                 }
-                
-                // Add store info inside product-info div
+
                 const productInfoDiv = container.querySelector('.product-info');
                 productInfoDiv.innerHTML += `
                             <section class="store-info">
@@ -218,53 +209,56 @@ document.addEventListener("DOMContentLoaded", ()=>{
                         </div>
                     </div>
                 `;
- 
+
                 if (session === "BUYER") {
                     setupQuantityControls(product.stock, cart.quantity);
                 }
 
                 // --- LOGIKA ADD TO CART ---
                 const cartBtn = document.getElementById("cart-btn");
-                const quantityInput = document.getElementById("quantity-input");
+                const quantityInput = document.getElementById("quantity-input"); // Definisikan di sini agar scope aman
 
-                if (cartBtn && quantityInput) {
-                    cartBtn.addEventListener("click", () => {
+                // Pastikan elemen ada sebelum pasang listener (karena conditional session)
+                const addToCartButton = document.getElementById("add-to-cart");
+                if (addToCartButton && quantityInput) {
+                    addToCartButton.addEventListener("click", () => {
                         const quantity = parseInt(quantityInput.value) || 0;
-                        const productIdFromButton = cartBtn.getAttribute('data-product-id');
+                        const productIdFromButton = productId; // Pakai variable dari URL params
 
-                        cartBtn.disabled = true;
-                        cartBtn.textContent = 'Memproses...';
+                        addToCartButton.disabled = true;
+                        addToCartButton.textContent = 'Memproses...';
 
                         const xhrUpdateCart = new XMLHttpRequest();
                         xhrUpdateCart.open("POST", "/api/update_cart_item.php", true);
                         xhrUpdateCart.setRequestHeader("Content-Type", "application/json");
 
                         xhrUpdateCart.onload = function() {
-                            cartBtn.disabled = false; // Enable lagi
-                            cartBtn.textContent = 'Tambahkan ke Keranjang';
+                            addToCartButton.disabled = false;
+                            addToCartButton.textContent = 'Tambahkan ke Keranjang';
 
                             if (xhrUpdateCart.status >= 200 && xhrUpdateCart.status < 300) {
                                 try {
                                     const updateData = JSON.parse(xhrUpdateCart.responseText);
                                     if (updateData.success) {
-                                        // alert(updateData.message); // alert sementara
                                         showToast(updateData.message);
-                                        updateNavbarCartCount(updateData.cartCount); 
+                                        updateNavbarCartCount(updateData.cartCount);
                                     } else {
-                                        alert("Gagal: " + updateData.message);
+                                        showToast("Gagal: " + updateData.message);
                                     }
-                                } catch(e) { alert("Format respons update keranjang tidak valid."); }
+                                } catch (e) {
+                                    showToast("Format respons server tidak valid.");
+                                }
                             } else {
-                                alert(`Error ${xhrUpdateCart.status}: Gagal memperbarui keranjang.`);
+                                showToast(`Error ${xhrUpdateCart.status}: Gagal memperbarui keranjang.`);
                             }
                         };
 
                         xhrUpdateCart.onerror = function() {
-                             cartBtn.disabled = false;
-                             cartBtn.textContent = 'Tambahkan ke Keranjang';
-                             alert("Error jaringan saat memperbarui keranjang.");
+                            addToCartButton.disabled = false;
+                            addToCartButton.textContent = 'Tambahkan ke Keranjang';
+                            showToast("Error jaringan saat memperbarui keranjang.");
                         };
-                        
+
                         xhrUpdateCart.send(JSON.stringify({
                             product_id: productIdFromButton,
                             quantity: quantity
@@ -272,41 +266,33 @@ document.addEventListener("DOMContentLoaded", ()=>{
                     });
                 }
 
-                // === TAMBAHKAN EVENT LISTENER UNTUK TOMBOL CHAT ===
-                const btnChatSeller = document.getElementById('btn-chat-seller');
-                if (btnChatSeller) {
-                    btnChatSeller.addEventListener('click', async function() {
-                        const storeId = this.getAttribute('data-store-id');
+                // === [LOGIKA CHAT PENJUAL - FINAL CLEAN VERSION] ===
+                document.addEventListener('click', async function(e) {
+                    const target = e.target.closest('#btn-chat-seller');
+                    
+                    if (target) {
+                        e.preventDefault();
                         
-                        // Disable tombol sementara
-                        btnChatSeller.disabled = true;
+                        const btnChatSeller = target;
+                        const storeId = btnChatSeller.getAttribute('data-store-id');
                         const originalText = btnChatSeller.textContent;
+
+                        // Disable tombol & Loading state
+                        btnChatSeller.disabled = true;
                         btnChatSeller.textContent = '⏳ Memuat...';
-                        
+
                         try {
-                            // 1. Ambil user ID dari session
+                            // 1. Cek Login
                             const userRes = await fetch('/api/get_user_id.php');
                             const userData = await userRes.json();
-                            
+
                             if (!userData.user_id) {
                                 showToast('Anda harus login terlebih dahulu', 3000);
-                                setTimeout(() => {
-                                    window.location.href = '/login.php';
-                                }, 1500);
+                                setTimeout(() => window.location.href = '/login.php', 1500);
                                 return;
                             }
 
-                            // 2. Cek apakah user adalah pemilik toko sendiri
-                            // Ambil seller_user_id dari data store
-                            const sellerUserId = store.user_id || product.seller_user_id;
-                            if (String(userData.user_id) === String(sellerUserId)) {
-                                showToast('Anda tidak bisa chat dengan toko sendiri!', 3000);
-                                btnChatSeller.disabled = false;
-                                btnChatSeller.textContent = originalText;
-                                return;
-                            }
-
-                            // 3. Panggil API untuk initiate chat
+                            // 2. Initiate Chat Room
                             const chatRes = await fetch('/api/node/chats/initiate', {
                                 method: 'POST',
                                 headers: { 'Content-Type': 'application/json' },
@@ -317,41 +303,45 @@ document.addEventListener("DOMContentLoaded", ()=>{
                             });
 
                             const chatData = await chatRes.json();
-                            
+
                             if (chatData.success) {
-                                showToast('Membuka chat...', 1500);
-                                // Redirect ke halaman chat React (buka di tab baru)
-                                setTimeout(() => {
-                                    window.open(`http://localhost:5173/chat?roomId=${chatData.roomId}`, '_blank');
-                                    btnChatSeller.disabled = false;
-                                    btnChatSeller.textContent = originalText;
-                                }, 1000);
+                                showToast('Mengalihkan ke chat...', 1000);
+                                
+                                // 3. Siapkan Data Preview
+                                const previewData = {
+                                    id: product.product_id,
+                                    name: product.product_name,
+                                    price: product.price,
+                                    image: product.main_image_path
+                                };
+                                
+                                const encodedPreview = encodeURIComponent(JSON.stringify(previewData));
+                                const chatUrl = `http://localhost:5173/chat?roomId=${chatData.roomId}&previewProduct=${encodedPreview}`;
+                                
+                                // Redirect
+                                window.location.href = chatUrl;
+
                             } else {
-                                showToast('Gagal memulai chat: ' + (chatData.message || 'Unknown error'), 3000);
+                                showToast('Gagal: ' + (chatData.message || 'Unknown error'), 3000);
                                 btnChatSeller.disabled = false;
                                 btnChatSeller.textContent = originalText;
                             }
                         } catch (err) {
                             console.error('Error starting chat:', err);
-                            showToast('Terjadi kesalahan saat memulai chat', 3000);
+                            showToast('Error koneksi ke server chat', 3000);
                             btnChatSeller.disabled = false;
                             btnChatSeller.textContent = originalText;
                         }
-                    });
-                }
+                    }
+                });
 
             } catch (e) {
                 console.error("Error parsing product details JSON:", e);
-                container.innerHTML = '<div class="skeleton-card"> Terjadi kesalahan saat memproses data produk</div>';
+                container.innerHTML = '<div class="skeleton-card">Terjadi kesalahan saat memproses data produk</div>';
             }
         } else {
             console.error('Error loading product details:', xhrLoad.statusText);
-            let errorMsg = `Gagal memuat produk (Status: ${xhrLoad.status}).`;
-            try {
-                const errData = JSON.parse(xhrLoad.responseText);
-                errorMsg = errData.error || errorMsg;
-            } catch(e){}
-            container.innerHTML = `<div class="skeleton-card">${errorMsg}</div>`;
+            container.innerHTML = '<div class="skeleton-card">Gagal memuat produk.</div>';
         }
     };
 
@@ -361,26 +351,4 @@ document.addEventListener("DOMContentLoaded", ()=>{
     };
 
     xhrLoad.send();
-
 });
-
-// toast
-function showToast(message, duration=3000){
-    const container = document.getElementById('toast-container');
-
-    const toast = document.createElement('div');
-    toast.className = 'toast';
-    toast.innerText = message;
-    container.appendChild(toast);
-
-    setTimeout(() => {
-        toast.classList.add('show');
-    }, 50);
-
-    setTimeout(() => {
-        toast.classList.remove('show');
-        setTimeout(() => {
-            container.removeChild(toast);
-        }, 300);
-    }, duration);
-}
