@@ -17,6 +17,7 @@ export default function UsersList() {
     const [modalOpen, setModalOpen] = useState(false);
     const [editingTarget, setEditingTarget] = useState(null); // null = global
     const [featureEdits, setFeatureEdits] = useState([]);
+    const [confirmOpen, setConfirmOpen] = useState(false);
 
     const [toast, setToast] = useState("");
     const showToast = (msg) => {
@@ -74,7 +75,7 @@ export default function UsersList() {
     const handleSubmitFeatureChanges = async () => {
         // validasi
         for (const f of featureEdits) {
-            if (!f.is_enabled && (!f.reason || f.reason.trim() === "")) {
+            if (!f.is_enabled && (!f.reason || f.reason.trim() === "" || f.reason.length < 10)) {
                 alert(`Reason required for disabling: ${f.feature_name}`);
                 return;
             }
@@ -155,7 +156,7 @@ export default function UsersList() {
             )}
             {globalFeatures.length > 0 && (
                 <div className="global-features">
-                    <h4>Global Feature Flags</h4>
+                    <h4>Global Feature Flags - ⚠️ Proceed with Caution ⚠️</h4>
                     <ul className="feature-list">
                         {globalFeatures.map(f => {
                             const icon = featureIcons[f.feature_name] || "⚙️";
@@ -312,7 +313,7 @@ export default function UsersList() {
                             <div className="modal-actions">
                                 <button onClick={() => setModalOpen(false)}>Cancel</button>
                                 <button 
-                                    onClick={() => handleSubmitFeatureChanges()}
+                                    onClick={() => setConfirmOpen(true)}
                                 >
                                     Save
                                 </button>
@@ -321,6 +322,25 @@ export default function UsersList() {
                     )}
                 </div>
             </div>
+            )}
+            {confirmOpen && (
+                <div className="modal-overlay open">
+                    <div className="modal-box">
+                        <h3>Confirm Changes</h3>
+                        <p>Are you sure you want to {editingTarget === null ? "update global features" : "update user features"}?</p>
+                        <div className="modal-actions">
+                            <button onClick={() => setConfirmOpen(false)}>Cancel</button>
+                            <button
+                                onClick={() => {
+                                    setConfirmOpen(false);
+                                    handleSubmitFeatureChanges();
+                                }}
+                            >
+                                Confirm
+                            </button>
+                        </div>
+                    </div>
+                </div>
             )}
         </>
     );
