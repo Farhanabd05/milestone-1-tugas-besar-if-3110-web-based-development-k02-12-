@@ -21,6 +21,8 @@ $product_id = $data['product_id'] ?? null;
 $starting_price = $data['starting_price'] ?? null;
 $start_time = $data['start_time'] ?? null;
 $end_time = $data['end_time'] ?? null;
+$quantity = isset($data['quantity']) ? intval($data['quantity']) : 1;
+$minIncrement = isset($data['min_increment']) ? floatval($data['min_increment']) : 10000;
 
 // Validation
 if (!$product_id || !$starting_price || !$start_time || !$end_time) {
@@ -81,8 +83,8 @@ try {
     }
     // Insert auction
     $stmt = $pdo->prepare("
-        INSERT INTO auctions (product_id, seller_id, starting_price, current_price, status, start_time, end_time, created_at)
-        VALUES (?, ?, ?, ?, 'scheduled', ?, ?, NOW())
+        INSERT INTO auctions (product_id, seller_id, starting_price, current_price, status, start_time, end_time, created_at, quantity, min_increment)
+        VALUES (?, ?, ?, ?, 'scheduled', ?, ?, NOW(), ?, ?)
     ");
     
     $stmt->execute([
@@ -91,7 +93,9 @@ try {
         $starting_price,
         $starting_price,
         $start_time,
-        $end_time
+        $end_time,
+        $quantity,
+        $minIncrement
     ]);
     
     $auction_id = $pdo->lastInsertId();

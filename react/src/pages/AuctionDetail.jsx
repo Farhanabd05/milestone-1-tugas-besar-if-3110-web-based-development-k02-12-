@@ -18,6 +18,7 @@ function AuctionDetail() {
   
   const { socket, authenticated } = useAuctionWebSocket();
   const timerRef = useRef(null);
+  const minIncrementRef = useRef(5000); // (Default 5000 jaga-jaga)
   const [loading, setLoading] = useState(true);
   
   const handleCancelAuction = async () => {
@@ -100,9 +101,13 @@ function AuctionDetail() {
       if (auctionData.success) {
         setAuction(auctionData.data);
         
+        // Ambil min_increment dari DB, atau fallback ke 5000
+        const minInc = parseFloat(auctionData.data.min_increment) || 5000;
+        minIncrementRef.current = minInc; // Simpan ke ref agar websocket bisa baca
+
         // Update bid amount default jika belum diisi user
         if (!bidAmount) {
-            setBidAmount(parseInt(auctionData.data.current_price) + 5000);
+            setBidAmount(parseInt(auctionData.data.current_price) + minInc);
         }
 
         // Cek jika status sudah ended dari server
@@ -258,7 +263,7 @@ function AuctionDetail() {
             last_bid_time: data.timestamp
           }));
           setMessage(`New bid: Rp ${data.bidAmount}`);
-          setBidAmount(parseInt(data.bidAmount) + 5000);
+          setBidAmount(parseInt(data.bidAmount) + minIncrementRef.current);
           
           fetchUserBalance();
         }
@@ -448,7 +453,7 @@ function AuctionDetail() {
                             Place Bid
                         </button>
                     </div>
-                    <small style={{ color: '#666' }}>Minimal bid: Rp {(parseInt(auction.current_price) + 1).toLocaleString()}</small>
+                    <small style={{ color: '#666' }}>Minimal bid: Rp {(parseInt(auction.current_price) + (parseFloat(auction.min_increment) || 5000)).toLocaleString()}</small>
                 </div>
             )}
 

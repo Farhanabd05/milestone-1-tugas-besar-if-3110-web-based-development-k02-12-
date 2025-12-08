@@ -119,7 +119,9 @@ CREATE TABLE IF NOT EXISTS auctions (
     winner_id INTEGER REFERENCES Users(user_id),
     created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
     updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
-    ending_soon_notified BOOLEAN DEFAULT FALSE
+    ending_soon_notified BOOLEAN DEFAULT FALSE,
+    quantity INT DEFAULT 1,
+    min_increment DECIMAL(15, 2) DEFAULT 10000;
 );
 
 -- Auction bids table

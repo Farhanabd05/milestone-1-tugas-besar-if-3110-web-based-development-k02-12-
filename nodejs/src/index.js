@@ -325,6 +325,7 @@ auctionNamespace.on('connection', async (socket) => {
             const validationResult = await client.query(`
             SELECT 
                 a.id, a.status, a.current_price, a.seller_id, a.end_time,
+                a.min_increment,
                 u.role, u.balance
             FROM auctions a
             JOIN Users u ON u.user_id = $1
@@ -374,11 +375,12 @@ auctionNamespace.on('connection', async (socket) => {
                 });
             }
 
-            const MIN_INCREMENT = 5000;
-                if (newBidAmount < currentPrice + MIN_INCREMENT) {
+            const minIncrementVal = parseFloat(auction.min_increment) || 10000;
+            if (newBidAmount < currentPrice + minIncrementVal) {
                 await client.query('ROLLBACK');
                 return socket.emit('bid-error', { 
-                    message: `Bid must be at least Rp ${MIN_INCREMENT} higher` 
+                    // Format pesan agar lebih jelas
+                    message: `Bid must be at least Rp ${minIncrementVal.toLocaleString()} higher` 
                 });
             }
 
