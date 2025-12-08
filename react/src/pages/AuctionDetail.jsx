@@ -18,6 +18,7 @@ function AuctionDetail() {
   
   const { socket, authenticated } = useAuctionWebSocket();
   const timerRef = useRef(null);
+  const minIncrementRef = useRef(5000); // (Default 5000 jaga-jaga)
   const [loading, setLoading] = useState(true);
   
   const handleCancelAuction = async () => {
@@ -100,9 +101,13 @@ function AuctionDetail() {
       if (auctionData.success) {
         setAuction(auctionData.data);
         
+        // Ambil min_increment dari DB, atau fallback ke 5000
+        const minInc = parseFloat(auctionData.data.min_increment);
+        minIncrementRef.current = minInc; // Simpan ke ref agar websocket bisa baca
+
         // Update bid amount default jika belum diisi user
         if (!bidAmount) {
-            setBidAmount(parseInt(auctionData.data.current_price) + 5000);
+            setBidAmount(parseInt(auctionData.data.current_price) + minInc);
         }
 
         // Cek jika status sudah ended dari server
@@ -258,7 +263,7 @@ function AuctionDetail() {
             last_bid_time: data.timestamp
           }));
           setMessage(`New bid: Rp ${data.bidAmount}`);
-          setBidAmount(parseInt(data.bidAmount) + 5000);
+          setBidAmount(parseInt(data.bidAmount) + minIncrementRef.current);
           
           fetchUserBalance();
         }
@@ -379,6 +384,7 @@ function AuctionDetail() {
       <div style={{ margin: '20px 0', padding: '15px', background: '#f8f9fa', borderRadius: '8px' }}>
           <p>Current Price: <strong>Rp {parseInt(auction.current_price).toLocaleString()}</strong></p>
           <p>Total Bidders: {auction.bidder_count}</p>
+          <p>Quantity Items: {auction.quantity}</p>
           <p>Your Balance: <strong>Rp {userBalance !== null ? parseInt(userBalance).toLocaleString() : 'Loading...'}</strong></p>
           <p>Status: {authenticated ? '🟢 Live' : '🔴 Connecting...'}</p>
 
@@ -430,27 +436,78 @@ function AuctionDetail() {
         </div>
         ) : (
         <div style={{ marginBottom: '20px' }}>
-            {!auctionEnded && auction.status === 'active' && (
-                <div style={{ padding: '20px', border: '1px solid #ddd', borderRadius: '8px' }}>
-                    <h3>Place Your Bid</h3>
-                    <div style={{ display: 'flex', gap: '10px' }}>
-                        <input 
-                            type="number" 
-                            value={bidAmount}
-                            onChange={(e) => setBidAmount(e.target.value)}
-                            placeholder="Enter bid amount"
-                            style={{ flex: 1, padding: '10px' }}
-                        />
-                        <button 
-                            onClick={handlePlaceBid}
-                            style={{ padding: '10px 20px', backgroundColor: '#007bff', color: 'white', border: 'none', borderRadius: '4px', cursor: 'pointer' }}
-                        >
-                            Place Bid
-                        </button>
+            {!auctionEnded && auction.status === 'active' && (() => {
+                // 1. Hitung Requirement
+                const minInc = parseFloat(auction.min_increment) || 5000;
+                const currentPrice = parseInt(auction.current_price) || 0;
+                const minBid = currentPrice + minInc;
+                const userBal = userBalance !== null ? parseInt(userBalance) : 0;
+                const numericBid = parseInt(bidAmount) || 0;
+
+                // 2. Logika Validasi Real-time
+                let errorText = '';
+                if (!bidAmount) errorText = 'Masukkan jumlah bid';
+                else if (numericBid < minBid) errorText = `Minimal bid Rp ${minBid.toLocaleString()}`;
+                else if (numericBid > userBal) errorText = 'Saldo tidak mencukupi';
+
+                const isInputValid = !errorText;
+
+                return (
+                    <div style={{ padding: '20px', border: '1px solid #ddd', borderRadius: '8px', backgroundColor: '#fff' }}>
+                        <div style={{ display: 'flex', justifyContent: 'space-between', marginBottom: '10px' }}>
+                            <h3>Place Your Bid</h3>
+                        </div>
+                        
+                        <div style={{ display: 'flex', gap: '10px', flexDirection: 'column' }}>
+                            <div style={{ display: 'flex', gap: '10px' }}>
+                                <input 
+                                    type="number" 
+                                    value={bidAmount}
+                                    onChange={(e) => setBidAmount(e.target.value)}
+                                    placeholder={`Min: ${minBid}`}
+                                    style={{ 
+                                        flex: 1, 
+                                        padding: '10px', 
+                                        border: errorText && bidAmount ? '1px solid red' : '1px solid #ddd',
+                                        borderRadius: '4px',
+                                        fontSize: '16px'
+                                    }}
+                                />
+                                <button 
+                                    onClick={handlePlaceBid}
+                                    disabled={!isInputValid} // DISABLED JIKA INVALID
+                                    style={{ 
+                                        padding: '10px 20px', 
+                                        backgroundColor: isInputValid ? '#007bff' : '#cccccc', // Abu-abu jika disabled
+                                        color: 'white', 
+                                        border: 'none', 
+                                        borderRadius: '4px', 
+                                        cursor: isInputValid ? 'pointer' : 'not-allowed',
+                                        fontWeight: 'bold',
+                                        transition: 'background-color 0.2s'
+                                    }}
+                                >
+                                    Place Bid
+                                </button>
+                            </div>
+
+                            {/* Info Minimal Bid & Error Message */}
+                            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+                                <small style={{ color: '#666' }}>
+                                    Minimal bid berikutnya: <strong>Rp {minBid.toLocaleString()}</strong>
+                                </small>
+                                
+                                {/* Tampilkan Error Merah jika ada input tapi salah */}
+                                {bidAmount && errorText && (
+                                    <small style={{ color: 'red', fontWeight: 'bold' }}>
+                                        ⚠️ {errorText}
+                                    </small>
+                                )}
+                            </div>
+                        </div>
                     </div>
-                    <small style={{ color: '#666' }}>Minimal bid: Rp {(parseInt(auction.current_price) + 1).toLocaleString()}</small>
-                </div>
-            )}
+                );
+            })()}
 
             {(auctionEnded || auction.status === 'ended') && (
                 <div style={{ padding: '20px', borderRadius: '8px', textAlign: 'center', border: '1px solid #ddd' }}>

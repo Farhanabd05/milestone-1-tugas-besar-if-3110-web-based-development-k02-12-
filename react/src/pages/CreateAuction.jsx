@@ -8,6 +8,8 @@ function CreateAuction() {
   const [products, setProducts] = useState([]);
   const [selectedProduct, setSelectedProduct] = useState(productIdFromUrl || '')
   const [startPrice, setStartPrice] = useState('');
+  const [quantity, setQuantity] = useState(1);
+  const [minIncrement, setMinIncrement] = useState(10000);
   const [startTime, setStartTime] = useState('');
   const [serverOffset, setServerOffset] = useState(0);
   const [loading, setLoading] = useState(false);
@@ -79,7 +81,9 @@ function CreateAuction() {
         product_id: selectedProduct,
         starting_price: startPrice,
         start_time: finalStartTime,
-        end_time: finalEndTime
+        end_time: finalEndTime,
+        quantity: quantity,
+        min_increment: minIncrement
       };
 
       const res = await fetch('/api/create_auction.php', {
@@ -137,6 +141,32 @@ function CreateAuction() {
             min="1000"
             value={startPrice}
             onChange={(e) => setStartPrice(e.target.value)}
+            style={{ width: '100%', padding: '8px', borderRadius: '4px', border: '1px solid #ddd' }}
+          />
+        </div>
+        {/* MINIMUM KELIPATAN BID */}
+        <div style={{ marginBottom: '15px' }}>
+          <label style={{ display: 'block', marginBottom: '5px' }}>Kelipatan Bid Minimum (Rp)</label>
+          <input 
+            type="number" 
+            required 
+            min="1000"
+            value={minIncrement}
+            onChange={(e) => setMinIncrement(e.target.value)}
+            style={{ width: '100%', padding: '8px', borderRadius: '4px', border: '1px solid #ddd' }}
+          />
+          <small style={{ color: '#666' }}>Contoh: Jika 10.000, penawar harus menawar kelipatan 10rb dari harga sekarang.</small>
+        </div>
+
+        {/* KUANTITAS BARANG */}
+        <div style={{ marginBottom: '15px' }}>
+          <label style={{ display: 'block', marginBottom: '5px' }}>Jumlah Barang (Qty)</label>
+          <input 
+            type="number" 
+            required 
+            min="1"
+            value={quantity}
+            onChange={(e) => setQuantity(e.target.value)}
             style={{ width: '100%', padding: '8px', borderRadius: '4px', border: '1px solid #ddd' }}
           />
         </div>
