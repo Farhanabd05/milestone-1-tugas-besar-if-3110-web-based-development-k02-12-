@@ -7,12 +7,16 @@ export default defineConfig({
     port: 5173,
     proxy: {
       '/api': {
-        // 1. 'nginx' adalah nama service di docker-compose.yml
-        // 2. Port '80' adalah port internal Nginx (sebelum dimapping ke 8082 di laptop kt)
         target: 'http://nginx:80', 
         changeOrigin: true,
         secure: false,
       },
+      '/public': {
+        target: 'http://nginx:80',
+        changeOrigin: true,
+        secure: false,
+      },
+      // WebSocket untuk chat
       '/socket.io': {
         target: 'http://nodejs:3001',
         ws: true,
