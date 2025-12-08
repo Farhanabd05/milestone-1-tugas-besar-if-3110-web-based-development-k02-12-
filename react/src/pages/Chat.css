@@ -519,38 +519,45 @@
   font-weight: bold;
 }
 
-/* === INPUT AREA (PERBAIKAN TOMBOL GEDE) === */
+/* === INPUT AREA (FINAL FIX) === */
 .chat-input-container {
-  padding: 10px 16px;
+  padding: 8px 12px;
   background: #f0f2f5;
   display: flex;
   align-items: center;
-  gap: 12px;
+  gap: 8px;
   border-top: 1px solid #ddd;
 }
 
-.chat-input-container input {
+.chat-input-container input[type="text"] {
   flex: 1;
-  padding: 12px 15px;
-  border-radius: 24px;
-  border: 1px solid #fff;
+  padding: 10px 16px;
+  border-radius: 20px;
+  border: 1px solid #e5e7eb;
   background: #ffffff;
   font-size: 15px;
+  color: #000000; /* HITAM PEKAT */
   outline: none;
-  height: 45px;
+  height: 40px;
   box-sizing: border-box;
   transition: all 0.2s;
 }
 
-.chat-input-container input:focus {
+.chat-input-container input[type="text"]::placeholder {
+  color: #9ca3af;
+}
+
+.chat-input-container input[type="text"]:focus {
   border-color: #3b82f6;
   box-shadow: 0 0 0 3px rgba(59, 130, 246, 0.1);
 }
 
-/* Tombol Send & Attach yang Rapi */
+/* Tombol KECIL (32px) */
 .btn-send, .btn-attach {
-  width: 45px;
-  height: 45px;
+  width: 32px !important;  /* DIPERKECIL LAGI + !important */
+  height: 32px !important;
+  min-width: 32px;
+  min-height: 32px;
   flex-shrink: 0;
   display: flex;
   align-items: center;
@@ -559,32 +566,33 @@
   border: none;
   cursor: pointer;
   transition: all 0.2s;
+  padding: 0;
+  font-size: 14px; /* Icon lebih kecil */
 }
 
 .btn-send {
   background: linear-gradient(135deg, #3b82f6, #2563eb);
   color: white;
-  font-size: 18px;
-  box-shadow: 0 2px 8px rgba(59, 130, 246, 0.3);
+  box-shadow: 0 2px 4px rgba(59, 130, 246, 0.25);
 }
 
 .btn-send:hover { 
   background: linear-gradient(135deg, #2563eb, #1d4ed8);
-  transform: scale(1.05);
+  transform: scale(1.1);
 }
 
 .btn-send:active {
-  transform: scale(0.95);
+  transform: scale(0.9);
 }
 
 .btn-attach {
   background: transparent;
   color: #54656f;
-  font-size: 24px;
+  font-size: 18px;
 }
 
 .btn-attach:hover { 
-  background: rgba(0,0,0,0.08);
+  background: rgba(0,0,0,0.05);
   color: #3b82f6;
 }
 
