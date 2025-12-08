@@ -154,13 +154,14 @@ exports.updateFeatures = async (req, res) => {
             const safeReason = (f.reason || "").replace(/[<>]/g, "");
 
             await client.query(`
-                INSERT INTO feature_access (user_id, feature_name, is_enabled, reason, updated_at)
-                VALUES ($1, $2, $3, $4, NOW())
-                ON CONFLICT (user_id, feature_name)
-                DO UPDATE SET 
-                    is_enabled = EXCLUDED.is_enabled,
-                    reason = EXCLUDED.reason,
-                    updated_at = NOW()
+            UPDATE feature_access
+            SET 
+                is_enabled = $3,
+                reason = $4,
+                updated_at = NOW()
+            WHERE 
+                ($1::INT IS NULL AND user_id IS NULL OR user_id = $1)
+                AND feature_name = $2
             `, [
                 user_id,
                 f.feature_name,
