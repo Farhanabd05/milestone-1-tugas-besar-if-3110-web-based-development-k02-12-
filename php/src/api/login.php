@@ -32,6 +32,12 @@ try {
     $stmt->execute([$email]);
     $userData = $stmt->fetch(PDO::FETCH_ASSOC);
 
+    if($userData['role'] === 'ADMIN'){
+        http_response_code(401);
+        echo json_encode(['success' => false, 'message' => 'Email atau password salah.']);
+        return;
+    }
+
     if ($userData && password_verify($password, $userData['password'])) {
         session_regenerate_id(true);
         $_SESSION['user_id'] = $userData['user_id'];

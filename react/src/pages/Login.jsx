@@ -1,10 +1,22 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import '../style/login.css';
 
 export default function Login() {
     const [email, setEmail] = useState("");
     const [password, setPassword] = useState("");
     const [errorMessage, setErrorMessage] = useState("");
+    const [loading, setLoading] = useState(true);
+    
+    useEffect(() => {
+        const token = localStorage.getItem("token");
+
+        if (token) {
+            window.location.href = "/dashboard";
+            return;
+        } 
+        
+        setLoading(false);
+    }, []);
 
     const handleSubmit = async (e) => {
         e.preventDefault();
@@ -32,6 +44,8 @@ export default function Login() {
             console.log(err);
         }
     };
+
+    if (loading) return null;
 
     return (
         <div className="page-container">

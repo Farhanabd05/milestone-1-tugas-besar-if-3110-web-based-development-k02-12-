@@ -145,6 +145,10 @@ CREATE TABLE feature_access (
     UNIQUE (user_id, feature_name)
 );
 
+-- Safeguard untuk update feature
+CREATE UNIQUE INDEX unique_feature_global_and_user
+ON feature_access (COALESCE(user_id, -1), feature_name);
+
 -- WebSocket tickets table
 CREATE TABLE IF NOT EXISTS ws_tickets (
     id SERIAL PRIMARY KEY,
