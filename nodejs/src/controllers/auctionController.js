@@ -73,7 +73,7 @@ const getAuctionById = async (req, res) => {
         a.status, 
         a.start_time, 
         a.end_time, 
-        a.last_bid_time,  -- << [TAMBAHAN WAJIB] Jangan sampai ketinggalan!
+        a.last_bid_time, 
         COUNT(DISTINCT ab.bidder_id) as bidder_count,
         (
             SELECT bidder_id 
@@ -86,7 +86,9 @@ const getAuctionById = async (req, res) => {
         p.description, 
         p.main_image_path, 
         u.name as seller_name,
-        u.user_id as seller_user_id
+        u.user_id as seller_user_id,
+        a.min_increment,
+        a.quantity
       FROM auctions a
       JOIN Product p ON a.product_id = p.product_id
       JOIN Users u ON a.seller_id = u.user_id

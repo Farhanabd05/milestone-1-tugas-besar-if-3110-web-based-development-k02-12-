@@ -248,7 +248,7 @@ class AuctionService {
     try {
       await client.query('BEGIN');
 
-      // 1. Validasi & Locking (KODE ASLI ANDA - AMAN)
+      // 1. Validasi & Locking
       const auctionRes = await client.query(`
         SELECT * FROM auctions WHERE id = $1 FOR UPDATE
       `, [auctionId]);
@@ -266,7 +266,10 @@ class AuctionService {
       if (auction.status !== 'active' && auction.status !== 'scheduled') {
         throw new Error('Lelang yang sudah berakhir atau dibatalkan tidak bisa dicancel');
       }
-
+      // Karena dibatalkan seller, barang dianggap kembali ke gudang
+      const qtyReturn = auction.quantity;
+      await client.query("UPDATE Product SET stock = stock + $1 WHERE product_id = $2", [qtyReturn, auction.product_id]);
+      console.log(`🚫 Auction ${auctionId} canceled. Stock refunded: +${qtyReturn}`);
       // 2. Logic Refund
       // refund hanya perlu untuk highest bidder karena bidder lain sudah direfund saat tersalip (di logic placeBid)
       const highestBidRes = await client.query(`
@@ -379,6 +382,26 @@ class AuctionService {
                 `http://localhost:8082/order_history.php` // Atau link order
         );
         console.log(`🏆 Win notification sent to User ${winnerId}`);
+      } else {
+        await pool.query(`UPDATE auctions SET status = 'ended' WHERE id = $1`, [auctionId]);
+        //  KEMBALIKAN STOK (REFUND STOCK)
+        // Karena tidak laku, barang dikembalikan ke gudang
+        const auctionInfo = await pool.query('SELECT product_id, quantity FROM auctions WHERE id = $1', [auctionId]);
+      
+        if (auctionInfo.rows.length > 0) {
+            const { product_id, quantity } = auctionInfo.rows[0];
+            // Default quantity 1 jika null (jaga-jaga)
+            const qtyReturn = quantity || 1; 
+
+            await pool.query(`
+               UPDATE Product SET stock = stock + $1 WHERE product_id = $2
+            `, [qtyReturn, product_id]);
+          
+            console.log(`↩️ Auction ${auctionId} ended (No Winner). Stock refunded: +${qtyReturn}`);
+        }
+
+        console.log(`✅ Auction ${auctionId} ended. Winner: none`);
+        return;
       }
       // bc ke Room LIST (biar kartu di halaman auction-list hilang/pindah)
       this.io.of('/auction').to('auction-list').emit('auction-ended', {
@@ -389,10 +412,11 @@ class AuctionService {
     }
   }
 
-async createOrder(auctionId, buyerId, totalPrice) {
+  async createOrder(auctionId, buyerId, totalPrice) {
     try {
+      // 1. Ambil kolom 'a.quantity'
       const auctionResult = await pool.query(`
-        SELECT a.product_id, a.seller_id, s.store_id 
+        SELECT a.product_id, a.seller_id, a.quantity, s.store_id 
         FROM auctions a
         JOIN Store s ON a.seller_id = s.user_id
         WHERE a.id = $1
@@ -403,7 +427,9 @@ async createOrder(auctionId, buyerId, totalPrice) {
         return;
       }
 
-      const { product_id, seller_id, store_id } = auctionResult.rows[0];
+      // 2. Destructure quantity dan siapkan default value
+      const { product_id, seller_id, store_id, quantity } = auctionResult.rows[0];
+      const finalQty = quantity || 1; // Jaga-jaga jika null, anggap 1
 
       const buyerResult = await pool.query(`
         SELECT address FROM Users WHERE user_id = $1
@@ -419,12 +445,18 @@ async createOrder(auctionId, buyerId, totalPrice) {
 
       const orderId = orderResult.rows[0].order_id;
 
+      // 3. hitung Harga Satuan (Unit Price)
+      // totalPrice adalah "Subtotal" (Total Harga Menang Lelang)
+      // price_at_order adalah Harga Satuan
+      const unitPrice = Math.round(parseFloat(totalPrice) / finalQty);
+
+      // 4. Masukkan finalQty dan unitPrice ke Order_Items
       await pool.query(`
         INSERT INTO Order_Items (order_id, product_id, quantity, price_at_order, subtotal)
-        VALUES ($1, $2, 1, $3, $3)
-      `, [orderId, product_id, totalPrice]);
+        VALUES ($1, $2, $3, $4, $5)
+      `, [orderId, product_id, finalQty, unitPrice, totalPrice]);
 
-      console.log(`📦 Order created successfully: Order #${orderId} for Auction #${auctionId} (Store #${store_id})`);
+      console.log(`📦 Order created successfully: Order #${orderId} for Auction #${auctionId} (Qty: ${finalQty})`);
 
     } catch (error) {
       console.error(`Error creating order for auction ${auctionId}:`, error);

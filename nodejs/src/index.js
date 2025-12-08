@@ -193,6 +193,7 @@ app.get('/auctions/:id', async (req, res) => {
       SELECT 
         a.id, a.product_id, a.seller_id, a.starting_price, a.current_price, 
         a.status, a.start_time, a.end_time,
+        a.min_increment, a.quantity,
         COUNT(DISTINCT ab.bidder_id) as bidder_count,
         p.product_name, 
         p.description, 
@@ -325,6 +326,7 @@ auctionNamespace.on('connection', async (socket) => {
             const validationResult = await client.query(`
             SELECT 
                 a.id, a.status, a.current_price, a.seller_id, a.end_time,
+                a.min_increment,
                 u.role, u.balance
             FROM auctions a
             JOIN Users u ON u.user_id = $1
@@ -374,11 +376,12 @@ auctionNamespace.on('connection', async (socket) => {
                 });
             }
 
-            const MIN_INCREMENT = 5000;
-                if (newBidAmount < currentPrice + MIN_INCREMENT) {
+            const minIncrementVal = parseFloat(auction.min_increment) || 10000;
+            if (newBidAmount < currentPrice + minIncrementVal) {
                 await client.query('ROLLBACK');
                 return socket.emit('bid-error', { 
-                    message: `Bid must be at least Rp ${MIN_INCREMENT} higher` 
+                    // Format pesan agar lebih jelas
+                    message: `Bid must be at least Rp ${minIncrementVal.toLocaleString()} higher` 
                 });
             }
 
@@ -631,39 +634,52 @@ chatNamespace.on('connection', async (socket) => {
     }
   });
 
-  // 3. EVENT: Send Message (Simpan ke DB)
+  // 3. EVENT: Send Message (Support Text, Image, Product)
   socket.on('send_message', async (data) => {
     // Validasi dasar
     if (!socket.authenticated || !socket.userId) return;
     if (!socket.currentRoom) return socket.emit('error', { message: 'Belum masuk room' });
 
-    const { message } = data;
-    if (!message || !message.trim()) return;
+    // Ambil data (message bisa kosong kalau kirim gambar)
+    const { message, type = 'text', attachment = null } = data;
+
+    // Jika text biasa, message wajib ada. Jika image/product, message opsional.
+    if (type === 'text' && (!message || !message.trim())) return;
 
     try {
-      // Simpan ke Database (Persistent)
+      // Simpan ke Database
+      // Kolom attachment_info menyimpan JSON (url gambar atau data produk)
       const query = `
-        INSERT INTO chat_messages (room_id, sender_id, message, created_at) 
-        VALUES ($1, $2, $3, NOW()) 
-        RETURNING id, room_id, sender_id, message, created_at, is_read
+        INSERT INTO chat_messages 
+        (room_id, sender_id, message, message_type, attachment_info, created_at) 
+        VALUES ($1, $2, $3, $4, $5, NOW()) 
+        RETURNING id, room_id, sender_id, message, message_type, attachment_info, created_at, is_read
       `;
-      const result = await pool.query(query, [socket.currentRoom, socket.userId, message]);
+      
+      const result = await pool.query(query, [
+          socket.currentRoom, 
+          socket.userId, 
+          message || '', // Bisa string kosong
+          type,          // 'text', 'image', atau 'product'
+          attachment     // JSON object
+      ]);
+      
       const savedMessage = result.rows[0];
 
-      // Update timestamp room agar naik ke atas di list
+      // Update timestamp room
       await pool.query('UPDATE chat_room SET updated_at = NOW() WHERE id = $1', [socket.currentRoom]);
 
-      // Broadcast ke semua orang di room tersebut
+      // Broadcast ke semua di room
       chatNamespace.to(`room_${socket.currentRoom}`).emit('receive_message', {
         id: savedMessage.id,
         room_id: savedMessage.room_id,
         sender_id: savedMessage.sender_id,
-        message_text: savedMessage.message, // Sesuaikan dengan field di frontend
+        message_text: savedMessage.message,
+        message_type: savedMessage.message_type,     // Kirim tipe
+        attachment_info: savedMessage.attachment_info, // Kirim attachment
         created_at: savedMessage.created_at,
         is_read: false
       });
-
-      console.log(`📨 Pesan terkirim di room ${socket.currentRoom}`);
 
     } catch (err) {
       console.error('Save message failed:', err);
