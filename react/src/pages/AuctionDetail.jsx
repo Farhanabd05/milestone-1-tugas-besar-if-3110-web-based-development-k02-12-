@@ -18,6 +18,7 @@ function AuctionDetail() {
   
   const { socket, authenticated } = useAuctionWebSocket();
   const timerRef = useRef(null);
+  const [loading, setLoading] = useState(true);
   
   const handleCancelAuction = async () => {
     if (!window.confirm("Apakah Anda yakin? Jika ada penawar, uang mereka akan dikembalikan.")) return;
@@ -91,47 +92,54 @@ function AuctionDetail() {
   }, []); 
 
   // 1. FETCH AUCTION DATA & SERVER TIME
-  useEffect(() => {
-    const fetchData = async () => {
-      try {
-        const auctionRes = await fetch(`/api/node/auctions/${id}`);
-        const auctionData = await auctionRes.json();
+  const fetchAuctionData = useCallback(async () => {
+    try {
+      const auctionRes = await fetch(`/api/node/auctions/${id}`);
+      const auctionData = await auctionRes.json();
+      
+      if (auctionData.success) {
+        setAuction(auctionData.data);
         
-        if (auctionData.success) {
-          console.log("DEBUG DATA LELANG:", auctionData.data);
-          console.log("DEBUG WINNER ID:", auctionData.data.winner_id);
-          console.log("DEBUG CURRENT USER:", currentUserId);
-          setAuction(auctionData.data);
-          setBidAmount(parseInt(auctionData.data.current_price) + 5000);
+        // Update bid amount default jika belum diisi user
+        if (!bidAmount) {
+            setBidAmount(parseInt(auctionData.data.current_price) + 5000);
         }
 
-        // Fetch server time untuk sync
+        // Cek jika status sudah ended dari server
+        if (auctionData.data.status === 'ended' || auctionData.data.status === 'canceled') {
+            setAuctionEnded(true);
+            setTimeLeft(0);
+        }
+      }
+    } catch (error) {
+      console.error('Failed to fetch auction data:', error);
+    }
+  }, [id, bidAmount]);
+  useEffect(() => {
+    const init = async () => {
+      setLoading(true);
+      await fetchAuctionData(); // Panggil fungsi di atas
+      
+      // Ambil waktu server (tetap sama)
+      try {
         const timeRes = await fetch('/api/node/server-time');
         const timeData = await timeRes.json();
-        const offset = timeData.serverTime - Date.now();
-        setServerOffset(offset);
-        try {
-          const profileRes = await fetch('/api/get_user_id.php');
-          const profileData = await profileRes.json();
-          
-          console.log("Profile Data:", profileData);
+        setServerOffset(timeData.serverTime - Date.now());
+      } catch (e) { console.error("Time sync failed", e); }
 
-          if (profileData && profileData.user_id) {
-             setCurrentUserId(profileData.user_id);
-          }
-        } catch (err) {
-          console.error("Gagal load profile:", err);
-        }
-        fetchUserBalance();
+      // Ambil User ID (tetap sama)
+      try {
+        const profileRes = await fetch('/api/get_user_id.php');
+        const profileData = await profileRes.json();
+        if (profileData && profileData.user_id) setCurrentUserId(profileData.user_id);
+      } catch (e) {}
 
-      } catch (error) {
-        console.error('Failed to fetch data:', error);
-      }
+      fetchUserBalance();
+      setLoading(false);
     };
 
-    fetchData();
-  }, [id, fetchUserBalance]);
-
+    init();
+  }, [id, fetchAuctionData, fetchUserBalance]);
   // Listen for balance updates via WebSocket
   useEffect(() => {
     if (!socket) return;
@@ -150,34 +158,50 @@ function AuctionDetail() {
   useEffect(() => {
     if (!auction) return;
 
-    function updateCountdown() {
+    const updateCountdown = () => {
       const now = Date.now() + serverOffset;
       let targetTime;
 
-      if (parseInt(auction.bidder_count) > 0 && auction.last_bid_time){
-        const lastBidMillis = new Date(auction.last_bid_time).getTime();
-        targetTime = lastBidMillis + 15000;
+      // [LOGIKA BARU]: Tentukan target waktu berdasarkan status
+      if (auction.status === 'scheduled') {
+         targetTime = new Date(auction.start_time).getTime();
+      } else if (auction.status === 'active') {
+         // Logika perpanjangan waktu jika ada bid (tetap dipertahankan)
+         if (parseInt(auction.bidder_count) > 0 && auction.last_bid_time) {
+            const lastBidMillis = new Date(auction.last_bid_time).getTime();
+            targetTime = Math.max(new Date(auction.end_time).getTime(), lastBidMillis + 15000); 
+         } else {
+            targetTime = new Date(auction.end_time).getTime();
+         }
       } else {
-        targetTime = new Date(auction.end_time).getTime();
+         setTimeLeft(0);
+         return;
       }
       const remaining = targetTime - now;
-      if (remaining <= 0){
-        // gk langsung setauctionended true di sin jk blm ada konfirm dr server
-        // biarin websocker auction ended yg memfinalisasi status
+
+      // [AUTO REFRESH]: Jika waktu habis
+      if (remaining <= 0) {
         setTimeLeft(0);
+        
+        // Jika status sebelumnya scheduled -> Refresh agar jadi active
+        if (auction.status === 'scheduled') {
+            fetchAuctionData(); 
+        }
+        // Jika status active -> Refresh agar jadi ended
+        else if (auction.status === 'active' && !auctionEnded) {
+            fetchAuctionData();
+        }
         return;
       }
+
       setTimeLeft(remaining);
-      // Schedule next update
       timerRef.current = setTimeout(updateCountdown, 1000);
-    }
+    };
 
     updateCountdown();
 
-    return () => {
-      clearTimeout(timerRef.current);
-    };
-  }, [auction, serverOffset]);
+    return () => clearTimeout(timerRef.current);
+  }, [auction, serverOffset, fetchAuctionData, auctionEnded]);
 
   // 3. HANDLE PAGE VISIBILITY
   useEffect(() => {
@@ -247,6 +271,11 @@ function AuctionDetail() {
       socket.on('bid-error', (data) => {
         setMessage(`Error: ${data.message}`);
       });
+      
+      socket.on('auction-started', () => {
+          console.log("🔔 Socket: Auction Started");
+          fetchAuctionData(); // Auto refresh data
+      });
 
       socket.on('auction-ended', (data) => {
         setAuctionEnded(true);
@@ -260,6 +289,7 @@ function AuctionDetail() {
 
         setMessage(`Auction ended! Winner: User ${data.winnerId}`);
       });
+
     }
 
     return () => {
@@ -359,7 +389,8 @@ function AuctionDetail() {
             color: timeLeft !== null && timeLeft < 60000 ? 'red' : 'black',
             marginTop: '10px'
           }}>
-            Time Left: {formatTime(timeLeft)}
+           {auction.status === 'scheduled' ? 'Starts in: ' : 'Time Left: '} 
+            {formatTime(timeLeft)}
           </p>
       </div>
       

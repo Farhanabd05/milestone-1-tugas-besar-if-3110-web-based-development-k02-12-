@@ -86,7 +86,7 @@ function BidHistory({ auctionId, socket, currentUserId }) {
       <h3>Bid History ({total} total bids)</h3>
       
       {bids.length === 0 ? (
-        <p>No bids yet. Be the first to bid!</p>
+        <p>No bids yet.</p>
       ) : (
         <>
           <table style={{ width: '100%', borderCollapse: 'collapse' }}>
