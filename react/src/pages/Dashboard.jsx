@@ -7,12 +7,23 @@ export default function Dashboard() {
     const [admin, setAdmin] = useState(null);
     const [loading, setLoading] = useState(true);
 
+    function isTokenExpired(token) {
+        try {
+            const payload = JSON.parse(atob(token.split('.')[1]));
+            return payload.exp * 1000 < Date.now();
+        } catch {
+            return true;
+        }
+    }
+
     useEffect(() => {
         const token = localStorage.getItem("token");
         const user = JSON.parse(localStorage.getItem("user"));
 
         // redirect
-        if (!token || !user) {
+        if (!token || !user || isTokenExpired(token)) {
+            localStorage.removeItem("token");
+            localStorage.removeItem("user");
             window.location.href = "/login";
             return;
         }
