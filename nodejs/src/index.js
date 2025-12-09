@@ -772,7 +772,7 @@ app.post('/internal/send-notification', async (req, res) => {
         return res.status(400).json({ error: 'Missing fields' });
     }
 
-    notificationService.sendPushNotification(userId, title, message, url, type || 'general');
+    sendPushNotification(userId, title, message, url, type || 'general');
 
     res.json({ success: true });
 });
