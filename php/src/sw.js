@@ -1,75 +1,46 @@
-// Di dalam file sw.js (React & PHP)
+// react/public/sw.js
 
 self.addEventListener('push', function(event) {
   if (event.data) {
     const data = event.data.json();
-    const targetUrl = data.url || '/';
+    
+    const options = {
+      body: data.message,
+      icon: '/uploads/ui/placeholder.png', // Ganti dengan icon logo kamu
+      badge: '/uploads/ui/placeholder.png',
+      data: {
+        url: data.url || '/' // Link tujuan saat diklik
+      },
+      vibrate: [100, 50, 100],
+      actions: [
+        {
+          action: 'open-notif',
+          title: 'Lihat Detail'
+        }
+      ]
+    };
 
-    console.log('[SW] Push diterima:', data);
-
-    // LOGIKA PENGECEKAN STATUS TAB
-    const checkVisibilityAndShow = self.clients.matchAll({ 
-      type: 'window', 
-      includeUncontrolled: true 
-    }).then(windowClients => {
-      
-      // Cek apakah ada tab yang URL-nya cocok DAN sedang terlihat (visible)
-      const isChatOpen = windowClients.some(client => {
-        const isUrlMatch = client.url.includes(targetUrl);
-        // 'visible' artinya tab tidak di-minimize dan tidak di background tab
-        const isVisible = client.visibilityState === 'visible'; 
-        
-        console.log(`[SW] Cek Tab: ${client.url} | Match: ${isUrlMatch} | Visible: ${isVisible}`);
-        return isUrlMatch && isVisible;
-      });
-
-      // JIKA SEDANG DIBUKA USER: Jangan tampilkan notifikasi
-      if (isChatOpen) {
-        console.log('[SW] User sedang chat. Notifikasi DIREDAM (Silent).');
-        return; 
-      }
-
-      // JIKA TIDAK: Tampilkan notifikasi
-      const options = {
-        body: data.message,
-        icon: '/uploads/ui/placeholder.png', 
-        badge: '/uploads/ui/placeholder.png',
-        data: {
-          url: targetUrl
-        },
-        vibrate: [100, 50, 100],
-        actions: [
-          {
-            action: 'open-chat',
-            title: 'Balas'
-          }
-        ]
-      };
-
-      return self.registration.showNotification(data.title || 'Nimonspedia', options);
-    });
-
-    event.waitUntil(checkVisibilityAndShow);
+    event.waitUntil(
+      self.registration.showNotification(data.title || 'Nimonspedia', options)
+    );
   }
 });
 
 self.addEventListener('notificationclick', function(event) {
   event.notification.close();
-  const urlToOpen = event.notification.data.url;
 
   event.waitUntil(
-    self.clients.matchAll({ type: 'window', includeUncontrolled: true }).then(windowClients => {
-      // 1. Cek apakah tab sudah terbuka (baik visible maupun hidden), kalau ada fokuskan
+    self.clients.matchAll({ type: 'window' }).then(windowClients => {
+      // Cek apakah tab sudah terbuka
       for (let client of windowClients) {
-        if (client.url.includes(urlToOpen) && 'focus' in client) {
+        if (client.url.includes(event.notification.data.url) && 'focus' in client) {
           return client.focus();
         }
       }
-      // 2. Kalau tidak ada, buka baru
+      // Jika belum, buka tab baru
       if (self.clients.openWindow) {
-        return self.clients.openWindow(urlToOpen);
+        return self.clients.openWindow(event.notification.data.url);
       }
     })
   );
 });
-

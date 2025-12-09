@@ -14,7 +14,7 @@ self.addEventListener('push', function(event) {
       vibrate: [100, 50, 100],
       actions: [
         {
-          action: 'open-auction',
+          action: 'open-notif',
           title: 'Lihat Lelang'
         }
       ]
