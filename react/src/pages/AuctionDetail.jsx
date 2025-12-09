@@ -2,10 +2,11 @@ import { useState, useEffect, useRef, useCallback } from 'react';
 import { useParams, useNavigate } from 'react-router-dom';
 import { useAuctionWebSocket } from '../hooks/useAuctionWebSocket';
 import BidHistory from '../components/BidHistory';
-
+import { useAuth } from '../context/AuthContext';
 function AuctionDetail() {
   const { id } = useParams();
   const navigate = useNavigate();
+  const { token, loading: authLoading } = useAuth();
   const [auction, setAuction] = useState(null);
   const [bidAmount, setBidAmount] = useState('');
   const [message, setMessage] = useState('');
@@ -95,7 +96,19 @@ function AuctionDetail() {
   // 1. FETCH AUCTION DATA & SERVER TIME
   const fetchAuctionData = useCallback(async () => {
     try {
-      const auctionRes = await fetch(`/api/node/auctions/${id}`);
+      // Jangan fetch jika token belum ada!
+      if (!token) return;
+      const auctionRes = await fetch(`/api/node/auctions/${id}`, {
+        headers: {
+          'Authorization' : `Bearer ${token}`
+        }
+      });
+      if (auctionRes.status === 401){
+          console.error("Token expired or missing");
+          // Redirect ke login jika 401
+          window.location.href = 'http://localhost:8082/login.php';
+          return;
+      }
       const auctionData = await auctionRes.json();
       
       if (auctionData.success) {
@@ -119,9 +132,16 @@ function AuctionDetail() {
     } catch (error) {
       console.error('Failed to fetch auction data:', error);
     }
-  }, [id, bidAmount]);
+  }, [id, bidAmount, token]);
   useEffect(() => {
+    // Tunggu sampai auth selesai loading
+    if (authLoading) return;
     const init = async () => {
+      // Jika setelah loading selesai token tetap tidak ada, baru redirect
+      if (!token) {
+         window.location.href = 'http://localhost:8082/login.php';
+         return;
+      }
       setLoading(true);
       await fetchAuctionData(); // Panggil fungsi di atas
       
@@ -153,7 +173,7 @@ function AuctionDetail() {
     };
 
     init();
-  }, [id, fetchAuctionData, fetchUserBalance]);
+  }, [id, fetchAuctionData, fetchUserBalance, authLoading, token]);
   // Listen for balance updates via WebSocket
   useEffect(() => {
     if (!socket) return;
