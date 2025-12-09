@@ -26,6 +26,20 @@ try {
     $pdo = new PDO($dsn);
     $pdo->setAttribute(PDO::ATTR_ERRMODE, PDO::ERRMODE_EXCEPTION);
 
+    $stmt = $pdo->prepare("SELECT is_enabled, reason FROM feature_access WHERE user_id IS NULL AND feature_name = 'checkout_enabled' LIMIT 1");
+    $stmt->execute();
+    $feature = $stmt->fetch(PDO::FETCH_ASSOC);
+    if (!$feature || !$feature['is_enabled']) {
+        throw new Exception('Feature disabled: ' . $feature['reason']);
+    }
+
+    $stmt = $pdo->prepare("SELECT is_enabled, reason FROM feature_access WHERE user_id = ? AND feature_name = 'checkout_enabled' LIMIT 1");
+    $stmt->execute([$buyerId]);
+    $feature = $stmt->fetch(PDO::FETCH_ASSOC);
+    if (!$feature || !$feature['is_enabled']) {
+        throw new Exception('Feature disabled: ' . $feature['reason']);
+    }
+    
     // Ambil filter status dari parameter GET
     $statusFilter = isset($_GET['status']) ? $_GET['status'] : 'all';
     $validStatuses = ['waiting_approval', 'approved', 'rejected', 'on_delivery', 'received'];
