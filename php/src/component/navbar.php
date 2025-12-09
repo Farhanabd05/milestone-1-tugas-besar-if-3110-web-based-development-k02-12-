@@ -116,13 +116,19 @@ if ($userId) {
         <?php elseif ($userRole === 'SELLER'): ?>
             <li><a href="/dashboard.php">Dashboard</a></li>
             <li><a href="/product_management.php">Produk</a></li>
-            <li><a href="/order_management.php">Orders</a></li>
-            <li>
-                <a href="http://localhost:5173/chat" target="_blank">💬 Chat</a>
-            </li>
-            <li>
-                <a href="http://localhost:5173/auctions" target="_blank">Auction</a>
-            </li>
+            <?php if ($userRole === 'SELLER' && $checkoutEnabled): ?>
+                <li><a href="/order_management.php">Orders</a></li>
+            <?php endif; ?>
+            <?php if ($userRole === 'SELLER' && $chatEnabled): ?>
+                <li>
+                    <a href="http://localhost:5173/chat" target="_blank">💬 Chat</a>
+                </li>
+            <?php endif; ?>
+            <?php if ($userRole === 'SELLER' && $auctionEnabled): ?>
+                <li>
+                    <a href="http://localhost:5173/auctions" target="_blank">Auction</a>
+                </li>
+            <?php endif; ?>
             <li>
                 <div class="nav-balance">
                     <span>💰 Saldo:</span>

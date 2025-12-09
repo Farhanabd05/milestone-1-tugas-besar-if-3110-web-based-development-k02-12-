@@ -27,6 +27,24 @@ try{
   $pdo =new PDO($dsn);
   $pdo->setAttribute(PDO::ATTR_ERRMODE, PDO::ERRMODE_EXCEPTION);
 
+  $stmt = $pdo->prepare("SELECT is_enabled, reason FROM feature_access WHERE user_id IS NULL AND feature_name = 'checkout_enabled' LIMIT 1");
+  $stmt->execute();
+  $feature = $stmt->fetch(PDO::FETCH_ASSOC);
+  if (!$feature || !$feature['is_enabled']) {
+      http_response_code(201);
+      echo json_encode(['success' => false, 'message' => $feature['reason']]);
+      exit;
+  }
+
+  $stmt = $pdo->prepare("SELECT is_enabled, reason FROM feature_access WHERE user_id = ? AND feature_name = 'checkout_enabled' LIMIT 1");
+  $stmt->execute([$sellerUserId]);
+  $feature = $stmt->fetch(PDO::FETCH_ASSOC);
+  if (!$feature || !$feature['is_enabled']) {
+      http_response_code(201);
+      echo json_encode(['success' => false, 'message' => $feature['reason']]);
+      exit;
+  }
+
   // 2. dapetin store id seller yg lg login
   $stmt=$pdo->prepare('SELECT store_id FROM Store WHERE user_id = ?');
   $stmt->execute([$sellerUserId]);
