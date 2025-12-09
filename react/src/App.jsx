@@ -111,11 +111,6 @@ function App() {
               💬 Chat
             </Link>
 
-            {role === 'SELLER' && (
-              <Link to="/create-auction" >
-                ➕ Buat Lelang
-              </Link>
-            )}
             <button onClick={() => subscribeUserToPush(currentUserId)}>
               Aktifkan Notifikasi
             </button>
