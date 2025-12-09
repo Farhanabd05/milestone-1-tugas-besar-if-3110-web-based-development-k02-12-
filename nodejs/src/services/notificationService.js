@@ -21,8 +21,10 @@ async function sendPushNotification(userId, title, message, url) {
           auth: sub.auth_key
         }
       };
-
-      return webpush.sendNotification(pushSubscription, payload)
+      const options = {
+        TTL: 86400 
+      };
+      return webpush.sendNotification(pushSubscription, payload, options)
         .catch(err => {
           if (err.statusCode === 410 || err.statusCode === 404) {
             // Subscription sudah expired/invalid, hapus dari DB

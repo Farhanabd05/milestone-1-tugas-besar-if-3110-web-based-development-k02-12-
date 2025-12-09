@@ -92,6 +92,7 @@ try {
     $stmt->execute(['rejected', $rejectReason, $orderId]);
 
     $pdo->commit();
+    // sleep(15);
     // Kirim Notifikasi ke Buyer
     sendNotificationToNode(
         $buyerId, 

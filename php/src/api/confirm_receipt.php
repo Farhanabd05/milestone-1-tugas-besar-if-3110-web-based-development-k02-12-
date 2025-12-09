@@ -74,7 +74,7 @@
     $stmtUpdateStore->execute([$orderTotalPrice, $storeId]);
 
     $pdo->commit();
-
+    // sleep(15);
     // Notif ke Seller (Penjual)
     sendNotificationToNode(
         $sellerUserId, 

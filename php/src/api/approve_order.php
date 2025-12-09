@@ -67,6 +67,7 @@ try{
   // simpan
   $pdo->commit();
   // Kirim Notifikasi ke Buyer
+  // sleep(15);
   sendNotificationToNode(
     $buyerId, 
     "Pesanan Disetujui! 🎉", 

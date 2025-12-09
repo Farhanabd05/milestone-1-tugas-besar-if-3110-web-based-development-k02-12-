@@ -112,7 +112,7 @@ try{
   $stmt->execute(['on_delivery', $deliveryDateTimeString, $orderId]);
 
   $pdo->commit();
-
+  // sleep(15);
   sendNotificationToNode(
     $buyerId, 
     "Pesanan Sedang Dikirim! 🚚", 
