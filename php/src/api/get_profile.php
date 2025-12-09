@@ -36,9 +36,9 @@ try {
     // Jika data belum ada di tabel, set default ke true
     if (!$userPref) {
         $userPref = [
-            'chat_enabled' => false,
-            'auction_enabled' => false,
-            'order_enabled' => false
+            'chat_enabled' => true,
+            'auction_enabled' => true,
+            'order_enabled' => true
         ];
     }
     // Buat respons dengan data user di dalam key "user"

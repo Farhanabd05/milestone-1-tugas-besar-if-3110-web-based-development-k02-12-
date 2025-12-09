@@ -162,9 +162,9 @@ document.addEventListener('DOMContentLoaded', () => {
             box.addEventListener('change', () => {
                 // Siapkan data yang akan dikirim
                 const payload = {
-                    order_enabled: notifOrder ? notifOrder.checked : false,
-                    auction_enabled: notifAuction ? notifAuction.checked : false,
-                    chat_enabled: notifChat ? notifChat.checked : false
+                    order_enabled: notifOrder ? notifOrder.checked : true,
+                    auction_enabled: notifAuction ? notifAuction.checked : true,
+                    chat_enabled: notifChat ? notifChat.checked : true
                 };
 
                 // Kirim ke API update
