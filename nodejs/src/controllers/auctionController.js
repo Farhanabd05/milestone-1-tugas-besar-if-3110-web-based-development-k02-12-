@@ -3,7 +3,10 @@ const pool = require('../config/database');
 // Get all auctions (active and scheduled)
 const getAuctions = async (req, res) => {
   try {
-    const { status, search, page = 1, limit = 10 } = req.query;
+    // 1. Ambil userId dari token
+    const userId = req.user.user_id; 
+    // 2. Terima param 'filterType' (untuk tab participated)
+    const { status, search, page = 1, limit = 10, filterType } = req.query;
     const offset = (page - 1) * limit;
 
     let query = `
@@ -19,10 +22,21 @@ const getAuctions = async (req, res) => {
     const params = [];
     let paramCount = 1;
 
-    if (status) {
-      query += ` AND a.status = $${paramCount}`;
-      params.push(status);
-      paramCount++;
+    if (filterType === 'participated') {
+        // CASE: Tab Riwayat (Tampilkan lelang yg pernah dibid user ini)
+        query += ` AND EXISTS (
+            SELECT 1 FROM auction_bids my_bid 
+            WHERE my_bid.auction_id = a.id AND my_bid.bidder_id = $${paramCount}
+        )`;
+        params.push(userId);
+        paramCount++;        
+    } else {
+        // CASE: Tab Active / Scheduled
+        if (status) {
+            query += ` AND a.status = $${paramCount}`;
+            params.push(status);
+            paramCount++;
+        }
     }
 
     if (search) {

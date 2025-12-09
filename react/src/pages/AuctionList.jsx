@@ -2,17 +2,20 @@ import { useState, useEffect, useCallback } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useAuctionWebSocket } from '../hooks/useAuctionWebSocket';
 import AuctionCard from '../components/AuctionCard';
+import { useAuth } from '../context/AuthContext';
 
 function AuctionList() {
   const navigate = useNavigate();
+  // Ambil token & status loading dari Global Context
+  const { token, loading: authLoading, redirectToLogin } = useAuth();
   const [activeTab, setActiveTab] = useState('active'); // 'active' or 'scheduled'
   const [auctions, setAuctions] = useState([]);
   const [page, setPage] = useState(1);
   const [totalPages, setTotalPages] = useState(1);
   const [search, setSearch] = useState('');
-  const [loading, setLoading] = useState(false);
   const [serverOffset, setServerOffset] = useState(0);
   const { socket, authenticated } = useAuctionWebSocket();
+  const [dataLoading, setDataLoading] = useState(false);
   const LIMIT = 10;
 
   // Debounce search
@@ -43,10 +46,16 @@ function AuctionList() {
     };
     fetchServerTime();
   }, []);
-    // Fetch auctions (terima param isbackground default false)
+
+  useEffect(() => {
+    if (!authLoading && !token) {
+        redirectToLogin();
+    }
+  }, [authLoading, token, redirectToLogin]);
+  
   const fetchAuctions = useCallback(async (isBackground = false) => {
-    // kalau background fethc, jangan set loading true (biar gk kedip)
-    if (!isBackground) setLoading(true);
+    if (!token) return;
+    if (!isBackground) setDataLoading(true);
     try {
       const params = new URLSearchParams({
         status: activeTab,
@@ -55,29 +64,38 @@ function AuctionList() {
         search: searchDebounce
       });
 
-      const res = await fetch(`/api/node/auctions?${params}`);
-      const data = await res.json();
+      if (activeTab === 'participated') {
+          params.append('filterType', 'participated');
+      } else {
+          params.append('status', activeTab);
+      }
 
+      const res = await fetch(`/api/node/auctions?${params}`, {
+          headers: {
+              'Authorization': `Bearer ${token}`
+          }
+      });
+      if (res.status === 401) {
+          redirectToLogin();
+          return;
+      }
+
+      const data = await res.json();
       if (data.success) {
         setAuctions(data.data);
         setTotalPages(data.totalPages || 1);
-	    }
+      }
     } catch (error) {
       console.error('Failed to fetch auctions:', error);
     } finally {
-		  if (!isBackground) setLoading(false);
+        if (!isBackground) setDataLoading(false);
     }
-  }, [activeTab, page, searchDebounce]);
+  }, [activeTab, page, searchDebounce, token]);
 
-  // listern realtime update dari server
   useEffect(() => {
     if (!socket) return;
 
-    // join room khusus update list
-    // (Cek log nodejs: harus muncul "Received join-auction-list event")
     socket.emit('join-auction-list');
-
-    // fungsi penanganan saat ada data baru masuk
     const handleAuctionUpdate = (data) => {
       setAuctions(prevAuctions => 
         prevAuctions.map(auction => {
@@ -118,8 +136,10 @@ function AuctionList() {
   }, [socket, fetchAuctions]);
   
   useEffect(() => {
-    fetchAuctions();
-  }, [fetchAuctions]);
+      if (token) {
+          fetchAuctions();
+      }
+  }, [fetchAuctions, token]);
 
 
   // Join auction-list room
@@ -133,7 +153,6 @@ function AuctionList() {
 	}
   }, [socket, authenticated]);
   
-  // Listen for auction-started event
 	// Listen for auction-started event
 	useEffect(() => {
     console.log(' Setting up auction-started listener');
@@ -167,6 +186,8 @@ function AuctionList() {
 	  setActiveTab(tab);
 	  setPage(1);
 	};
+  if (authLoading) return <p>Memeriksa sesi login...</p>;
+  if (!token) return null;
   return (
     <div style={{ padding: '20px' }}>
       <h1>Auction List</h1>
@@ -198,6 +219,18 @@ function AuctionList() {
         >
           Lelang Akan Datang
         </button>
+        <button 
+          onClick={() => handleTabChange('participated')}
+          style={{
+            padding: '10px 20px',
+            backgroundColor: activeTab === 'participated' ? '#1976d2' : '#e0e0e0',
+            color: activeTab === 'participated' ? 'white' : 'black',
+            border: 'none',
+            cursor: 'pointer'
+          }}
+        >
+          History Lelang
+        </button>
       </div>
 
       {/* Search */}
@@ -217,10 +250,10 @@ function AuctionList() {
       </div>
 
       {/* Loading */}
-      {loading && <p>Loading...</p>}
+      {dataLoading && <p>Loading...</p>}
 
       {/* Auction Cards */}
-      {!loading && auctions.length === 0 && (
+      {!dataLoading && auctions.length === 0 && (
         <p>No auctions found.</p>
       )}
 
