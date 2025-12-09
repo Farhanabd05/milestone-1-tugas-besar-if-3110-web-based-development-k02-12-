@@ -61,3 +61,30 @@
         }
     });
 </script>
+<script>
+document.addEventListener('DOMContentLoaded', () => {
+    // Cek apakah user sedang login (ada session user_id?)
+    <?php if(isset($_SESSION['user_id'])): ?>
+        fetch('/api/get_unread_notifications.php')
+            .then(res => res.json())
+            .then(data => {
+                if (data.success && data.notifications.length > 0) {
+                    data.notifications.forEach(notif => {
+                        // TAMPILKAN NOTIFIKASI
+                        // Trigger Push Notification Lokal
+                        if (Notification.permission === 'granted') {
+                            navigator.serviceWorker.ready.then(registration => {
+                                registration.showNotification(notif.title, {
+                                    body: notif.message,
+                                    icon: '/public/uploads/ui/placeholder.png',
+                                    data: { url: notif.url }
+                                });
+                            });
+                        }
+                    });
+                }
+            })
+            .catch(err => console.error("Gagal cek antrian notif:", err));
+    <?php endif; ?>
+});
+</script>

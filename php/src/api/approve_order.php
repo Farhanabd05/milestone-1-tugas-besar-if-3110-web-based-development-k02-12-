@@ -64,6 +64,18 @@ try{
   $stmt = $pdo->prepare('UPDATE "Order" SET status = ?, confirmed_at = CURRENT_TIMESTAMP WHERE order_id = ?');
   $stmt->execute(['approved', $orderId]);
   
+  try {
+      $notifTitle = "Pesanan Disetujui! 🎉";
+      $notifMsg = "Penjual telah menerima pesanan #$orderId Anda. Mohon tunggu pengiriman.";
+      $notifUrl = "http://localhost:8082/order_history.php";
+
+      $stmtNotif = $pdo->prepare("INSERT INTO Notifications (user_id, title, message, url) VALUES (?, ?, ?, ?)");
+      $stmtNotif->execute([$buyerId, $notifTitle, $notifMsg, $notifUrl]);
+
+  } catch (Exception $e) {
+      http_response_code(500);
+      echo json_encode(['success' => false, 'message' => 'Terjadi kesalahan server: ' . $e->getMessage()]);
+  }
   // simpan
   $pdo->commit();
   // Kirim Notifikasi ke Buyer

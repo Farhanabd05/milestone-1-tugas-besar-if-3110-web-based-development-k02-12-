@@ -91,6 +91,18 @@ try {
     $stmt = $pdo->prepare('UPDATE "Order" SET status = ?, confirmed_at = CURRENT_TIMESTAMP, reject_reason = ? WHERE order_id = ?');
     $stmt->execute(['rejected', $rejectReason, $orderId]);
 
+    try {
+      $notifTitle = "Pesanan Ditolak!";
+      $notifMsg = "Penjual menolaj pesanan #$orderId. dengan alasan $rejectReason.";
+      $notifUrl = "http://localhost:8082/order_history.php";
+
+      $stmtNotif = $pdo->prepare("INSERT INTO Notifications (user_id, title, message, url) VALUES (?, ?, ?, ?)");
+      $stmtNotif->execute([$buyerId, $notifTitle, $notifMsg, $notifUrl]);
+
+    } catch (Exception $e) {
+        http_response_code(500);
+        echo json_encode(['success' => false, 'message' => 'Terjadi kesalahan server: ' . $e->getMessage()]);
+    }
     $pdo->commit();
     // sleep(15);
     // Kirim Notifikasi ke Buyer

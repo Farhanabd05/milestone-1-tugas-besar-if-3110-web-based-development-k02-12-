@@ -111,6 +111,18 @@ try{
   $stmt = $pdo->prepare('UPDATE "Order" SET status = ?, delivery_time = ? WHERE order_id = ?');
   $stmt->execute(['on_delivery', $deliveryDateTimeString, $orderId]);
 
+  try {
+      $notifTitle = "Pesanan Sedang Dikirim! 🚚";
+      $notifMsg = "Paket untuk pesanan #$orderId sedang dalam perjalanan. Estimasi sampai: $deliveryDateTimeWithGMT.";
+      $notifUrl = "http://localhost:8082/order_history.php";
+
+      $stmtNotif = $pdo->prepare("INSERT INTO Notifications (user_id, title, message, url) VALUES (?, ?, ?, ?)");
+      $stmtNotif->execute([$buyerId, $notifTitle, $notifMsg, $notifUrl]);
+
+  } catch (Exception $e) {
+      http_response_code(500);
+      echo json_encode(['success' => false, 'message' => 'Terjadi kesalahan server: ' . $e->getMessage()]);
+  }
   $pdo->commit();
   // sleep(15);
   sendNotificationToNode(

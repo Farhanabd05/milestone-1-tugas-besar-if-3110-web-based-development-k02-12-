@@ -179,6 +179,17 @@ CREATE TABLE IF NOT EXISTS Push_Preferences (
     FOREIGN KEY (user_id) REFERENCES Users(user_id) ON DELETE CASCADE
 );
 
+CREATE TABLE Notifications (
+    id SERIAL PRIMARY KEY,
+    user_id INT NOT NULL,
+    title VARCHAR(255) NOT NULL,
+    message TEXT NOT NULL,
+    url VARCHAR(255),
+    is_read BOOLEAN DEFAULT FALSE,
+    created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+    FOREIGN KEY (user_id) REFERENCES Users(user_id)
+);
+
 -- Insert default preferences saat user baru register (bisa via Trigger atau Aplikasi)
 -- cth manual insert untuk user yang sudah ada:
 INSERT INTO Push_Preferences (user_id) SELECT user_id FROM Users ON CONFLICT DO NOTHING;

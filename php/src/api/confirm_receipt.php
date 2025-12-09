@@ -72,7 +72,20 @@
 
     $stmtUpdateStore = $pdo->prepare('UPDATE Store SET balance = balance + ? WHERE store_id=?');
     $stmtUpdateStore->execute([$orderTotalPrice, $storeId]);
+    
+    try {
+      $notifTitle = "Pesanan Diterima! 💰";
+      $notifMsg = "Buyer telah mengonfirmasi pesanan #$orderId. Dana sebesar Rp " . number_format($orderTotalPrice) . " telah masuk ke saldo toko.";
+      $notifUrl = "http://localhost:8082/order_management.php";
 
+      $stmtNotif = $pdo->prepare("INSERT INTO Notifications (user_id, title, message, url) VALUES (?, ?, ?, ?)");
+      $stmtNotif->execute([$sellerUserId, $notifTitle, $notifMsg, $notifUrl]);
+
+    } catch (Exception $e) {
+        http_response_code(500);
+        echo json_encode(['success' => false, 'message' => 'Terjadi kesalahan server: ' . $e->getMessage()]);
+    }
+    
     $pdo->commit();
     // sleep(15);
     // Notif ke Seller (Penjual)
