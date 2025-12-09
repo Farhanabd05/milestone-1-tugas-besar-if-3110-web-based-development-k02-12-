@@ -93,7 +93,8 @@
         $sellerUserId, 
         "Pesanan Diterima! 💰", 
         "Buyer telah mengonfirmasi pesanan #$orderId. Dana sebesar Rp " . number_format($orderTotalPrice) . " telah masuk ke saldo toko.",
-        "http://localhost:8082/order_management.php"
+        "http://localhost:8082/order_management.php",
+        "order"
     );
     echo json_encode(['success'=> true, 'message'=>'Pesanan #' . $orderId . ' berhasil dikonfirmasi diterima. saldo toko udah ditambahin.']);
   } catch(Exception $e) {

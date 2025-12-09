@@ -88,7 +88,8 @@ class AuctionService {
                 row.bidder_id,
                 'Lelang Segera Berakhir!',
                 `Lelang #${auctionId} akan berakhir dalam 1 menit!`,
-                `/auction/${auctionId}`
+                `/auction/${auctionId}`,
+                "auction"
             );
         });
 
@@ -379,7 +380,8 @@ class AuctionService {
                 winnerId,
                 'Selamat! Anda Menang Lelang 🎉',
                 `Anda memenangkan lelang #${auctionId}. Order Otomatis Dibuat.`,
-                `http://localhost:8082/order_history.php` // Atau link order
+                `http://localhost:8082/order_history.php`,
+                "auction"
         );
         console.log(`🏆 Win notification sent to User ${winnerId}`);
       } else {

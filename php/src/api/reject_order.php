@@ -110,7 +110,8 @@ try {
         $buyerId, 
         "Pesanan Dibatalkan 😔", 
         "Pesanan #$orderId ditolak oleh penjual. Alasan: $rejectReason. Saldo telah dikembalikan.",
-        "http://localhost:8082/order_history.php"
+        "http://localhost:8082/order_history.php",
+        "order"
     );
 
     echo json_encode(['success' => true, 'message' => 'Pesanan #' . $orderId . ' berhasil ditolak. Saldo buyer telah dikembalikan dan stok produk diperbarui.']);

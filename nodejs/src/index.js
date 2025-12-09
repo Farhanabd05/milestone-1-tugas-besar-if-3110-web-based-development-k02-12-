@@ -432,7 +432,8 @@ auctionNamespace.on('connection', async (socket) => {
                           prevBidder.bidder_id,
                           'Tawaran Terlampaui 😱',
                           `Tawaran Anda di lelang #${auctionId} telah disalip! Tawar lagi sekarang.`,
-                          `/auction/${auctionId}`
+                          `/auction/${auctionId}`,
+                          "auction"
                       );
                     
                     console.log(`[NOTIF] Sent outbid notification to User ${prevBidder.bidder_id}`);
@@ -762,15 +763,17 @@ process.on('SIGTERM', () => {
   process.exit(0);
 });
 
-// Endpoint Internal untuk PHP memicu Notifikasi (buat order notif)
+// Internal route untuk dipanggil oleh PHP
 app.post('/internal/send-notification', async (req, res) => {
-    const { userId, title, message, url } = req.body;
-    
+    const { userId, title, message, url, type } = req.body;
+
     console.log(`📨 Internal request to send notification to User ${userId}`);
-    
-    // Panggil service yang sudah Anda buat
-    await sendPushNotification(userId, title, message, url);
-    
+    if (!userId || !title || !message) {
+        return res.status(400).json({ error: 'Missing fields' });
+    }
+
+    notificationService.sendPushNotification(userId, title, message, url, type || 'general');
+
     res.json({ success: true });
 });
 

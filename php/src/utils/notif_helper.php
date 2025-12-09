@@ -1,14 +1,15 @@
 <?php
 
-function sendNotificationToNode($userId, $title, $message, $url = '/') {
-    // Alamat service nodejs di docker-compose adalah 'nodejs' port 3001
+function sendNotificationToNode($userId, $title, $message, $url = '/', $type = 'general') {
+    // Alamat service nodejs di docker compose
     $nodeUrl = 'http://nodejs:3001/internal/send-notification';
     
     $data = json_encode([
         'userId' => $userId,
         'title' => $title,
         'message' => $message,
-        'url' => $url
+        'url' => $url,
+        'type' => $type // Kirim tipe ke Node.js
     ]);
     
     $options = [
@@ -22,7 +23,7 @@ function sendNotificationToNode($userId, $title, $message, $url = '/') {
     ];
     
     $context  = stream_context_create($options);
-    // Gunakan @ untuk suppress error jika Node.js mati, agar order tetap jalan
+    // @ untuk suppress error jika Node.js mati, agar order tetap jalan
     @file_get_contents($nodeUrl, false, $context);
 }
 ?>

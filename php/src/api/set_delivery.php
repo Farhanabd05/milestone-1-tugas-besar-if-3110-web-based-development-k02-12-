@@ -129,7 +129,8 @@ try{
     $buyerId, 
     "Pesanan Sedang Dikirim! 🚚", 
     "Paket untuk pesanan #$orderId sedang dalam perjalanan. Estimasi sampai: $deliveryDateTimeWithGMT",
-    "http://localhost:8082/order_history.php"
+    "http://localhost:8082/order_history.php",
+    "order"
   );
 
   echo json_encode([

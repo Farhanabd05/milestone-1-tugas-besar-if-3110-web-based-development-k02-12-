@@ -84,7 +84,8 @@ try{
     $buyerId, 
     "Pesanan Disetujui! 🎉", 
     "Penjual telah menerima pesanan #$orderId Anda. Mohon tunggu pengiriman.",
-    "http://localhost:8082/order_history.php"
+    "http://localhost:8082/order_history.php",
+    "order"
   );
 
   // kirim response suces
