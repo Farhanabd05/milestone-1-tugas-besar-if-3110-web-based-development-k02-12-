@@ -1,5 +1,7 @@
 <?php
-session_start();
+if (session_status() === PHP_SESSION_NONE) {
+    session_start();
+}
 
 if ($_SESSION['role'] !== 'SELLER') {
     header('Location: /login.php');
@@ -84,4 +86,5 @@ include 'component/navbar.php';
         </div>
     </div>
 </body>
+<?php include 'component/footer.php'?>
 </html>

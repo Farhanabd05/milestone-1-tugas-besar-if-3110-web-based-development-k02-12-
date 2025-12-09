@@ -45,4 +45,5 @@ if (!isset($_SESSION['user_id'])) {
     </div>
 
 </body>
+<?php include 'component/footer.php'?>
 </html>

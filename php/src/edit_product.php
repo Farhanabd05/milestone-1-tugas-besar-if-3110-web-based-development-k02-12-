@@ -131,4 +131,5 @@ include 'component/navbar.php';
 
     <script src="https://cdn.quilljs.com/1.3.6/quill.min.js"></script>
 </body>
+<?php include 'component/footer.php'?>
 </html>

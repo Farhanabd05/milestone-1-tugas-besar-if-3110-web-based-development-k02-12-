@@ -1,7 +1,7 @@
 <?php
 // mirip kek approve sebnarnya, bedanya mesti update saldo dan stock
 session_start();
-
+include '../utils/notif_helper.php';
 header('Content-Type: application/json');
 
 if ($_SERVER['REQUEST_METHOD'] !== 'POST') {
@@ -92,6 +92,13 @@ try {
     $stmt->execute(['rejected', $rejectReason, $orderId]);
 
     $pdo->commit();
+    // Kirim Notifikasi ke Buyer
+    sendNotificationToNode(
+        $buyerId, 
+        "Pesanan Dibatalkan 😔", 
+        "Pesanan #$orderId ditolak oleh penjual. Alasan: $rejectReason. Saldo telah dikembalikan.",
+        "http://localhost:8082/order_history.php"
+    );
 
     echo json_encode(['success' => true, 'message' => 'Pesanan #' . $orderId . ' berhasil ditolak. Saldo buyer telah dikembalikan dan stok produk diperbarui.']);
 

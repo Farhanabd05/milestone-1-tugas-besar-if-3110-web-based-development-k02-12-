@@ -71,4 +71,5 @@ include 'component/navbar.php';
          </div>
 </div>
 </body>
+<?php include 'component/footer.php'?>
 </html>

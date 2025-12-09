@@ -1,6 +1,6 @@
 <?php
 session_start();
-
+include '../utils/notif_helper.php'; 
 header('Content-Type: application/json');
 
 if ($_SERVER['REQUEST_METHOD'] !== 'POST') {
@@ -47,14 +47,15 @@ try{
 
   // verif: apakah order ini milik toko sller dan sstatusnya waiting approval?
   // for update digunain buat ngunci, agar tidk bisa diubah proses lain
-  $stmt=$pdo->prepare('SELECT status FROM "Order" WHERE order_id = ? AND store_id = ? FOR UPDATE');
+  $stmt = $pdo->prepare('SELECT status, buyer_id FROM "Order" WHERE order_id = ? AND store_id = ? FOR UPDATE');
   $stmt->execute([$orderId, $storeId]);
-  $currentStatus = $stmt->fetchColumn();
+  $orderData = $stmt->fetch(PDO::FETCH_ASSOC);
 
-  if(!$currentStatus){
-    throw new Exception('Pesanan tidak ditemukan atau bukan milik toko Anda');
+  if (!$orderData) {
+      throw new Exception('Pesanan tidak ditemukan atau bukan milik toko Anda');
   }
-
+  $currentStatus = $orderData['status'];
+  $buyerId = $orderData['buyer_id'];
   if($currentStatus!=='waiting_approval'){
     throw new Exception('Hanya pesanan dengan status "Waiting Approval" yang bisa disetujui');
   }
@@ -65,6 +66,13 @@ try{
   
   // simpan
   $pdo->commit();
+  // Kirim Notifikasi ke Buyer
+  sendNotificationToNode(
+    $buyerId, 
+    "Pesanan Disetujui! 🎉", 
+    "Penjual telah menerima pesanan #$orderId Anda. Mohon tunggu pengiriman.",
+    "http://localhost:8082/order_history.php"
+  );
 
   // kirim response suces
   echo json_encode(['success'=> true, 'message'=>'Pesanan #' . $orderId . ' berhasil disetujui.']);

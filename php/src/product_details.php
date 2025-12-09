@@ -37,4 +37,5 @@ include 'component/navbar.php';
         </main>
     <script src="/public/product_details.js"></script>
     </body>
+    <?php include 'component/footer.php'?>
 </html>

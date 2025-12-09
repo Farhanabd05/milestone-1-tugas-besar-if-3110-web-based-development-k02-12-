@@ -84,4 +84,5 @@ include 'component/navbar.php';
     </div>
 
 </body>
+<?php include 'component/footer.php'?>
 </html>

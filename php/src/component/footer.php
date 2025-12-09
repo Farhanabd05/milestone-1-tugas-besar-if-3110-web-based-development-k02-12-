@@ -45,3 +45,19 @@
         <p>© 2025, Milestone 1 K02 - 12. Nimonspedia. All Rights Reserved.</p>
     </div>
 </footer>
+
+<script src="/public/push-notif-php.js"></script>
+<script>
+    document.addEventListener('DOMContentLoaded', () => {
+        // Ambil user_id dari Session PHP
+        <?php 
+           $loggedInUserId = isset($_SESSION['user_id']) ? $_SESSION['user_id'] : 'null';
+        ?>
+        const userId = <?php echo $loggedInUserId; ?>;
+
+        if (userId) {
+            // Jalankan fungsi subscribe yang ada di push-notif-php.js
+            subscribeUserToPushPHP(userId);
+        }
+    });
+</script>

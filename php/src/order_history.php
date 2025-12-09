@@ -1,6 +1,8 @@
 <?php
 
-session_start();
+if (session_status() === PHP_SESSION_NONE) {
+    session_start();
+}
 if (!isset($_SESSION['user_id']) || $_SESSION['role'] !== 'BUYER') {
     header('Location: /login.php');
     exit;
@@ -42,4 +44,5 @@ include 'component/navbar.php';
         <div id="order-list"></div>
     </div>
 </body>
+<?php include 'component/footer.php'?>
 </html>

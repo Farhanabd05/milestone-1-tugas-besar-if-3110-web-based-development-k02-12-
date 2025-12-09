@@ -1,7 +1,7 @@
 <?php
 //mock data
 session_start();
-
+include '../utils/notif_helper.php';
 header('Content-Type: application/json');
 
 if ($_SERVER['REQUEST_METHOD'] !== 'POST') {
@@ -50,13 +50,15 @@ try{
 
   // verif apakah order ini mliki sller ini dan statusnya 'approved?
   // for update buat ngunci
-  $stmt=$pdo->prepare('SELECT status from "Order" WHERE order_id = ? AND store_id = ? FOR UPDATE'); // Tambahkan FOR UPDATE
+  $stmt = $pdo->prepare('SELECT status, buyer_id from "Order" WHERE order_id = ? AND store_id = ? FOR UPDATE');
   $stmt->execute([$orderId, $storeId]);
-  $currentStatus=$stmt->fetchColumn();
+  $row = $stmt->fetch(PDO::FETCH_ASSOC);
 
-  if(!$currentStatus){
+  if(!$row){
     throw new Exception("Pesanan tdk ditemukan atau bukan milik toko anda.");
-  }  
+  }
+  $currentStatus = $row['status'];
+  $buyerId = $row['buyer_id'];
 
   if($currentStatus != 'approved'){
     throw new Exception('Pesanan belum diapprove');
@@ -110,6 +112,13 @@ try{
   $stmt->execute(['on_delivery', $deliveryDateTimeString, $orderId]);
 
   $pdo->commit();
+
+  sendNotificationToNode(
+    $buyerId, 
+    "Pesanan Sedang Dikirim! 🚚", 
+    "Paket untuk pesanan #$orderId sedang dalam perjalanan. Estimasi sampai: $deliveryDateTimeWithGMT",
+    "http://localhost:8082/order_history.php"
+  );
 
   echo json_encode([
     'success' => true, 

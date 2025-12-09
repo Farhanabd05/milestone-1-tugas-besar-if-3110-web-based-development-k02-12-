@@ -170,4 +170,5 @@ include 'component/navbar.php';
     <script src="https://cdn.quilljs.com/1.3.6/quill.min.js"></script>
     <?php endif; ?>
 </body>
+<?php include 'component/footer.php'?>
 </html>

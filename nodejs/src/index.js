@@ -32,7 +32,7 @@ pool.query('SELECT NOW()', (err, res) => {
 
 // untuk react
 app.use(cors({
-    origin: 'http://localhost:5173',
+    origin: ['http://localhost:5173', 'http://localhost:8082'], // Izinkan React DAN PHP (php buat notif)
     methods: ['GET','POST'],
     credentials: true
 }));
@@ -760,6 +760,18 @@ process.on('SIGTERM', () => {
   console.log('SIGTERM received, stopping transition checker...');
   auctionService.stopTransitionChecker();
   process.exit(0);
+});
+
+// Endpoint Internal untuk PHP memicu Notifikasi (buat order notif)
+app.post('/internal/send-notification', async (req, res) => {
+    const { userId, title, message, url } = req.body;
+    
+    console.log(`📨 Internal request to send notification to User ${userId}`);
+    
+    // Panggil service yang sudah Anda buat
+    await sendPushNotification(userId, title, message, url);
+    
+    res.json({ success: true });
 });
 
 app.post('/internal/trigger-refresh', (req, res) => {

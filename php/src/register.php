@@ -98,4 +98,5 @@
         </div>
     </div>
 </body>
+<?php include 'component/footer.php'?>
 </html>

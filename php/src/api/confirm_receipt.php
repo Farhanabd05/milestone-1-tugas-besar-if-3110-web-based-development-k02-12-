@@ -1,6 +1,6 @@
 <?php
   session_start();
-
+  include '../utils/notif_helper.php';
   header('Content-Type: application/json');
 
   if ($_SERVER['REQUEST_METHOD'] !== 'POST') {
@@ -64,14 +64,24 @@
 
     // tambah saldo ke toko seller, for update buat ngunci
     // kunci di bgn 'select', soalnya gk bisa ngunci di bgn 'update'
-    $stmtLockStore=$pdo->prepare('SELECT store_id FROM Store WHERE store_id=? FOR UPDATE');
+    $stmtLockStore = $pdo->prepare('SELECT store_id, user_id FROM Store WHERE store_id=? FOR UPDATE'); //Ambil user_id pemilik toko (Seller)
     $stmtLockStore->execute([$storeId]);
+    $storeData = $stmtLockStore->fetch(PDO::FETCH_ASSOC);
 
-    $stmtUpdateStore=$pdo->prepare('UPDATE Store SET balance = balance + ? WHERE store_id=?');
+    $sellerUserId = $storeData['user_id'];
+
+    $stmtUpdateStore = $pdo->prepare('UPDATE Store SET balance = balance + ? WHERE store_id=?');
     $stmtUpdateStore->execute([$orderTotalPrice, $storeId]);
 
     $pdo->commit();
 
+    // Notif ke Seller (Penjual)
+    sendNotificationToNode(
+        $sellerUserId, 
+        "Pesanan Diterima! 💰", 
+        "Buyer telah mengonfirmasi pesanan #$orderId. Dana sebesar Rp " . number_format($orderTotalPrice) . " telah masuk ke saldo toko.",
+        "http://localhost:8082/order_management.php"
+    );
     echo json_encode(['success'=> true, 'message'=>'Pesanan #' . $orderId . ' berhasil dikonfirmasi diterima. saldo toko udah ditambahin.']);
   } catch(Exception $e) {
     if ($pdo->inTransaction()) {

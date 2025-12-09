@@ -36,6 +36,6 @@ include 'component/navbar.php';
         <div class="cart-summary" id="cart-summary-container">
             </div>
     </div>
-
 </body>
+<?php include 'component/footer.php'?>
 </html>
