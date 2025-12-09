@@ -16,6 +16,12 @@ const io = new Server(server, {
 });
 
 const PORT = process.env.PORT || 3001;
+
+// TENTUKAN URL FRONTEND REACT ANDA
+// Jika development (Vite), biasanya http://localhost:5173
+// Jika production (Nginx), mungkin http://localhost:8000 atau port 80
+const CLIENT_URL = process.env.CLIENT_URL || 'http://localhost:5173';
+
 webpush.setVapidDetails(
   process.env.VAPID_EMAIL,
   process.env.VAPID_PUBLIC_KEY,
@@ -641,15 +647,11 @@ chatNamespace.on('connection', async (socket) => {
     if (!socket.authenticated || !socket.userId) return;
     if (!socket.currentRoom) return socket.emit('error', { message: 'Belum masuk room' });
 
-    // Ambil data (message bisa kosong kalau kirim gambar)
     const { message, type = 'text', attachment = null } = data;
-
-    // Jika text biasa, message wajib ada. Jika image/product, message opsional.
     if (type === 'text' && (!message || !message.trim())) return;
 
     try {
       // Simpan ke Database
-      // Kolom attachment_info menyimpan JSON (url gambar atau data produk)
       const query = `
         INSERT INTO chat_messages 
         (room_id, sender_id, message, message_type, attachment_info, created_at) 
@@ -660,9 +662,9 @@ chatNamespace.on('connection', async (socket) => {
       const result = await pool.query(query, [
           socket.currentRoom, 
           socket.userId, 
-          message || '', // Bisa string kosong
-          type,          // 'text', 'image', atau 'product'
-          attachment     // JSON object
+          message || '', 
+          type,          
+          attachment     
       ]);
       
       const savedMessage = result.rows[0];
@@ -676,11 +678,63 @@ chatNamespace.on('connection', async (socket) => {
         room_id: savedMessage.room_id,
         sender_id: savedMessage.sender_id,
         message_text: savedMessage.message,
-        message_type: savedMessage.message_type,     // Kirim tipe
-        attachment_info: savedMessage.attachment_info, // Kirim attachment
+        message_type: savedMessage.message_type,
+        attachment_info: savedMessage.attachment_info,
         created_at: savedMessage.created_at,
         is_read: false
       });
+
+      // ============================================================
+      // [BARU] LOGIKA PUSH NOTIFIKASI CHAT DIMULAI DI SINI
+      // ============================================================
+      
+      // 1. Cari info room untuk menentukan siapa penerimanya
+      const roomRes = await pool.query(`
+          SELECT cr.buyer_id, s.user_id as seller_id, s.store_name, u.name as buyer_name
+          FROM chat_room cr
+          JOIN Store s ON cr.store_id = s.store_id
+          JOIN Users u ON cr.buyer_id = u.user_id
+          WHERE cr.id = $1
+      `, [socket.currentRoom]);
+
+      if (roomRes.rows.length > 0) {
+          const roomInfo = roomRes.rows[0];
+          let recipientId = null;
+          let notificationTitle = "Pesan Baru 💬";
+          let notificationBody = "";
+
+          // Cek apakah pengirim adalah Buyer atau Seller
+          if (String(socket.userId) === String(roomInfo.buyer_id)) {
+              // Jika pengirim Buyer, kirim ke Seller
+              recipientId = roomInfo.seller_id;
+              notificationTitle = `Pesan dari ${roomInfo.buyer_name}`;
+          } else {
+              // Jika pengirim Seller, kirim ke Buyer
+              recipientId = roomInfo.buyer_id;
+              notificationTitle = `Pesan dari ${roomInfo.store_name}`;
+          }
+
+          // Tentukan isi pesan (handle jika pesan berupa gambar)
+          if (type === 'image') {
+              notificationBody = "📷 Mengirim sebuah gambar";
+          } else if (type === 'product') {
+              notificationBody = "📦 Mengirim info produk";
+          } else {
+              notificationBody = message;
+          }
+
+          // Panggil service notifikasi
+          await sendPushNotification(
+              recipientId,
+              notificationTitle,
+              notificationBody,
+              `${CLIENT_URL}/chat?roomId=${socket.currentRoom}`, // [UBAH] Gunakan URL Lengkap
+              'chat'
+          );
+          
+          console.log(`🔔 Chat notification sent to User ${recipientId}`);
+      }
+      // ============================================================
 
     } catch (err) {
       console.error('Save message failed:', err);
