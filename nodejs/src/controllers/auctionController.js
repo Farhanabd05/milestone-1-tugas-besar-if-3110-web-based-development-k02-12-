@@ -4,7 +4,7 @@ const pool = require('../config/database');
 const getAuctions = async (req, res) => {
   try {
     // 1. Ambil userId dari token
-    const userId = req.user.user_id; 
+    const userId = req.user.userId; 
     // 2. Terima param 'filterType' (untuk tab participated)
     const { status, search, page = 1, limit = 10, filterType } = req.query;
     const offset = (page - 1) * limit;
@@ -44,6 +44,10 @@ const getAuctions = async (req, res) => {
       params.push(`%${search}%`);
       paramCount++;
     }
+
+    console.log('🔍 SQL Query:', query);        // ← TAMBAHKAN
+    console.log('🔍 SQL Params:', params);      // ← TAMBAHKAN
+
 
     query += ` GROUP BY a.id, p.product_id, s.store_id ORDER BY a.start_time DESC LIMIT $${paramCount} OFFSET $${paramCount + 1}`;
     params.push(limit, offset);

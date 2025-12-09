@@ -203,7 +203,7 @@ function AuctionDetail() {
          // Logika perpanjangan waktu jika ada bid (tetap dipertahankan)
          if (parseInt(auction.bidder_count) > 0 && auction.last_bid_time) {
             const lastBidMillis = new Date(auction.last_bid_time).getTime();
-            targetTime = Math.max(new Date(auction.end_time).getTime(), lastBidMillis + 15000); 
+            targetTime = lastBidMillis + 15000;
          } else {
             targetTime = new Date(auction.end_time).getTime();
          }

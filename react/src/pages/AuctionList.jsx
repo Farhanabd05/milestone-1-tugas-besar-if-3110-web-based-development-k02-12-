@@ -54,11 +54,11 @@ function AuctionList() {
   }, [authLoading, token, redirectToLogin]);
   
   const fetchAuctions = useCallback(async (isBackground = false) => {
+    console.log('🔍 fetchAuctions dipanggil. Token:', token ? 'Ada' : 'Tidak ada');
     if (!token) return;
     if (!isBackground) setDataLoading(true);
     try {
       const params = new URLSearchParams({
-        status: activeTab,
         page: page,
         limit: LIMIT,
         search: searchDebounce
@@ -75,12 +75,14 @@ function AuctionList() {
               'Authorization': `Bearer ${token}`
           }
       });
+      console.log('📡 Response status:', res.status); 
       if (res.status === 401) {
           redirectToLogin();
           return;
       }
 
       const data = await res.json();
+      console.log('📦 Data dari backend:', data); 
       if (data.success) {
         setAuctions(data.data);
         setTotalPages(data.totalPages || 1);
@@ -90,7 +92,7 @@ function AuctionList() {
     } finally {
         if (!isBackground) setDataLoading(false);
     }
-  }, [activeTab, page, searchDebounce, token]);
+  }, [activeTab, page, searchDebounce, redirectToLogin, token]);
 
   useEffect(() => {
     if (!socket) return;
