@@ -45,14 +45,18 @@ try {
     $stmt->execute();
     $feature = $stmt->fetch(PDO::FETCH_ASSOC);
     if (!$feature || !$feature['is_enabled']) {
-        throw new Exception('Feature disabled: ' . $feature['reason']);
+        http_response_code(201);
+        echo json_encode(['success' => false, 'message' => $feature['reason']]);
+        exit;
     }
 
     $stmt = $pdo->prepare("SELECT is_enabled, reason FROM feature_access WHERE user_id = ? AND feature_name = 'checkout_enabled' LIMIT 1");
     $stmt->execute([$buyerId]);
     $feature = $stmt->fetch(PDO::FETCH_ASSOC);
     if (!$feature || !$feature['is_enabled']) {
-        throw new Exception('Feature disabled: ' . $feature['reason']);
+        http_response_code(201);
+        echo json_encode(['success' => false, 'message' => $feature['reason']]);
+        exit;
     }
 
     // cek apakah product ada dan stok cukup ?
