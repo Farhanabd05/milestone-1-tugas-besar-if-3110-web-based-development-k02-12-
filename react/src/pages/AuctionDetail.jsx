@@ -136,8 +136,17 @@ function AuctionDetail() {
       try {
         const profileRes = await fetch('/api/get_user_id.php');
         const profileData = await profileRes.json();
-        if (profileData && profileData.user_id) setCurrentUserId(profileData.user_id);
-      } catch (e) {}
+        if (profileData && profileData.user_id) {
+          setCurrentUserId(profileData.user_id)
+        } else {
+            // Kalau tidak ada user_id, tendang ke halaman login
+            window.location.href = 'http://localhost:8082/login.php';
+        }
+      } catch (e) {
+          console.error(e);
+          // Kalau terjadi error koneksi, aman-nya kita suruh login ulang juga
+          window.location.href = 'http://localhost:8082/login.php';
+      }
 
       fetchUserBalance();
       setLoading(false);

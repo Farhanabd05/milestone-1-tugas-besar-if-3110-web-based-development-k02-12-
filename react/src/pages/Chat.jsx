@@ -34,7 +34,15 @@ function Chat() {
         if (data.user_id) {
             setCurrentUserId(data.user_id);
             fetchChatRooms(data.user_id);
+        } else {
+            // Kalau tidak ada user_id, tendang ke halaman login
+            window.location.href = 'http://localhost:8082/login.php';
         }
+      })
+      .catch(err => {
+          console.error(err);
+          // Kalau terjadi error koneksi, aman-nya kita suruh login ulang juga
+          window.location.href = 'http://localhost:8082/login.php';
       });
   }, []);
 
