@@ -20,6 +20,7 @@ if (!isset($_SESSION['user_id']) || $_SESSION['role'] !== 'BUYER') {
 <body>
 
 <?php
+include 'api/checkout_cart_access_control.php'; 
 include 'api/get_navbar_data.php'; 
 include 'component/navbar.php'; 
 ?>
