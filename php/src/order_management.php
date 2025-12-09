@@ -8,6 +8,7 @@ if ($_SESSION['role'] !== 'SELLER') {
     exit;
 }
 
+include 'api/order_management_access_control.php';
 include 'api/get_navbar_data.php';
 include 'component/navbar.php';
 ?>

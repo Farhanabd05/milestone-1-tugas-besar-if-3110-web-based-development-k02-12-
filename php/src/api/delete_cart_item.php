@@ -38,6 +38,20 @@ try {
 
     $pdo->beginTransaction();
 
+    $stmt = $pdo->prepare("SELECT is_enabled, reason FROM feature_access WHERE user_id IS NULL AND feature_name = 'checkout_enabled' LIMIT 1");
+    $stmt->execute();
+    $feature = $stmt->fetch(PDO::FETCH_ASSOC);
+    if (!$feature || !$feature['is_enabled']) {
+        throw new Exception('Feature disabled: ' . $feature['reason']);
+    }
+
+    $stmt = $pdo->prepare("SELECT is_enabled, reason FROM feature_access WHERE user_id = ? AND feature_name = 'checkout_enabled' LIMIT 1");
+    $stmt->execute([$buyerId]);
+    $feature = $stmt->fetch(PDO::FETCH_ASSOC);
+    if (!$feature || !$feature['is_enabled']) {
+        throw new Exception('Feature disabled: ' . $feature['reason']);
+    }
+
     // hapus item milik buyer yg login
     $stmt = $pdo->prepare('
         DELETE FROM Cart_Item 

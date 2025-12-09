@@ -1,3 +1,47 @@
+<?php
+$userId = $_SESSION['user_id'] ?? null;
+$userRole = $_SESSION['role'] ?? null;
+$checkoutEnabled = false;
+$chatEnabled = false;
+$auctionEnabled = false;
+
+if ($userId) {
+    $stmt = $pdo->prepare("SELECT is_enabled FROM feature_access WHERE user_id IS NULL AND feature_name = 'checkout_enabled' LIMIT 1");
+    $stmt->execute();
+    $feature = $stmt->fetch(PDO::FETCH_ASSOC);
+    if ($feature && $feature['is_enabled']) {
+        $stmt = $pdo->prepare("SELECT is_enabled FROM feature_access WHERE user_id = ? AND feature_name = 'checkout_enabled' LIMIT 1");
+        $stmt->execute([$userId]);
+        $feature = $stmt->fetch(PDO::FETCH_ASSOC);
+        if ($feature && $feature['is_enabled']) {
+            $checkoutEnabled = true;
+        }
+    }
+    $stmt = $pdo->prepare("SELECT is_enabled FROM feature_access WHERE user_id IS NULL AND feature_name = 'chat_enabled' LIMIT 1");
+    $stmt->execute();
+    $feature = $stmt->fetch(PDO::FETCH_ASSOC);
+    if ($feature && $feature['is_enabled']) {
+        $stmt = $pdo->prepare("SELECT is_enabled FROM feature_access WHERE user_id = ? AND feature_name = 'chat_enabled' LIMIT 1");
+        $stmt->execute([$userId]);
+        $feature = $stmt->fetch(PDO::FETCH_ASSOC);
+        if ($feature && $feature['is_enabled']) {
+            $chatEnabled = true;
+        }
+    }
+    $stmt = $pdo->prepare("SELECT is_enabled FROM feature_access WHERE user_id IS NULL AND feature_name = 'auction_enabled' LIMIT 1");
+    $stmt->execute();
+    $feature = $stmt->fetch(PDO::FETCH_ASSOC);
+    if ($feature && $feature['is_enabled']) {
+        $stmt = $pdo->prepare("SELECT is_enabled FROM feature_access WHERE user_id = ? AND feature_name = 'auction_enabled' LIMIT 1");
+        $stmt->execute([$userId]);
+        $feature = $stmt->fetch(PDO::FETCH_ASSOC);
+        if ($feature && $feature['is_enabled']) {
+            $auctionEnabled = true;
+        }
+    }
+}
+?>
+
 <link rel="stylesheet" href="/style/navbar.css">
 <nav>
      <ul>
@@ -14,15 +58,17 @@
             <?php endif; ?>
         </li>  
         <?php if ($userRole === 'BUYER'): ?>
-            <li class="nav-cart">
-                <a href="/cart.php">
-                    <!-- MENGGUNAKAN ICON SVG YANG ADA DI PATH public/icons/cart.svg -->
-                    <img src="../style/icons/shopping-cart.svg" alt="Keranjang" class="icon">
-                    <span id="cart-badge" class="<?= $cartCount > 0 ? '' : 'hidden' ?>">
-                         <?= $cartCount ?>
-                    </span>
-                </a>
-            </li>
+            <?php if ($userRole === 'BUYER' && $checkoutEnabled): ?>
+                <li class="nav-cart">
+                    <a href="/cart.php">
+                        <!-- MENGGUNAKAN ICON SVG YANG ADA DI PATH public/icons/cart.svg -->
+                        <img src="../style/icons/shopping-cart.svg" alt="Keranjang" class="icon">
+                        <span id="cart-badge" class="<?= $cartCount > 0 ? '' : 'hidden' ?>">
+                            <?= $cartCount ?>
+                        </span>
+                    </a>
+                </li>
+            <?php endif; ?>
             <li class="nav-balance-mobile">
                 <div class="nav-balance">
                     <span class="balance-amount" data-balance="<?= $balance ?>">Rp<?= number_format($balance, 0, ',', '.') ?></span>
@@ -46,12 +92,16 @@
                     History
                 </a>
             </li>
-            <li>
-                <a href="http://localhost:5173/chat" target="_blank">💬 Chat</a>
-            </li>
-            <li>
-                <a href="http://localhost:5173/auctions" target="_blank">Auction</a>
-            </li>   
+            <?php if ($userRole === 'BUYER' && $chatEnabled): ?>
+                <li>
+                    <a href="http://localhost:5173/chat" target="_blank">💬 Chat</a>
+                </li>
+            <?php endif; ?>
+            <?php if ($userRole === 'BUYER' && $auctionEnabled): ?>
+                <li>
+                    <a href="http://localhost:5173/auctions" target="_blank">Auction</a>
+                </li>   
+            <?php endif; ?>
             <li class="nav-balance-desktop">
                  <div class="nav-balance">
                     <span class="balance-amount" data-balance="<?= $balance ?>">Rp<?= number_format($balance, 0, ',', '.') ?></span>
@@ -66,13 +116,19 @@
         <?php elseif ($userRole === 'SELLER'): ?>
             <li><a href="/dashboard.php">Dashboard</a></li>
             <li><a href="/product_management.php">Produk</a></li>
-            <li><a href="/order_management.php">Orders</a></li>
-            <li>
-                <a href="http://localhost:5173/chat" target="_blank">💬 Chat</a>
-            </li>
-            <li>
-                <a href="http://localhost:5173/auctions" target="_blank">Auction</a>
-            </li>
+            <?php if ($userRole === 'SELLER' && $checkoutEnabled): ?>
+                <li><a href="/order_management.php">Orders</a></li>
+            <?php endif; ?>
+            <?php if ($userRole === 'SELLER' && $chatEnabled): ?>
+                <li>
+                    <a href="http://localhost:5173/chat" target="_blank">💬 Chat</a>
+                </li>
+            <?php endif; ?>
+            <?php if ($userRole === 'SELLER' && $auctionEnabled): ?>
+                <li>
+                    <a href="http://localhost:5173/auctions" target="_blank">Auction</a>
+                </li>
+            <?php endif; ?>
             <li>
                 <div class="nav-balance">
                     <span>💰 Saldo:</span>

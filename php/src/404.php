@@ -1,6 +1,9 @@
 <?php
-// Set header HTTP 404
-http_response_code(404);
+$message = "Whoops. It seems that this page is unavailable.";
+if (!empty($_SESSION['reason'])) {
+    $message = htmlspecialchars($_SESSION['reason'], ENT_QUOTES, 'UTF-8');
+    unset($_SESSION['reason']); // optional: clear it after use
+}
 ?>
 <!DOCTYPE HTML>
 <html lang="id">
@@ -17,6 +20,9 @@ http_response_code(404);
     <title>Page Not Found</title>
 </head>
 <body>
-    <div class="notfound">Whoops. It seems that this page is unavailable. <a href="/discovery.php">Go back to homepage</a></div>
+    <div class="notfound">
+        <p><?php echo $message; ?> </p>
+        <p> <a href="/discovery.php">Go back to homepage</a> </p>
+    </div>
 </body>
 </html>
