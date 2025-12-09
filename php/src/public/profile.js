@@ -4,7 +4,9 @@ document.addEventListener('DOMContentLoaded', () => {
     const profileSubmitButton = document.getElementById('profile-submit-button');
     const profileMessage = document.getElementById('profile-message');
     const logoutButton = document.getElementById('logout-button');
-
+    const notifOrder = document.getElementById('notif_order');
+    const notifAuction = document.getElementById('notif_auction');
+    const notifChat = document.getElementById('notif_chat');
     const storeForm = document.getElementById('store-profile-form');
     const storeDescriptionHidden = document.getElementById('store_description');
     const currentLogo = document.getElementById('current-logo');
@@ -24,7 +26,11 @@ document.addEventListener('DOMContentLoaded', () => {
                         document.getElementById('email').value = data.user.email || '';
                         document.getElementById('address').value = data.user.address || '';
                     }
-
+                    if (data.preferences) {
+                        if (notifOrder) notifOrder.checked = data.preferences.order_enabled;
+                        if (notifAuction) notifAuction.checked = data.preferences.auction_enabled;
+                        if (notifChat) notifChat.checked = data.preferences.chat_enabled;
+                    }
                     if (data.store) {
                         document.getElementById('store_name').value = data.store.store_name || '';
                         
@@ -145,4 +151,46 @@ document.addEventListener('DOMContentLoaded', () => {
         element.textContent = message;
         element.className = isSuccess ? 'message success' : 'message error';
     }
+
+    // Event Listener untuk Auto-Save Notifikasi
+    function setupNotificationListeners() {
+        const checkboxes = [notifOrder, notifAuction, notifChat];
+        
+        checkboxes.forEach(box => {
+            if (!box) return; // Lewati jika elemen tidak ada (misal di halaman seller/buyer tertentu)
+
+            box.addEventListener('change', () => {
+                // Siapkan data yang akan dikirim
+                const payload = {
+                    order_enabled: notifOrder ? notifOrder.checked : true,
+                    auction_enabled: notifAuction ? notifAuction.checked : true,
+                    chat_enabled: notifChat ? notifChat.checked : true
+                };
+
+                // Kirim ke API update
+                const xhr = new XMLHttpRequest();
+                xhr.open('POST', '/api/update_notification_preferences.php', true);
+                xhr.setRequestHeader('Content-Type', 'application/json');
+                
+                xhr.onload = function() {
+                    if (xhr.status >= 200 && xhr.status < 300) {
+                        console.log('Preferensi notifikasi berhasil disimpan.');
+                        // toast/alert
+                        alert('Preferensi notifikasi berhasil disimpan.')
+                    } else {
+                        console.error('Gagal menyimpan preferensi notifikasi.');
+                        alert('Gagal menyimpan preferensi notifikasi..');
+                    }
+                };
+                
+                xhr.onerror = function() {
+                    console.error('Error jaringan saat menyimpan notifikasi.');
+                };
+
+                xhr.send(JSON.stringify(payload));
+            });
+        });
+    }
+
+    setupNotificationListeners();
 });

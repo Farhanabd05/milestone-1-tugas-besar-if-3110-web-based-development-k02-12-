@@ -101,6 +101,23 @@ include 'component/navbar.php';
                 
                 <div class="profile-footer-wrapper">
                     <div class="profile-card security-section">
+                        <div class="profile-card notification-section">
+                            <h2>Pengaturan Notifikasi</h2>
+                            <form id="notification-pref-form">
+                                <div class="form-group-checkbox">
+                                    <input type="checkbox" id="notif_order" name="order_enabled">
+                                    <label for="notif_order">Notifikasi Pesanan (Order)</label>
+                                </div>
+                                <div class="form-group-checkbox">
+                                    <input type="checkbox" id="notif_auction" name="auction_enabled">
+                                    <label for="notif_auction">Notifikasi Lelang (Auction)</label>
+                                </div>
+                                <div class="form-group-checkbox">
+                                    <input type="checkbox" id="notif_chat" name="chat_enabled">
+                                    <label for="notif_chat">Notifikasi Chat</label>
+                                </div>
+                                </form>
+                        </div>
                         <h2>Keamanan Akun</h2>
                         <div class="info-row">
                             <div>
@@ -142,6 +159,23 @@ include 'component/navbar.php';
 
                     <div class="buyer-sidebar">
                         <div class="profile-card security-section">
+                            <div class="profile-card notification-section">
+                                <h2>Pengaturan Notifikasi</h2>
+                                <form id="notification-pref-form">
+                                    <div class="form-group-checkbox">
+                                        <input type="checkbox" id="notif_order" name="order_enabled">
+                                        <label for="notif_order">Notifikasi Pesanan (Order)</label>
+                                    </div>
+                                    <div class="form-group-checkbox">
+                                        <input type="checkbox" id="notif_auction" name="auction_enabled">
+                                        <label for="notif_auction">Notifikasi Lelang (Auction)</label>
+                                    </div>
+                                    <div class="form-group-checkbox">
+                                        <input type="checkbox" id="notif_chat" name="chat_enabled">
+                                        <label for="notif_chat">Notifikasi Chat</label>
+                                    </div>
+                                    </form>
+                            </div>
                             <h2>Keamanan Akun</h2>
                             <div class="info-row">
                                 <div>

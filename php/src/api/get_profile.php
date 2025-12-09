@@ -28,16 +28,30 @@ try {
         echo json_encode(['success' => false, 'message' => 'Data pengguna tidak ditemukan.']);
         exit;
     }
+    // Ambil data preferensi notifikasi
+    $stmtPref = $pdo->prepare('SELECT chat_enabled, auction_enabled, order_enabled FROM Push_Preferences WHERE user_id = ?');
+    $stmtPref->execute([$userId]);
+    $userPref = $stmtPref->fetch(PDO::FETCH_ASSOC);
 
+    // Jika data belum ada di tabel, set default ke true
+    if (!$userPref) {
+        $userPref = [
+            'chat_enabled' => false,
+            'auction_enabled' => false,
+            'order_enabled' => false
+        ];
+    }
     // Buat respons dengan data user di dalam key "user"
-    $responseData = ['user' => $userProfile];
+    $responseData = [
+        'user' => $userProfile,
+        'preferences' => $userPref
+    ];
 
     // Jika role adalah Seller, ambil data toko
     if ($userRole === 'SELLER') {
         $stmtStore = $pdo->prepare('SELECT store_id, store_name, store_description, store_logo_path FROM Store WHERE user_id = ?');
         $stmtStore->execute([$userId]);
         $storeProfile = $stmtStore->fetch(PDO::FETCH_ASSOC);
-        // Tambahkan data toko ke respons di dalam key "store"
         $responseData['store'] = $storeProfile ?: null;
     }
 

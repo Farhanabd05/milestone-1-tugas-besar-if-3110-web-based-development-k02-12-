@@ -2,6 +2,11 @@
 
 ## Deskripsi Aplikasi Web
 
+```bash
+sudo usermod -a -G www-data farhanabd
+newgrp www-data
+sudo chmod -R g+w php/src/public/uploads/
+```
 Nimonspedia adalah platform e-commerce yang memungkinkan pengguna untuk membeli dan menjual produk secara online. Aplikasi ini dibangun menggunakan arsitektur modern dengan PHP, PostgreSQL, dan Nginx yang di-containerize menggunakan Docker.
 
 ### Fitur Utama:
