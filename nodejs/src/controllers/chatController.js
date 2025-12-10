@@ -6,7 +6,7 @@ const getChatRooms = async (req, res) => {
   const { userId } = req.query;
 
   try {
-    const userId = req.user.userId;     
+    // const userId = req.user.userId;     
     const isEnabled = await checkFeature(userId, 'chat_enabled');
     if(!isEnabled){
       throw new Error('Feature is disabled');
@@ -60,7 +60,7 @@ const getChatMessages = async (req, res) => {
   const { userId } = req.query; 
 
   try {
-    const userId = req.user.userId;     
+    // const userId = req.user.userId;     
     const isEnabled = await checkFeature(userId, 'chat_enabled');
     if(!isEnabled){
       throw new Error('Feature is disabled');
@@ -105,10 +105,9 @@ const initiateChat = async (req, res) => {
   const { buyerId, storeId } = req.body;
 
   try {
-    const userId = req.user.userId;     
-    const isEnabled = await checkFeature(userId, 'chat_enabled');
+    const isEnabled = await checkFeature(buyerId, 'chat_enabled');
     if(!isEnabled){
-      throw new Error('Feature is disabled');
+      res.status(500).json({ success: false, message: 'Feature disabled' });
     }
 
     // 1. Cek apakah room sudah ada
