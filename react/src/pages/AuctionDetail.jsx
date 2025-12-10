@@ -28,7 +28,10 @@ function AuctionDetail() {
     try {
       const res = await fetch(`/api/node/auctions/${id}/cancel`, {
         method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
+        headers: { 
+          'Content-Type': 'application/json',
+          'Authorization': `Bearer ${token}`
+        },
         body: JSON.stringify({ userId: currentUserId })
       });
 
@@ -334,7 +337,7 @@ function AuctionDetail() {
         socket.off('auction-ended');
       }
     };
-  }, [socket, authenticated, id, fetchUserBalance]);
+  }, [socket, authenticated, id, fetchAuctionData, fetchUserBalance]);
 
   useEffect(() => {
      if(socket) {
