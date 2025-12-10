@@ -65,6 +65,9 @@ const chatRoutes = require('./routes/chatRoutes');
 app.use('/', auctionRoutes);
 app.use('/', chatRoutes);
 
+const featuresRouter = require('./routes/features');
+app.use('/api/node/features', featuresRouter);
+
 const adminRoutes = require("./routes/adminRoutes");
 app.use("/admin", adminRoutes);
 
