@@ -61,6 +61,9 @@ services:
       - database
     networks:
       - nimon-net
+    dns:
+      - 8.8.8.8
+      - 8.8.4.4
   react:
     build:
       context: ./react

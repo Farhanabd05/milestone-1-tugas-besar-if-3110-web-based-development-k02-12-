@@ -190,6 +190,9 @@ CREATE TABLE Notifications (
     FOREIGN KEY (user_id) REFERENCES Users(user_id)
 );
 
+ALTER TABLE Notifications 
+ADD COLUMN type VARCHAR(20) DEFAULT 'general';
+
 -- Insert default preferences saat user baru register (bisa via Trigger atau Aplikasi)
 -- cth manual insert untuk user yang sudah ada:
 INSERT INTO Push_Preferences (user_id) SELECT user_id FROM Users ON CONFLICT DO NOTHING;

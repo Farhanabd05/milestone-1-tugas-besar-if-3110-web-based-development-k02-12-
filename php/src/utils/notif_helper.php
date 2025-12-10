@@ -1,6 +1,6 @@
 <?php
 
-function sendNotificationToNode($userId, $title, $message, $url = '/', $type = 'general') {
+        function sendNotificationToNode($userId, $title, $message, $url = '/', $type = 'general') {
     // Alamat service nodejs di docker compose
     $nodeUrl = 'http://nodejs:3001/internal/send-notification';
     

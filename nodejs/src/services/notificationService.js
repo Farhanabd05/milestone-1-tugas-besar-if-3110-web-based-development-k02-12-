@@ -7,9 +7,9 @@ async function sendPushNotification(userId, title, message, url, type = 'general
 
     // 0. Simpan notifikasi ke Database agar persisten (muncul saat skenario logout terus login lagi)
     await pool.query(`
-      INSERT INTO Notifications (user_id, title, message, url)
-      VALUES ($1, $2, $3, $4)
-    `, [userId, title, message, url]);
+      INSERT INTO Notifications (user_id, title, message, url, type)
+      VALUES ($1, $2, $3, $4, $5)
+    `, [userId, title, message, url, type]);
     
     console.log(`💾 Notification saved to DB for User ${userId}`);
     // 1. Cek Preferensi User

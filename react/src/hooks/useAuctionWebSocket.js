@@ -1,13 +1,25 @@
 import { useEffect, useState, useRef } from 'react';
 import { io } from 'socket.io-client';
-
+import { useAuth } from '../context/AuthContext';
 export function useAuctionWebSocket() {
+  const { token } = useAuth();
   const [socket, setSocket] = useState(null);
   const [authenticated, setAuthenticated] = useState(false);
   const [error, setError] = useState(null);
   const socketRef = useRef(null);
 
   useEffect(() => {
+    // Cek di awal: Kalau tidak ada token, jangan lakukan apa-apa
+    if (!token) {
+        // Jika user logout socket diputus (cleanup)
+        if (socketRef.current) {
+            socketRef.current.disconnect();
+            socketRef.current = null;
+            setAuthenticated(false);
+            setSocket(null);
+        }
+        return; 
+    }
     const connectWebSocket = async () => {
       try {
         // Get ticket from PHP
@@ -57,7 +69,7 @@ export function useAuctionWebSocket() {
         socketRef.current.disconnect();
       }
     };
-  }, []);
+  }, [token]);
 
   return { socket, authenticated, error };
 }

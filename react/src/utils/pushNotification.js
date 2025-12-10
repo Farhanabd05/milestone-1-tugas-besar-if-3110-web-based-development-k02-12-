@@ -37,30 +37,45 @@ export async function subscribeUserToPush(userId) {
     const register = await navigator.serviceWorker.register('/sw.js');
     await navigator.serviceWorker.ready;
 
-    const subscription = await register.pushManager.subscribe({
-      userVisibleOnly: true,
-      applicationServerKey: urlBase64ToUint8Array(import.meta.env.VITE_VAPID_PUBLIC_KEY)
-    });
+    // 2. Cek apakah subscription SUDAH ADA?
+    let subscription = await register.pushManager.getSubscription();
 
-    // Kirim userId bersama data subscription
-    await fetch('/api/node/notifications/subscribe', {
-      method: 'POST',
-      body: JSON.stringify({
-        subscription: subscription,
-        userId: userId
-      }),
-      headers: {
-        'content-type': 'application/json'
-      }
-    });
+    // Jika belum ada, baru kita buat (subscribe)
+    if (!subscription) {
+      subscription = await register.pushManager.subscribe({
+        userVisibleOnly: true,
+        applicationServerKey: urlBase64ToUint8Array(PUBLIC_VAPID_KEY)
+      });
+      console.log("🆕 Membuat subscription baru...");
+    } else {
+      console.log("♻️ Menggunakan subscription yang sudah ada.");
+    }
+
+    // 3. Kirim ke Server (Hanya kirim endpointnya saja, biarkan server handle duplikat via 'ON CONFLICT')
+    // pengecekan localStorage agar tidak spam request ke server setiap refresh
+    const lastSubUser = localStorage.getItem('last_sub_user');
     
-    console.log(`✅ User ${userId} subscribed to push notifications!`);
+    // Jika user yg login sekarang BEDA dengan yg terakhir subscribe, ATAU ini subscription baru -> Kirim ke DB
+    if (lastSubUser !== String(userId)) {
+        await fetch('/api/node/notifications/subscribe', {
+          method: 'POST',
+          body: JSON.stringify({
+            subscription: subscription,
+            userId: userId
+          }),
+          headers: {
+            'content-type': 'application/json'
+          }
+        });
+        
+        // Simpan flag di localStorage
+        localStorage.setItem('last_sub_user', userId);
+        console.log(`✅ User ${userId} subscribed to push notifications!`);
+    } else {
+        console.log("⚡ User sudah tersubscribe di sesi ini (Skip Request ke Server).");
+    }
 
   } catch (error) {
-    if (error.name === 'NotAllowedError') {
-        console.error("Gagal subscribe: User memblokir notifikasi di browser.");
-    } else {
-        console.error('Failed to subscribe to push:', error);
-    }
+    console.error('Failed to subscribe/check push:', error);
   }
 }

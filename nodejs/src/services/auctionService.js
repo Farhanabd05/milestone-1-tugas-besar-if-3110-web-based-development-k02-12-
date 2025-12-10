@@ -1,9 +1,11 @@
 const pool = require('../config/database');
 const { sendPushNotification } = require('./notificationService');
+const CLIENT_URL = process.env.CLIENT_URL || 'http://localhost:5173';
 class AuctionService {
   constructor(io) {
     this.io = io;
     this.checkInterval = null;
+    this.processingAuctions = new Set();     // untuk mencatat ID yang sedang diproses
   }
 
   startTransitionChecker() {
@@ -55,10 +57,21 @@ class AuctionService {
       `);
 
       for (const auction of result.rows) {
-        if (auction.status === 'scheduled') {
-          await this.startAuction(auction.id);
-        } else if (auction.status === 'active') {
-          await this.endAuction(auction.id);
+        // Cek apakah auction ini sedang diproses
+        if (this.processingAuctions.has(auction.id)) {
+            console.log(`⚠️ Auction ${auction.id} is already being processed. Skipping...`);
+            continue; // Skip loop ini
+        }
+        this.processingAuctions.add(auction.id);
+        try {
+          if (auction.status === 'scheduled') {
+            await this.startAuction(auction.id);
+          } else if (auction.status === 'active') {
+            await this.endAuction(auction.id);
+          }
+        } finally {
+            // Hapus tanda setelah SELESAI (sukses/gagal)
+            this.processingAuctions.delete(auction.id);
         }
       }
 
@@ -88,7 +101,7 @@ class AuctionService {
                 row.bidder_id,
                 'Lelang Segera Berakhir!',
                 `Lelang #${auctionId} akan berakhir dalam 1 menit!`,
-                `/auction/${auctionId}`,
+                `${CLIENT_URL}/auction/${auctionId}`,
                 "auction"
             );
         });

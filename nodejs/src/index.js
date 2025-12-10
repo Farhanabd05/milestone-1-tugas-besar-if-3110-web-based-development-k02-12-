@@ -438,7 +438,7 @@ auctionNamespace.on('connection', async (socket) => {
                           prevBidder.bidder_id,
                           'Tawaran Terlampaui 😱',
                           `Tawaran Anda di lelang #${auctionId} telah disalip! Tawar lagi sekarang.`,
-                          `/auction/${auctionId}`,
+                          `${CLIENT_URL}/auction/${auctionId}`,
                           "auction"
                       );
                     
@@ -842,20 +842,24 @@ app.post('/internal/trigger-refresh', (req, res) => {
 });
 
 app.post('/notifications/subscribe', async (req, res) => {
-  // Ambil data subscription dari body
   const { subscription, userId } = req.body; 
-  // Di frontend, nnti kirim { subscription: sub, userId: currentUserId }
   
   if (!userId || !subscription || !subscription.endpoint) {
-    console.log("[FAIL] Subscribe failed: Missing data", req.body);
       return res.status(400).json({ error: 'Invalid data' });
   }
 
+  const client = await pool.connect();
   try {
-    await pool.query(`
+    await client.query('BEGIN');
+
+    // 1. BERSIHKAN DULU: Hapus semua langganan lama user ini
+    // Supaya tidak ada double notif dari port 8082 atau sesi lama
+    await client.query('DELETE FROM Push_Subscriptions WHERE user_id = $1', [userId]);
+
+    // 2. DAFTAR BARU: Masukkan langganan yang sekarang aktif
+    await client.query(`
       INSERT INTO Push_Subscriptions (user_id, endpoint, p256dh_key, auth_key)
       VALUES ($1, $2, $3, $4)
-      ON CONFLICT (endpoint) DO NOTHING -- Cegah duplikat
     `, [
       userId, 
       subscription.endpoint, 
@@ -863,11 +867,16 @@ app.post('/notifications/subscribe', async (req, res) => {
       subscription.keys.auth
     ]);
     
-    console.log(`🔔 Push subscription saved for User ${userId}`);
+    await client.query('COMMIT');
+    console.log(`🔔 Subscription diperbarui: Hanya perangkat ini yang aktif untuk User ${userId}`);
     res.status(201).json({ success: true });
+
   } catch (err) {
+    await client.query('ROLLBACK');
     console.error('Save subscription error:', err);
     res.status(500).json({ error: 'Server error' });
+  } finally {
+    client.release();
   }
 });
 

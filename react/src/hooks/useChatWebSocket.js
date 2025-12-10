@@ -1,12 +1,24 @@
 import { useEffect, useState, useRef } from 'react';
 import { io } from 'socket.io-client';
-
+import { useAuth } from '../context/AuthContext';
 export function useChatWebSocket() {
+  const { token } = useAuth();
   const [socket, setSocket] = useState(null);
   const [authenticated, setAuthenticated] = useState(false);
   const socketRef = useRef(null);
 
   useEffect(() => {
+    // Cek di awal: Kalau tidak ada token, jangan lakukan apa-apa!
+    if (!token) {
+        // Jika user logout, pastikan socket diputus (cleanup)
+        if (socketRef.current) {
+            socketRef.current.disconnect();
+            socketRef.current = null;
+            setAuthenticated(false);
+            setSocket(null);
+        }
+        return; 
+    }
     let isMounted = true;
 
     const connect = async () => {
@@ -70,7 +82,7 @@ export function useChatWebSocket() {
       isMounted = false;
       if (socketRef.current) socketRef.current.disconnect();
     };
-  }, []);
+  }, [token]);
 
   return { socket, authenticated };
 }

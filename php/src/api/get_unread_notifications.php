@@ -16,7 +16,7 @@ try {
     $pdo = new PDO($dsn);
 
     // Ambil notif belum dibaca
-    $stmt = $pdo->prepare("SELECT * FROM Notifications WHERE user_id = ? AND is_read = FALSE ORDER BY created_at DESC");
+    $stmt = $pdo->prepare("SELECT * FROM Notifications WHERE user_id = ? AND is_read = FALSE AND type = 'order' ORDER BY created_at DESC");
     $stmt->execute([$userId]);
     $notifs = $stmt->fetchAll(PDO::FETCH_ASSOC);
 
