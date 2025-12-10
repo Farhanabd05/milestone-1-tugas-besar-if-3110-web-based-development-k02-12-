@@ -45,10 +45,6 @@ const getAuctions = async (req, res) => {
       paramCount++;
     }
 
-    console.log('🔍 SQL Query:', query);        // ← TAMBAHKAN
-    console.log('🔍 SQL Params:', params);      // ← TAMBAHKAN
-
-
     query += ` GROUP BY a.id, p.product_id, s.store_id ORDER BY a.start_time DESC LIMIT $${paramCount} OFFSET $${paramCount + 1}`;
     params.push(limit, offset);
 
