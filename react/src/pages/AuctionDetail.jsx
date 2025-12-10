@@ -22,6 +22,14 @@ function AuctionDetail() {
   const minIncrementRef = useRef(5000); // (Default 5000 jaga-jaga)
   const [loading, setLoading] = useState(true);
   
+  // 1. Buat Ref untuk menyimpan nilai terbaru bidAmount
+  const bidAmountRef = useRef(bidAmount);
+
+  // 2. Sinkronisasi: Update Ref setiap kali State berubah
+  useEffect(() => {
+    bidAmountRef.current = bidAmount;
+  }, [bidAmount]);
+
   const handleCancelAuction = async () => {
     if (!window.confirm("Apakah Anda yakin? Jika ada penawar, uang mereka akan dikembalikan.")) return;
 
@@ -122,7 +130,7 @@ function AuctionDetail() {
         minIncrementRef.current = minInc; // Simpan ke ref agar websocket bisa baca
 
         // Update bid amount default jika belum diisi user
-        if (!bidAmount) {
+        if (!bidAmountRef.current) {
             setBidAmount(parseInt(auctionData.data.current_price) + minInc);
         }
 
@@ -135,7 +143,7 @@ function AuctionDetail() {
     } catch (error) {
       console.error('Failed to fetch auction data:', error);
     }
-  }, [id, bidAmount, token]);
+  }, [id, token]);
   useEffect(() => {
     // Tunggu sampai auth selesai loading
     if (authLoading) return;
