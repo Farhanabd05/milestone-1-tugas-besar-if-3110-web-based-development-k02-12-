@@ -1,6 +1,8 @@
 import { useState, useEffect, useRef } from 'react';
 import { useLocation, useNavigate } from 'react-router-dom';
 import { useChatWebSocket } from '../hooks/useChatWebSocket';
+import { useAuth } from '../context/AuthContext';
+import FeatureNotFound from './FeatureNotFound';
 import './Chat.css';
 
 function Chat() {
@@ -266,6 +268,33 @@ function Chat() {
   // Render Helpers
   const formatTime = (iso) => iso ? new Date(iso).toLocaleTimeString('id-ID', {hour:'2-digit', minute:'2-digit'}) : '';
   const filteredRooms = chatRooms.filter(r => r.partner_name.toLowerCase().includes(searchTerm.toLowerCase()));
+
+  const { token, loading: authLoading } = useAuth();
+  const [featureEnabled, setFeatureEnabled] = useState(true);
+  const [reason, setReason] = useState('');
+  useEffect(() => {
+    const fetchFeature = async () => {
+      try {
+        const res = await fetch(`/api/node/features/chat_enabled`, {
+          headers: { Authorization: `Bearer ${token}` },
+        });
+        const data = await res.json();
+        setFeatureEnabled(data.enabled);
+        setReason(data.reason || '');
+      } catch (err) {
+        console.error('Feature check failed', err);
+        setFeatureEnabled(false);
+        setReason('Feature check failed');
+      }
+    };
+
+    fetchFeature();
+  }, [token]);
+
+  if (authLoading || featureEnabled === null) return null;
+  if (!featureEnabled) {
+    return <FeatureNotFound reason={reason}/>;
+  }
 
   return (
     <div className="chat-layout">

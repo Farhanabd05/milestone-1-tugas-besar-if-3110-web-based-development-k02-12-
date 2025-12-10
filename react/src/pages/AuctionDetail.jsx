@@ -3,6 +3,8 @@ import { useParams, useNavigate } from 'react-router-dom';
 import { useAuctionWebSocket } from '../hooks/useAuctionWebSocket';
 import BidHistory from '../components/BidHistory';
 import { useAuth } from '../context/AuthContext';
+import FeatureNotFound from './FeatureNotFound';
+
 function AuctionDetail() {
   const { id } = useParams();
   const navigate = useNavigate();
@@ -375,10 +377,36 @@ function AuctionDetail() {
     });
   };
 
+  const [featureEnabled, setFeatureEnabled] = useState(true);
+  const [reason, setReason] = useState('');
+  useEffect(() => {
+    const fetchFeature = async () => {
+      try {
+        const res = await fetch(`/api/node/features/auction_enabled`, {
+          headers: { Authorization: `Bearer ${token}` },
+        });
+        const data = await res.json();
+        setFeatureEnabled(data.enabled);
+        setReason(data.reason || '');
+      } catch (err) {
+        console.error('Feature check failed', err);
+        setFeatureEnabled(false);
+        setReason('Feature check failed');
+      }
+    };
+
+    fetchFeature();
+  }, [token]);
+  
+  if (!featureEnabled) {
+    return <FeatureNotFound reason={reason}/>;
+  }
+
   // 7. RENDER
   if (!auction) return <div>Loading...</div>;
   
   const isSeller = String(currentUserId) === String(auction.seller_id);
+
 
   return (
     <div style={{ maxWidth: '800px', margin: '0 auto', padding: '20px' }}>

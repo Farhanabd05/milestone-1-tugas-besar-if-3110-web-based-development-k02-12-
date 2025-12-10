@@ -3,6 +3,7 @@ import { useNavigate } from 'react-router-dom';
 import { useAuctionWebSocket } from '../hooks/useAuctionWebSocket';
 import AuctionCard from '../components/AuctionCard';
 import { useAuth } from '../context/AuthContext';
+import FeatureNotFound from './FeatureNotFound';
 
 function AuctionList() {
   const navigate = useNavigate();
@@ -183,6 +184,28 @@ function AuctionList() {
     };
 	}, [socket, fetchAuctions]);
 
+  
+  const [featureEnabled, setFeatureEnabled] = useState(true);
+  const [reason, setReason] = useState('');
+  useEffect(() => {
+    const fetchFeature = async () => {
+      try {
+        const res = await fetch(`/api/node/features/auction_enabled`, {
+          headers: { Authorization: `Bearer ${token}` },
+        });
+        const data = await res.json();
+        setFeatureEnabled(data.enabled);
+        setReason(data.reason || '');
+      } catch (err) {
+        console.error('Feature check failed', err);
+        setFeatureEnabled(false);
+        setReason('Feature check failed');
+      }
+    };
+
+    fetchFeature();
+  }, [token]);
+
 // Switch tab
   const handleTabChange = (tab) => {
 	  setActiveTab(tab);
@@ -190,6 +213,10 @@ function AuctionList() {
 	};
   if (authLoading) return <p>Memeriksa sesi login...</p>;
   if (!token) return null;
+  
+  if (!featureEnabled) {
+    return <FeatureNotFound reason={reason}/>;
+  }
   return (
     <div style={{ padding: '20px' }}>
       <h1>Auction List</h1>
