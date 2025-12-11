@@ -303,22 +303,26 @@ document.addEventListener("DOMContentLoaded", () => {
                         btnChatSeller.textContent = '⏳ Memuat...';
 
                         try {
-                            // 1. Cek Login
-                            const userRes = await fetch('/api/get_user_id.php');
-                            const userData = await userRes.json();
+                            //  Ambil Token JWT, bukan sekadar user_id biasa
+                            // Endpoint ini akan men-generate token berdasarkan session PHP login
+                            const authRes = await fetch('/api/get_auth_token.php');
+                            const authData = await authRes.json();
 
-                            if (!userData.user_id) {
+                            if (!authData.success || !authData.token) {
                                 showToast('Anda harus login terlebih dahulu', 3000);
                                 setTimeout(() => window.location.href = '/login.php', 1500);
                                 return;
                             }
+                            const token = authData.token; // Simpan token
 
                             // 2. Initiate Chat Room
                             const chatRes = await fetch('/api/node/chats/initiate', {
                                 method: 'POST',
-                                headers: { 'Content-Type': 'application/json' },
+                                headers: { 
+                                    'Content-Type': 'application/json',
+                                    'Authorization': `Bearer ${token}`
+                                },
                                 body: JSON.stringify({
-                                    buyerId: userData.user_id,
                                     storeId: storeId
                                 })
                             });

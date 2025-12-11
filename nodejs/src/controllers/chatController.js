@@ -3,10 +3,9 @@ const { checkFeature } = require('../middleware/checkFeature');
 
 // 1. Mendapatkan daftar chat room user
 const getChatRooms = async (req, res) => {
-  const { userId } = req.query;
+  const userId = req.user.userId;     //Ambil ID langsung dari token, bukan query param
 
   try {
-    // const userId = req.user.userId;     
     const isEnabled = await checkFeature(userId, 'chat_enabled');
     if(!isEnabled){
       throw new Error('Feature is disabled');
@@ -57,10 +56,9 @@ const getChatRooms = async (req, res) => {
 // 2. Mendapatkan riwayat pesan dalam satu room
 const getChatMessages = async (req, res) => {
   const { roomId } = req.params;
-  const { userId } = req.query; 
+  const userId = req.user.userId;//Ambil ID langsung dari token, bukan query param
 
   try {
-    // const userId = req.user.userId;     
     const isEnabled = await checkFeature(userId, 'chat_enabled');
     if(!isEnabled){
       throw new Error('Feature is disabled');
@@ -102,7 +100,8 @@ const getChatMessages = async (req, res) => {
 
 // 3. Mulai Chat Baru (Get or Create Room)
 const initiateChat = async (req, res) => {
-  const { buyerId, storeId } = req.body;
+  const buyerId = req.user.userId;
+  const { storeId } = req.body;
 
   try {
     const isEnabled = await checkFeature(buyerId, 'chat_enabled');
