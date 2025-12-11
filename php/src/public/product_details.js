@@ -125,7 +125,28 @@ document.addEventListener("DOMContentLoaded", () => {
                     return;
                 }
 
-                const { session, product, categories, store, cart } = data;
+                const { session, product, categories, store, cart, auction } = data;
+                const REACT_URL = "http://localhost:5173";
+                let auctionHtml = '';
+
+                if (auction) {
+                    const isLive = auction.status === 'active';
+                    const label = isLive ? '🔴 SEDANG DILELANG' : '📅 AKAN DILELANG';
+                    const color = isLive ? '#d32f2f' : '#1976d2'; // merah jika live, biru jika scheduled
+
+                    auctionHtml = `
+                        <div style="margin: 15px 0; padding: 15px; border: 1px solid ${color}; border-radius: 8px; background-color: #fffafa;">
+                            <div style="color: ${color}; font-weight: bold; margin-bottom: 5px;">${label}</div>
+                            <div style="font-size: 14px; margin-bottom: 10px;">
+                                Mulai dari: <strong>Rp${Number(auction.starting_price).toLocaleString('id-ID')}</strong>
+                            </div>
+                            <a href="${REACT_URL}/auction/${auction.id}" 
+                            style="display: block; width: 100%; padding: 10px; background-color: ${color}; color: white; text-align: center; border-radius: 5px; text-decoration: none; font-weight: bold;">
+                            Ikuti Lelang Sekarang ➔
+                            </a>
+                        </div>
+                    `;
+                }
 
                 // Build categories HTML
                 const categoriesHTML = categories && categories.length > 0
@@ -153,7 +174,7 @@ document.addEventListener("DOMContentLoaded", () => {
                             </div>
 
                             <div class="price" aria-label="Harga produk">Rp${Number(product.price || 0).toLocaleString('id-ID')}</div>
-                            
+                            ${auctionHtml}
                             <div class="stock">
                                 Stok: <span>${product.stock > 0 ? product.stock : 'Habis'}</span>
                             </div>
