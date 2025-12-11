@@ -262,10 +262,19 @@ function Chat() {
   // Render Helpers
   const formatTime = (iso) => iso ? new Date(iso).toLocaleTimeString('id-ID', {hour:'2-digit', minute:'2-digit'}) : '';
   const filteredRooms = chatRooms.filter(r => r.partner_name.toLowerCase().includes(searchTerm.toLowerCase()));
-
   const [featureEnabled, setFeatureEnabled] = useState(true);
   const [reason, setReason] = useState('');
+  // 1. Efek untuk Redirect jika tidak ada user
   useEffect(() => {
+    // Jika loading auth sudah selesai, TAPI token/user tidak ada
+    if (!authLoading && !token) {
+       // Redirect ke login PHP
+       window.location.href = 'http://localhost:8082/login.php'; 
+    }
+  }, [authLoading, token]);
+  useEffect(() => {
+    // [GUARD] Jangan cek fitur kalau belum login (biar useEffect di atas kerja dulu)
+    if (!token) return;
     const fetchFeature = async () => {
       try {
         const res = await fetch(`/api/node/features/chat_enabled`, {
@@ -284,7 +293,13 @@ function Chat() {
     fetchFeature();
   }, [token]);
 
-  if (authLoading || featureEnabled === null) return null;
+  if (authLoading || !token || featureEnabled === null) {
+      return (
+        <div style={{display:'flex', justifyContent:'center', alignItems:'center', height:'100vh'}}>
+          <div className="skeleton-loader">Memuat Chat...</div>
+        </div>
+      );
+  }
   if (!featureEnabled) {
     return <FeatureNotFound reason={reason}/>;
   }
