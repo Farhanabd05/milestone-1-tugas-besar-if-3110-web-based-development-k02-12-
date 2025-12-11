@@ -72,7 +72,7 @@ const getAuctions = async (req, res) => {
 const stopAuction = async (req, res) => {
   try {
     const { auctionId } = req.params;
-    const { sellerId } = req.body; // In production, get from session/JWT
+    const { sellerId } = req.user.userId;; // Ambil ID dari token, bukan body (lebih aman)
     
     await req.app.get('auctionService').stopAuction(auctionId, sellerId);
     res.json({ success: true, message: 'Auction stopped successfully' });
@@ -142,14 +142,11 @@ const getAuctionById = async (req, res) => {
 
 const cancelAuction = async (req, res) => {
   const { id } = req.params;
-  const { userId } = req.body;
-
   try {
+    const userId = req.user.userId; 
     if (!userId) {
       return res.status(400).json({ success: false, message: 'User ID diperlukan' });
     }
-
-    const userId = req.user.userId; 
     
     const isEnabled = await checkFeature(userId, 'auction_enabled');
     if(!isEnabled){
