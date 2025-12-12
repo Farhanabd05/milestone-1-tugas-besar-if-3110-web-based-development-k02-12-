@@ -32,7 +32,12 @@ function AuctionDetail() {
   }, [bidAmount]);
 
   const handleCancelAuction = async () => {
-    if (!window.confirm("Apakah Anda yakin? Jika ada penawar, uang mereka akan dikembalikan.")) return;
+    const hasBidders = parseInt(auction.bidder_count) > 0;
+    // Tentukan pesan konfirmasi
+    const confirmMessage = hasBidders
+      ? "Apakah Anda yakin? Jika ada penawar, uang mereka akan dikembalikan."
+      : "Lelang dihentikan. Belum ada yang bid.";
+    if (!window.confirm(confirmMessage)) return;
 
     try {
       const res = await fetch(`/api/node/auctions/${id}/cancel`, {
@@ -473,10 +478,13 @@ function AuctionDetail() {
                             fontWeight: 'bold'
                         }}
                     >
-                        🚫 Batalkan Lelang
+                        {parseInt(auction.bidder_count) > 0 ? '🛑 Hentikan Lelang' : '🚫 Batalkan Lelang'}
                     </button>
+                    
                     <p style={{ fontSize: '12px', marginTop: '5px' }}>
-                        *Tindakan ini tidak dapat dibatalkan. Uang penawar tertinggi (jika ada) akan dikembalikan otomatis.
+                        {parseInt(auction.bidder_count) > 0 
+                            ? '*Tindakan ini tidak dapat dibatalkan. Uang penawar tertinggi akan dikembalikan otomatis.'
+                            : '*Tindakan ini akan menutup lelang secara permanen.'}
                     </p>
                 </div>
             )}
