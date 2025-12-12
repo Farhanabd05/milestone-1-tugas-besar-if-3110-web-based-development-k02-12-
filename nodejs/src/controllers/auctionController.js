@@ -1,10 +1,17 @@
 const pool = require('../config/database');
+const { checkFeature } = require('../middleware/checkFeature');
 
 // Get all auctions (active and scheduled)
 const getAuctions = async (req, res) => {
   try {
     // 1. Ambil userId dari token
     const userId = req.user.userId; 
+    
+    const isEnabled = await checkFeature(userId, 'auction_enabled');
+    if(!isEnabled){
+      throw new Error('Feature is disabled');
+    }
+
     // 2. Terima param 'filterType' (untuk tab participated)
     const { status, search, page = 1, limit = 10, filterType } = req.query;
     const offset = (page - 1) * limit;
@@ -65,7 +72,7 @@ const getAuctions = async (req, res) => {
 const stopAuction = async (req, res) => {
   try {
     const { auctionId } = req.params;
-    const { sellerId } = req.body; // In production, get from session/JWT
+    const { sellerId } = req.user.userId;; // Ambil ID dari token, bukan body (lebih aman)
     
     await req.app.get('auctionService').stopAuction(auctionId, sellerId);
     res.json({ success: true, message: 'Auction stopped successfully' });
@@ -76,6 +83,11 @@ const stopAuction = async (req, res) => {
 const getAuctionById = async (req, res) => {
   try {
     const { id } = req.params;
+    const userId = req.user.userId;
+    const isEnabled = await checkFeature(userId, 'auction_enabled');
+    if(!isEnabled){
+      throw new Error('Feature is disabled');
+    }
 
     const query = `
       SELECT 
@@ -130,11 +142,15 @@ const getAuctionById = async (req, res) => {
 
 const cancelAuction = async (req, res) => {
   const { id } = req.params;
-  const { userId } = req.body;
-
   try {
+    const userId = req.user.userId; 
     if (!userId) {
       return res.status(400).json({ success: false, message: 'User ID diperlukan' });
+    }
+    
+    const isEnabled = await checkFeature(userId, 'auction_enabled');
+    if(!isEnabled){
+      throw new Error('Feature is disabled');
     }
 
     const auctionService = req.app.get('auctionService');

@@ -3,6 +3,7 @@ import { useNavigate } from 'react-router-dom';
 import { useAuctionWebSocket } from '../hooks/useAuctionWebSocket';
 import AuctionCard from '../components/AuctionCard';
 import { useAuth } from '../context/AuthContext';
+import FeatureNotFound from './FeatureNotFound';
 
 function AuctionList() {
   const navigate = useNavigate();
@@ -20,8 +21,7 @@ function AuctionList() {
 
   // Debounce search
   const [searchDebounce, setSearchDebounce] = useState('');
-  
-  
+
   useEffect(() => {
 	  const timer = setTimeout(() => {
       setSearchDebounce(search);
@@ -54,7 +54,7 @@ function AuctionList() {
   }, [authLoading, token, redirectToLogin]);
   
   const fetchAuctions = useCallback(async (isBackground = false) => {
-    console.log('🔍 fetchAuctions dipanggil. Token:', token ? 'Ada' : 'Tidak ada');
+    // console.log('🔍 fetchAuctions dipanggil. Token:', token ? 'Ada' : 'Tidak ada');
     if (!token) return;
     if (!isBackground) setDataLoading(true);
     try {
@@ -75,14 +75,14 @@ function AuctionList() {
               'Authorization': `Bearer ${token}`
           }
       });
-      console.log('📡 Response status:', res.status); 
+      // console.log('📡 Response status:', res.status); 
       if (res.status === 401) {
           redirectToLogin();
           return;
       }
 
       const data = await res.json();
-      console.log('📦 Data dari backend:', data); 
+      // console.log('📦 Data dari backend:', data); 
       if (data.success) {
         setAuctions(data.data);
         setTotalPages(data.totalPages || 1);
@@ -93,23 +93,25 @@ function AuctionList() {
         if (!isBackground) setDataLoading(false);
     }
   }, [activeTab, page, searchDebounce, redirectToLogin, token]);
-
+  // PENGGANTI (Gabungan Logic WebSocket)
   useEffect(() => {
-    if (!socket) return;
+    // Pastikan socket & auth siap
+    if (!socket || !authenticated) return;
 
+    // 1. Join Room
     socket.emit('join-auction-list');
+
+    // 2. Handler Update Data (Harga/Bidder naik)
     const handleAuctionUpdate = (data) => {
       setAuctions(prevAuctions => 
         prevAuctions.map(auction => {
           if (String(auction.id) === String(data.auctionId)) {
             return {
               ...auction,
-              // Update field yang mungkin berubah
-              current_price: data.current_price !== undefined ? data.current_price : auction.current_price,
-              bidder_count: data.bidder_count !== undefined ? data.bidder_count : auction.bidder_count,
-              last_bid_time: data.last_bid_time !== undefined ? data.last_bid_time : auction.last_bid_time,
-              
-              // Update Status & Waktu (jika ada di data paket)
+              // Update data parsial dengan aman
+              current_price: data.current_price ?? auction.current_price,
+              bidder_count: data.bidder_count ?? auction.bidder_count,
+              last_bid_time: data.last_bid_time ?? auction.last_bid_time,
               status: data.status || auction.status,
               end_time: data.end_time || auction.end_time,
               start_time: data.start_time || auction.start_time
@@ -120,68 +122,51 @@ function AuctionList() {
       );
     };
 
-    const handleRefreshList = () => {
-        console.log("📥 Refresh signal received, fetching new data...");
-        fetchAuctions(true); // Panggil fetch dengan mode background (biar ga loading spin)
-    };
+    // 3. Handler Refresh List (Kalau ada lelang baru/selesai)
+    const handleRefresh = () => fetchAuctions(true);
 
-    // Pasang telinga untuk event 'auction-updated'
+    // 4. Pasang Event Listener
     socket.on('auction-updated', handleAuctionUpdate);
-    // ini utk pas create auction
-    socket.on('refresh-list', handleRefreshList);
-    // Bersih-bersih saat pindah halaman
+    socket.on('refresh-list', handleRefresh);
+    socket.on('auction-started', handleRefresh); 
+    socket.on('auction-ended', handleRefresh);   
+
+    // 5. Cleanup (Bersih-bersih saat keluar halaman)
     return () => {
       socket.off('auction-updated', handleAuctionUpdate);
-      socket.off('refresh-list', handleRefreshList);
+      socket.off('refresh-list', handleRefresh);
+      socket.off('auction-started', handleRefresh);
+      socket.off('auction-ended', handleRefresh);
       socket.emit('leave-auction-list');
     };
-  }, [socket, fetchAuctions]);
+  }, [socket, authenticated, fetchAuctions]);
   
   useEffect(() => {
       if (token) {
           fetchAuctions();
       }
   }, [fetchAuctions, token]);
-
-
-  // Join auction-list room
-  useEffect(() => {
-	if (socket && authenticated) {
-	  socket.emit('join-auction-list');
-
-	  return () => {
-		socket.emit('leave-auction-list');
-	  };
-	}
-  }, [socket, authenticated]);
   
-	// Listen for auction-started event
-	useEffect(() => {
-    console.log(' Setting up auction-started listener');
-    
-    if (!socket) {
-      return;
-    }
-
-    const handleAuctionStarted = (data) => {
-      console.log('🎉 AUCTION STARTED EVENT RECEIVED:', data);
-      fetchAuctions();
+  const [featureEnabled, setFeatureEnabled] = useState(true);
+  const [reason, setReason] = useState('');
+  useEffect(() => {
+    const fetchFeature = async () => {
+      try {
+        const res = await fetch(`/api/node/features/auction_enabled`, {
+          headers: { Authorization: `Bearer ${token}` },
+        });
+        const data = await res.json();
+        setFeatureEnabled(data.enabled);
+        setReason(data.reason || '');
+      } catch (err) {
+        console.error('Feature check failed', err);
+        setFeatureEnabled(false);
+        setReason('Feature check failed');
+      }
     };
-    const handleAuctionEnded = (data) => {
-      console.log('🏁 AUCTION ENDED:', data);
-      fetchAuctions(); // Refresh list agar kartu hilang dari tab Active
-    };
 
-    console.log('Attaching listener for auction-started');
-    socket.on('auction-started', handleAuctionStarted);
-    socket.on('auction-ended', handleAuctionEnded);
-
-    return () => {
-      console.log('Cleaning up auction-started listener');
-      socket.off('auction-started', handleAuctionStarted);
-      socket.off('auction-ended', handleAuctionEnded);
-    };
-	}, [socket, fetchAuctions]);
+    fetchFeature();
+  }, [token]);
 
 // Switch tab
   const handleTabChange = (tab) => {
@@ -190,6 +175,10 @@ function AuctionList() {
 	};
   if (authLoading) return <p>Memeriksa sesi login...</p>;
   if (!token) return null;
+  
+  if (!featureEnabled) {
+    return <FeatureNotFound reason={reason}/>;
+  }
   return (
     <div style={{ padding: '20px' }}>
       <h1>Auction List</h1>

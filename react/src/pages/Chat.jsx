@@ -1,14 +1,16 @@
 import { useState, useEffect, useRef } from 'react';
 import { useLocation, useNavigate } from 'react-router-dom';
 import { useChatWebSocket } from '../hooks/useChatWebSocket';
+import { useAuth } from '../context/AuthContext';
+import FeatureNotFound from './FeatureNotFound';
 import './Chat.css';
 
 function Chat() {
+  const { token, user, loading: authLoading } = useAuth();
   const [chatRooms, setChatRooms] = useState([]);
   const [activeRoom, setActiveRoom] = useState(null);
   const [messages, setMessages] = useState([]);
   const [inputMsg, setInputMsg] = useState('');
-  const [currentUserId, setCurrentUserId] = useState(null);
   const [previewItem, setPreviewItem] = useState(null);
   const [searchTerm, setSearchTerm] = useState('');
 
@@ -28,27 +30,19 @@ function Chat() {
 
   // 2. Ambil User ID & Fetch Rooms Awal
   useEffect(() => {
-    fetch('/api/get_user_id.php')
-      .then(res => res.json())
-      .then(data => {
-        if (data.user_id) {
-            setCurrentUserId(data.user_id);
-            fetchChatRooms(data.user_id);
-        } else {
-            // Kalau tidak ada user_id, tendang ke halaman login
-            window.location.href = 'http://localhost:8082/login.php';
-        }
-      })
-      .catch(err => {
-          console.error(err);
-          // Kalau terjadi error koneksi, aman-nya kita suruh login ulang juga
-          window.location.href = 'http://localhost:8082/login.php';
-      });
-  }, []);
+    if (token && user) {
+        // Langsung fetch room tanpa perlu cari tahu userId lagi
+        fetchChatRooms();
+    }
+  }, [token, user]); // Jalankan ulang jika token/user berubah
 
-  const fetchChatRooms = async (userId) => {
+  const fetchChatRooms = async () => {
     try {
-      const res = await fetch(`/api/node/chats?userId=${userId}`);
+      const res = await fetch(`/api/node/chats`, {
+        headers: {
+              'Authorization': `Bearer ${token}`
+          }
+      });
       const data = await res.json();
       if (data.success) {
         setChatRooms(data.data); // Load awal saja, jangan di-load terus menerus
@@ -112,11 +106,13 @@ function Chat() {
 
   const fetchMessages = async (roomId) => {
     try {
-      // Gunakan currentUserId dari state atau ref jika state belum update
-      const uid = currentUserId; 
-      if(!uid) return;
+      if (!roomId) return;
 
-      const res = await fetch(`/api/node/chats/${roomId}/messages?userId=${uid}`);
+      const res = await fetch(`/api/node/chats/${roomId}/messages`, {
+          headers: {
+              'Authorization': `Bearer ${token}`
+          }
+      });
       const data = await res.json();
       if (data.success) {
         setMessages(data.data);
@@ -214,7 +210,7 @@ function Chat() {
         if (data.success) {
             const payload = {
                 roomId: activeRoom.room_id,
-                senderId: currentUserId,
+                senderId: user?.id,
                 message: '',
                 type: 'image',
                 attachment: { url: data.url } 
@@ -239,7 +235,7 @@ function Chat() {
 
     const payload = {
       roomId: activeRoom.room_id,
-      senderId: currentUserId,
+      senderId: user?.id,
       message: inputMsg,
       type: 'text'
     };
@@ -251,7 +247,7 @@ function Chat() {
       if (!previewItem || !activeRoom) return;
       socket.emit('send_message', {
           roomId: activeRoom.room_id,
-          senderId: currentUserId,
+          senderId: user?.id,
           message: `Produk: ${previewItem.name}`,
           type: 'product',
           attachment: previewItem
@@ -266,6 +262,47 @@ function Chat() {
   // Render Helpers
   const formatTime = (iso) => iso ? new Date(iso).toLocaleTimeString('id-ID', {hour:'2-digit', minute:'2-digit'}) : '';
   const filteredRooms = chatRooms.filter(r => r.partner_name.toLowerCase().includes(searchTerm.toLowerCase()));
+  const [featureEnabled, setFeatureEnabled] = useState(true);
+  const [reason, setReason] = useState('');
+  // 1. Efek untuk Redirect jika tidak ada user
+  useEffect(() => {
+    // Jika loading auth sudah selesai, TAPI token/user tidak ada
+    if (!authLoading && !token) {
+       // Redirect ke login PHP
+       window.location.href = 'http://localhost:8082/login.php'; 
+    }
+  }, [authLoading, token]);
+  useEffect(() => {
+    // [GUARD] Jangan cek fitur kalau belum login (biar useEffect di atas kerja dulu)
+    if (!token) return;
+    const fetchFeature = async () => {
+      try {
+        const res = await fetch(`/api/node/features/chat_enabled`, {
+          headers: { Authorization: `Bearer ${token}` },
+        });
+        const data = await res.json();
+        setFeatureEnabled(data.enabled);
+        setReason(data.reason || '');
+      } catch (err) {
+        console.error('Feature check failed', err);
+        setFeatureEnabled(false);
+        setReason('Feature check failed');
+      }
+    };
+
+    fetchFeature();
+  }, [token]);
+
+  if (authLoading || !token || featureEnabled === null) {
+      return (
+        <div style={{display:'flex', justifyContent:'center', alignItems:'center', height:'100vh'}}>
+          <div className="skeleton-loader">Memuat Chat...</div>
+        </div>
+      );
+  }
+  if (!featureEnabled) {
+    return <FeatureNotFound reason={reason}/>;
+  }
 
   return (
     <div className="chat-layout">
@@ -312,7 +349,7 @@ function Chat() {
             
             <div className="messages-container">
               {messages.map((msg, idx) => {
-                const isMe = String(msg.sender_id) === String(currentUserId);
+                const isMe = String(msg.sender_id) === String(user?.id);
                 
                 // Parsing attachment aman
                 let attach = msg.attachment_info;

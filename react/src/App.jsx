@@ -11,12 +11,18 @@ import { subscribeUserToPush } from './utils/pushNotification';
 import Login from './pages/Login';
 import Dashboard from './pages/Dashboard';
 import { useLocation } from "react-router-dom";
+import { useAuth } from './context/AuthContext'
 
 function App() {
   const [role, setRole] = useState(null);
   const [currentUserId, setCurrentUserId] = useState(null);
   const { socket } = useAuctionWebSocket();
   const [toast, setToast] = useState(null);
+
+  const [auctionEnabled, setAuctionEnabled] = useState(false);
+  const [chatEnabled, setChatEnabled] = useState(false);
+
+  const { token, loading: authLoading } = useAuth();
   
   const location = useLocation();
   const isAuthPage = location.pathname.startsWith("/dashboard") || location.pathname === "/login";
@@ -69,6 +75,46 @@ function App() {
         if (socket) socket.off('notification');
     };
   }, [socket]);
+
+  useEffect(() => {
+    const fetchFeature = async () => {
+      try {
+        console.log("TOKENTOKENTOKEN:");
+        console.log(token);
+        const res = await fetch(`/api/node/features/auction_enabled`, {
+          method: 'GET',
+          headers: { 'Authorization': `Bearer ${token}` }
+        });
+        const data = await res.json();
+        console.log('Feature API response:', data);
+        setAuctionEnabled(data.enabled);
+      } catch (err) {
+        console.error('Feature check failed', err);
+        setAuctionEnabled(false);
+      }
+    };
+
+    fetchFeature();
+  }, [token]);
+
+  useEffect(() => {
+    const fetchFeature = async () => {
+      try {
+        const res = await fetch(`/api/node/features/chat_enabled`, {
+          method: 'GET',
+          headers: { 'Authorization': `Bearer ${token}` }
+        });
+        const data = await res.json();
+        console.log('Feature API response:', data);
+        setChatEnabled(data.enabled);
+      } catch (err) {
+        console.error('Feature check failed', err);
+        setChatEnabled(false);
+      }
+    };
+
+    fetchFeature();
+  }, [token]);
   
   return (
     <>
@@ -103,14 +149,16 @@ function App() {
 
             <div style={{ width: '1px', height: '20px', background: '#ccc' }}></div>
 
+            {auctionEnabled &&
             <Link to="/auctions">
               🏛️ Daftar Lelang
             </Link>
-            
+            }
+            {chatEnabled &&
             <Link to="/chat">
               💬 Chat
             </Link>
-
+            }
             <button onClick={() => subscribeUserToPush(currentUserId)}>
               Aktifkan Notifikasi
             </button>

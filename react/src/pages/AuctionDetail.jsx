@@ -3,15 +3,16 @@ import { useParams, useNavigate } from 'react-router-dom';
 import { useAuctionWebSocket } from '../hooks/useAuctionWebSocket';
 import BidHistory from '../components/BidHistory';
 import { useAuth } from '../context/AuthContext';
+import FeatureNotFound from './FeatureNotFound';
+
 function AuctionDetail() {
   const { id } = useParams();
   const navigate = useNavigate();
-  const { token, loading: authLoading } = useAuth();
+  const { token, user, loading: authLoading } = useAuth();
   const [auction, setAuction] = useState(null);
   const [bidAmount, setBidAmount] = useState('');
   const [message, setMessage] = useState('');
   const [userBalance, setUserBalance] = useState(null);
-  const [currentUserId, setCurrentUserId] = useState(null); 
   // Countdown states
   const [timeLeft, setTimeLeft] = useState(null);
   const [serverOffset, setServerOffset] = useState(0);
@@ -40,7 +41,7 @@ function AuctionDetail() {
           'Content-Type': 'application/json',
           'Authorization': `Bearer ${token}`
         },
-        body: JSON.stringify({ userId: currentUserId })
+        body: JSON.stringify({ userId: user?.id })
       });
 
       const data = await res.json();
@@ -59,10 +60,10 @@ function AuctionDetail() {
 
   // === FUNGSI UNTUK MULAI CHAT ===
   const handleStartChat = async () => {
-    if (!currentUserId || !auction) return;
+    if (!user?.id || !auction) return;
 
     // Cek apakah user adalah seller sendiri
-    if (String(currentUserId) === String(auction.seller_id)) {
+    if (String(user.id) === String(auction.seller_id)) {
       alert("Anda tidak bisa chat dengan diri sendiri!");
       return;
     }
@@ -73,7 +74,7 @@ function AuctionDetail() {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
-          buyerId: currentUserId,
+          buyerId: user.id,
           storeId: auction.store_id // Pastikan endpoint detail lelang mengembalikan ini
         })
       });
@@ -162,22 +163,6 @@ function AuctionDetail() {
         const timeData = await timeRes.json();
         setServerOffset(timeData.serverTime - Date.now());
       } catch (e) { console.error("Time sync failed", e); }
-
-      // Ambil User ID (tetap sama)
-      try {
-        const profileRes = await fetch('/api/get_user_id.php');
-        const profileData = await profileRes.json();
-        if (profileData && profileData.user_id) {
-          setCurrentUserId(profileData.user_id)
-        } else {
-            // Kalau tidak ada user_id, tendang ke halaman login
-            window.location.href = 'http://localhost:8082/login.php';
-        }
-      } catch (e) {
-          console.error(e);
-          // Kalau terjadi error koneksi, aman-nya kita suruh login ulang juga
-          window.location.href = 'http://localhost:8082/login.php';
-      }
 
       fetchUserBalance();
       setLoading(false);
@@ -375,10 +360,36 @@ function AuctionDetail() {
     });
   };
 
+  const [featureEnabled, setFeatureEnabled] = useState(true);
+  const [reason, setReason] = useState('');
+  useEffect(() => {
+    const fetchFeature = async () => {
+      try {
+        const res = await fetch(`/api/node/features/auction_enabled`, {
+          headers: { Authorization: `Bearer ${token}` },
+        });
+        const data = await res.json();
+        setFeatureEnabled(data.enabled);
+        setReason(data.reason || '');
+      } catch (err) {
+        console.error('Feature check failed', err);
+        setFeatureEnabled(false);
+        setReason('Feature check failed');
+      }
+    };
+
+    fetchFeature();
+  }, [token]);
+  
+  if (!featureEnabled) {
+    return <FeatureNotFound reason={reason}/>;
+  }
+
   // 7. RENDER
   if (!auction) return <div>Loading...</div>;
   
-  const isSeller = String(currentUserId) === String(auction.seller_id);
+  const isSeller = user && String(user.id) === String(auction.seller_id);
+
 
   return (
     <div style={{ maxWidth: '800px', margin: '0 auto', padding: '20px' }}>
@@ -551,7 +562,7 @@ function AuctionDetail() {
 
             {(auctionEnded || auction.status === 'ended') && (
                 <div style={{ padding: '20px', borderRadius: '8px', textAlign: 'center', border: '1px solid #ddd' }}>
-                    {String(currentUserId) === String(auction.winner_id) ? (
+                    {user && String(user.id) === String(auction.winner_id) ? (
                         <div style={{ backgroundColor: '#d4edda', color: '#155724', padding: '20px', borderRadius: '8px' }}>
                             <h2 style={{ fontSize: '30px', margin: '10px 0' }}>🎉 SELAMAT! 🎉</h2>
                             <p>Anda memenangkan lelang ini!</p>
@@ -593,7 +604,7 @@ function AuctionDetail() {
       <BidHistory 
         auctionId={id} 
         socket={socket} 
-        currentUserId={currentUserId}
+        currentUserId={user?.id}
       />
     </div>
   );

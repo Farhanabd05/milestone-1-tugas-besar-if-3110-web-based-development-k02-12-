@@ -57,6 +57,7 @@ services:
       - DB_USER=user
       - DB_PASSWORD=password
       - JWT_SECRET=9f9759d6b3518d09097215bcb22ca5f6
+      - JWT_SECRET_ADMIN=79ff29155bc69b50109b538858330c6f
     depends_on:
       - database
     networks:

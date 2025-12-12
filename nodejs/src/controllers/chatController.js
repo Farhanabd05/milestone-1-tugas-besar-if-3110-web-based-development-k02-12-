@@ -1,10 +1,15 @@
 const pool = require('../config/database');
+const { checkFeature } = require('../middleware/checkFeature');
 
 // 1. Mendapatkan daftar chat room user
 const getChatRooms = async (req, res) => {
-  const { userId } = req.query;
+  const userId = req.user.userId;     //Ambil ID langsung dari token, bukan query param
 
   try {
+    const isEnabled = await checkFeature(userId, 'chat_enabled');
+    if(!isEnabled){
+      throw new Error('Feature is disabled');
+    }
     const query = `
       SELECT 
         cr.id as room_id,
@@ -51,9 +56,14 @@ const getChatRooms = async (req, res) => {
 // 2. Mendapatkan riwayat pesan dalam satu room
 const getChatMessages = async (req, res) => {
   const { roomId } = req.params;
-  const { userId } = req.query; 
+  const userId = req.user.userId;//Ambil ID langsung dari token, bukan query param
 
   try {
+    const isEnabled = await checkFeature(userId, 'chat_enabled');
+    if(!isEnabled){
+      throw new Error('Feature is disabled');
+    }
+
     const verify = await pool.query(
       `SELECT * FROM chat_room cr JOIN Store s ON cr.store_id = s.store_id 
        WHERE cr.id = $1 AND (cr.buyer_id = $2 OR s.user_id = $2)`,
@@ -90,9 +100,15 @@ const getChatMessages = async (req, res) => {
 
 // 3. Mulai Chat Baru (Get or Create Room)
 const initiateChat = async (req, res) => {
-  const { buyerId, storeId } = req.body;
+  const buyerId = req.user.userId;
+  const { storeId } = req.body;
 
   try {
+    const isEnabled = await checkFeature(buyerId, 'chat_enabled');
+    if(!isEnabled){
+      res.status(500).json({ success: false, message: 'Feature disabled' });
+    }
+
     // 1. Cek apakah room sudah ada
     const checkQuery = `
       SELECT id FROM chat_room 
