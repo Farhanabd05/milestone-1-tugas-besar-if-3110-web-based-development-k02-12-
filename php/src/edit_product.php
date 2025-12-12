@@ -1,6 +1,5 @@
 <?php
 session_start();
-echo '<!DOCTYPE html>';
 
 if (!isset($_SESSION['user_id']) || $_SESSION['role'] !== 'SELLER') {
     header('Location: /login.php');
@@ -18,12 +17,22 @@ $categories = [];
 try {
     $pdo = new PDO($dsn);
     $pdo->setAttribute(PDO::ATTR_ERRMODE, PDO::ERRMODE_EXCEPTION);
+    $checkSql = "SELECT count(*) FROM auctions WHERE product_id = ? AND status IN ('active', 'scheduled')";
+    $stmtCheck = $pdo->prepare($checkSql);
+    $stmtCheck->execute([$product_id]);
+    
+    if ($stmtCheck->fetchColumn() > 0) {
+        // Jika sedang dilelang, tendang balik ke halaman manajemen produk
+        header('Location: /product_management.php?error=' . urlencode('Produk sedang dilelang dan tidak dapat diedit.'));
+        exit;
+    }
     $stmt = $pdo->query('SELECT category_id, name FROM Category ORDER BY name');
     $categories = $stmt->fetchAll(PDO::FETCH_ASSOC);
 } catch (Exception $e) { }
 
 include 'api/get_navbar_data.php'; 
 include 'component/navbar.php'; 
+echo '<!DOCTYPE html>';
 ?>
 
 <html lang="id">

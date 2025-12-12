@@ -37,7 +37,16 @@ try {
     if (!$storeId) {
         throw new Exception("Toko Anda tidak ditemukan.");
     }
-
+    // Cek apakah ada lelang yang statusnya Active atau Scheduled untuk produk ini
+    $checkSql = "SELECT count(*) FROM auctions WHERE product_id = ? AND status IN ('active', 'scheduled')";
+    $stmtCheck = $pdo->prepare($checkSql);
+    $stmtCheck->execute([$productId]);
+    
+    if ($stmtCheck->fetchColumn() > 0) {
+        http_response_code(400); // Bad Request
+        echo json_encode(['success' => false, 'message' => 'Gagal: Produk sedang dilelang (Active/Scheduled) dan tidak dapat dihapus.']);
+        exit;
+    }
     $sql = "UPDATE Product 
             SET deleted_at = CURRENT_TIMESTAMP 
             WHERE product_id = ? AND store_id = ? AND deleted_at IS NULL";

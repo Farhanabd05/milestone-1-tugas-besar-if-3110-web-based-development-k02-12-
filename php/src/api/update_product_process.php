@@ -31,6 +31,14 @@ try {
     if (!$storeId) {
         throw new Exception("Toko Anda tidak ditemukan.");
     }
+    $checkSql = "SELECT count(*) FROM auctions WHERE product_id = ? AND status IN ('active', 'scheduled')";
+    $stmtCheck = $pdo->prepare($checkSql);
+    $stmtCheck->execute([$productId]);
+    
+    if ($stmtCheck->fetchColumn() > 0) {
+        // Lempar error agar ditangkap oleh catch di bawah dan ditampilkan ke user
+        throw new Exception("Produk sedang dilelang (Active/Scheduled) dan tidak dapat diedit.");
+    }
 
 } catch (Exception $e) {
     header('Location: /edit_product.php?product_id=' . $productId . '&error=' . urlencode('Error: ' . $e->getMessage()));

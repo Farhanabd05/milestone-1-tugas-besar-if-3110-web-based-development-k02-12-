@@ -1,7 +1,18 @@
 // /public/product_management.js
 
 document.addEventListener('DOMContentLoaded', () => {
-    
+    // 1. Cek apakah ada "titipan pesan" error di URL
+    const urlParams = new URLSearchParams(window.location.search);
+    const errorMsg = urlParams.get('error');
+
+    // 2. Jika ada error, tampilkan Alert
+    if (errorMsg) {
+        alert(errorMsg);
+
+        // 3. (Opsional) Hapus pesan error dari URL agar link terlihat bersih kembali
+        const cleanUrl = window.location.pathname;
+        window.history.replaceState({}, document.title, cleanUrl);
+    }
     const searchInput = document.getElementById('search-input');
     const categoryFilter = document.getElementById('category-filter');
     const sortBy = document.getElementById('sort-by');
