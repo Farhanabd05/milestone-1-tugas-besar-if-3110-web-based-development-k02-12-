@@ -562,11 +562,10 @@ function AuctionDetail() {
 
             {(auctionEnded || auction.status === 'ended') && (
                 <div style={{ padding: '20px', borderRadius: '8px', textAlign: 'center', border: '1px solid #ddd' }}>
-                    {user && String(user.id) === String(auction.winner_id) ? (
+                    {user && auction.winner_id && String(user.id) === String(auction.winner_id) ? (
                         <div style={{ backgroundColor: '#d4edda', color: '#155724', padding: '20px', borderRadius: '8px' }}>
                             <h2 style={{ fontSize: '30px', margin: '10px 0' }}>🎉 SELAMAT! 🎉</h2>
                             <p>Anda memenangkan lelang ini!</p>
-                            <p>Pesanan telah dibuat otomatis.</p>
                             <button 
                                 onClick={() => window.location.href = 'http://localhost:8082/order_history.php'}
                                 style={{ marginTop: '10px', padding: '10px 20px', backgroundColor: '#28a745', color: 'white', border: 'none', borderRadius: '5px', cursor: 'pointer', fontSize: '16px' }}
@@ -577,8 +576,17 @@ function AuctionDetail() {
                     ) : (
                         <div style={{ backgroundColor: '#f8d7da', color: '#721c24', padding: '15px', borderRadius: '8px' }}>
                             <h3>🏁 Lelang Berakhir</h3>
-                            <p>Sayang sekali, lelang ini sudah ditutup.</p>
-                            <p>Pemenang: User #{auction.winner_id || '-'}</p>
+                            {auction.winner_id ? (
+                                <>
+                                    <p>Sayang sekali, lelang ini sudah ditutup.</p>
+                                    <p>Pemenang: <strong>User #{auction.winner_id}</strong></p>
+                                </>
+                            ) : (
+                                <>
+                                    <p>Lelang berakhir tanpa pemenang.</p>
+                                    <small>(Tidak ada bid yang masuk atau dibatalkan)</small>
+                                </>
+                            )}
                         </div>
                     )}
                 </div>
