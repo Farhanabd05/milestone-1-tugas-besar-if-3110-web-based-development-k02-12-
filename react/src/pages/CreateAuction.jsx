@@ -1,6 +1,6 @@
 import { useState, useEffect } from 'react';
 import { useNavigate, useSearchParams} from 'react-router-dom';
-
+import './CreateAuction.css';
 function CreateAuction() {
   const navigate = useNavigate();
   const [searchParams] = useSearchParams();
@@ -109,10 +109,10 @@ function CreateAuction() {
   };
 
   return (
-    <div style={{ maxWidth: '600px', margin: '20px auto', padding: '20px', background: 'white', borderRadius: '8px', boxShadow: '0 2px 4px rgba(0,0,0,0.1)' }}>
-      <h2>Buat Lelang Baru</h2>
+    <div className="create-auction-container">
+      <h2 className="create-auction-title">Buat Lelang Baru</h2>
       
-      {error && <div style={{ background: '#ffebee', color: '#c62828', padding: '10px', borderRadius: '4px', marginBottom: '15px' }}>{error}</div>}
+      {error && <div className="error-message">{error}</div>}
       
       <form onSubmit={handleSubmit}>
         <div style={{ marginBottom: '15px' }}>
@@ -132,80 +132,70 @@ function CreateAuction() {
               }}
             />
         </div>
-
-        <div style={{ marginBottom: '15px' }}>
-          <label style={{ display: 'block', marginBottom: '5px' }}>Harga Awal (Rp)</label>
+        <div className="form-group">
+          <label className="form-label">Harga Awal (Rp)</label>
           <input 
             type="number" 
             required 
             min="1000"
             value={startPrice}
             onChange={(e) => setStartPrice(e.target.value)}
-            style={{ width: '100%', padding: '8px', borderRadius: '4px', border: '1px solid #ddd' }}
+            className="form-input"
           />
         </div>
         {/* MINIMUM KELIPATAN BID */}
-        <div style={{ marginBottom: '15px' }}>
-          <label style={{ display: 'block', marginBottom: '5px' }}>Kelipatan Bid Minimum (Rp)</label>
+        <div className="form-group">
+          <label className="form-label">Kelipatan Bid Minimum (Rp)</label>
           <input 
             type="number" 
             required 
             min="1000"
             value={minIncrement}
             onChange={(e) => setMinIncrement(e.target.value)}
-            style={{ width: '100%', padding: '8px', borderRadius: '4px', border: '1px solid #ddd' }}
+            className="form-input"
           />
-          <small style={{ color: '#666' }}>Contoh: Jika 10.000, penawar harus menawar kelipatan 10rb dari harga sekarang.</small>
+          <small className="form-helper-text">Contoh: Jika 10.000, penawar harus menawar kelipatan 10rb dari harga sekarang.</small>
         </div>
 
         {/* KUANTITAS BARANG */}
-        <div style={{ marginBottom: '15px' }}>
-          <label style={{ display: 'block', marginBottom: '5px' }}>Jumlah Barang (Qty)</label>
+        <div className="form-group">
+          <label className="form-label">Jumlah Barang (Qty)</label>
           <input 
             type="number" 
             required 
             min="1"
             value={quantity}
             onChange={(e) => setQuantity(e.target.value)}
-            style={{ width: '100%', padding: '8px', borderRadius: '4px', border: '1px solid #ddd' }}
+            className="form-input"
           />
         </div>
 
-        <div style={{ marginBottom: '15px' }}>
-          <label style={{ display: 'block', marginBottom: '5px' }}>Waktu Mulai (WIB/Lokal)</label>
+        <div className="form-group">
+          <label className="form-label">Waktu Mulai (WIB/Lokal)</label>
           <input 
             type="datetime-local" 
             required 
             value={startTime}
             onChange={(e) => setStartTime(e.target.value)}
-            style={{ width: '100%', padding: '8px', borderRadius: '4px', border: '1px solid #ddd' }}
+            className="form-input"
           />
-          <small style={{ color: '#666' }}>Masukkan waktu sesuai jam Anda sekarang.</small>
+          <small className="form-helper-text">Masukkan waktu sesuai jam Anda sekarang.</small>
         </div>
-        <div style={{ marginBottom: '15px' }}>
-            <label style={{ display: 'block', marginBottom: '5px' }}>Waktu Selesai (WIB)</label>
-            <input 
-                type="datetime-local" 
-                required 
-                value={endTime}
-                onChange={(e) => setEndTime(e.target.value)}
-                style={{ width: '100%', padding: '8px', borderRadius: '4px', border: '1px solid #ddd' }}
-            />
+        <div className="form-group">
+          <label className="form-label">Waktu Selesai (WIB)</label>
+          <input 
+            type="datetime-local" 
+            required 
+            value={endTime}
+            onChange={(e) => setEndTime(e.target.value)}
+            className="form-input"
+          />
         </div>
 
         <button 
           type="submit" 
           disabled={loading}
-          style={{ 
-            width: '100%', 
-            padding: '12px', 
-            background: '#00AA5B', 
-            color: 'white', 
-            border: 'none', 
-            borderRadius: '4px', 
-            cursor: loading ? 'not-allowed' : 'pointer',
-            fontWeight: 'bold'
-          }}
+          className="submit-button"
         >
           {loading ? 'Memproses...' : 'Buat Lelang'}
         </button>

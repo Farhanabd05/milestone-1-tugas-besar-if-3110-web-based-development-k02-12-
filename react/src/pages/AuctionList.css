@@ -1,0 +1,223 @@
+/* ========================================
+   1. CSS VARIABLES
+   ======================================== */
+:root {
+  /* Warna Tokopedia */
+  --tokped-green: #00AA5B;
+  --tokped-green-hover: #008F4D;
+  --tokped-green-light: #E5F7EF;
+  
+  /* Warna Netral */
+  --text-primary: #31353BF5;
+  --text-secondary: #6D7588;
+  --border-color: #E5E7E9;
+  --background: #F0F3F7;
+  --white: #FFFFFF;
+  
+  /* Spacing (jarak) */
+  --spacing-xs: 8px;
+  --spacing-sm: 12px;
+  --spacing-md: 16px;
+  --spacing-lg: 20px;
+  --spacing-xl: 24px;
+}
+
+/* ========================================
+   2. CONTAINER UTAMA
+   ======================================== */
+.auction-list-container {
+  padding: var(--spacing-lg);
+  background-color: var(--background);
+  min-height: 100vh;
+}
+
+.auction-list-title {
+  font-size: 24px;
+  font-weight: 700;
+  color: var(--text-primary);
+  margin-bottom: var(--spacing-lg);
+}
+
+/* Responsif untuk desktop */
+@media (min-width: 768px) {
+  .auction-list-container {
+    padding: var(--spacing-xl);
+  }
+  
+  .auction-list-title {
+    font-size: 28px;
+  }
+}
+
+/* ========================================
+   3. TABS (Button Lelang Aktif/Scheduled/History)
+   ======================================== */
+.tabs-container {
+  display: flex;
+  gap: var(--spacing-sm);
+  margin-bottom: var(--spacing-lg);
+  overflow-x: auto; /* biar bisa scroll horizontal di HP kalau kepanjangan */
+  padding-bottom: var(--spacing-xs);
+}
+
+.tab-button {
+  padding: 12px 20px;
+  border: 2px solid var(--border-color);
+  background-color: var(--white);
+  color: var(--text-secondary);
+  border-radius: 8px;
+  cursor: pointer;
+  font-weight: 600;
+  font-size: 14px;
+  transition: all 0.3s ease;
+  white-space: nowrap; /* teks tidak wrap/turun baris */
+  flex-shrink: 0; /* tidak mengecil saat container sempit */
+}
+
+.tab-button:hover {
+  border-color: var(--tokped-green);
+  color: var(--tokped-green);
+}
+
+.tab-button.active {
+  background-color: var(--tokped-green);
+  color: var(--white);
+  border-color: var(--tokped-green);
+}
+
+/* ========================================
+   4. SEARCH INPUT
+   ======================================== */
+.search-container {
+  margin-bottom: var(--spacing-lg);
+}
+
+.search-input {
+  width: 100%;
+  padding: 12px 16px;
+  border: 2px solid var(--border-color);
+  border-radius: 8px;
+  font-size: 14px;
+  color: var(--text-primary);
+  transition: border-color 0.3s ease;
+}
+
+.search-input:focus {
+  outline: none;
+  border-color: var(--tokped-green);
+}
+
+.search-input::placeholder {
+  color: var(--text-secondary);
+}
+
+/* Responsif untuk desktop */
+@media (min-width: 768px) {
+  .search-input {
+    max-width: 400px; /* tidak terlalu lebar di desktop */
+  }
+}
+
+/* ========================================
+   5. GRID CARDS - RESPONSIVE
+   ======================================== */
+.auction-grid {
+  display: grid;
+  gap: var(--spacing-md);
+  margin-bottom: var(--spacing-xl);
+  grid-template-columns: 1fr; /* Langsung ditambahkan di sini */
+}
+
+
+/* Tablet: 2 kolom */
+@media (min-width: 640px) {
+  .auction-grid {
+    grid-template-columns: repeat(2, 1fr);
+  }
+}
+
+/* Desktop kecil: 3 kolom */
+@media (min-width: 1024px) {
+  .auction-grid {
+    grid-template-columns: repeat(3, 1fr);
+  }
+}
+
+/* Desktop besar: 4 kolom */
+@media (min-width: 1280px) {
+  .auction-grid {
+    grid-template-columns: repeat(4, 1fr);
+  }
+}
+
+/* ========================================
+   6. LOADING & EMPTY STATE
+   ======================================== */
+.loading-text,
+.empty-text {
+  text-align: center;
+  padding: var(--spacing-xl);
+  color: var(--text-secondary);
+  font-size: 16px;
+}
+
+.loading-text {
+  color: var(--tokped-green);
+  font-weight: 600;
+}
+
+/* ========================================
+   7. PAGINATION
+   ======================================== */
+.pagination-container {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--spacing-sm);
+  padding: var(--spacing-lg) 0;
+}
+
+.pagination-button {
+  padding: 10px 20px;
+  background-color: var(--white);
+  border: 2px solid var(--border-color);
+  border-radius: 8px;
+  color: var(--text-primary);
+  font-weight: 600;
+  cursor: pointer;
+  transition: all 0.3s ease;
+  font-size: 14px;
+}
+
+.pagination-button:hover:not(:disabled) {
+  border-color: var(--tokped-green);
+  color: var(--tokped-green);
+  background-color: var(--tokped-green-light);
+}
+
+.pagination-button:disabled {
+  background-color: #F5F5F5;
+  color: #BDBDBD;
+  border-color: #E0E0E0;
+  cursor: not-allowed;
+  opacity: 0.6;
+}
+
+.pagination-info {
+  padding: 10px 16px;
+  color: var(--text-secondary);
+  font-weight: 500;
+  font-size: 14px;
+}
+
+/* Responsif untuk mobile */
+@media (max-width: 480px) {
+  .pagination-button {
+    padding: 8px 16px;
+    font-size: 13px;
+  }
+  
+  .pagination-info {
+    font-size: 13px;
+  }
+}

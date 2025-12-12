@@ -1,0 +1,435 @@
+/* ========================================
+   1. CSS VARIABLES
+   ======================================== */
+:root {
+  --tokped-green: #00AA5B;
+  --tokped-green-hover: #008F4D;
+  --tokped-green-light: #E5F7EF;
+  
+  --tokped-blue: #0095DA;
+  --tokped-blue-hover: #007BB5;
+  
+  --text-primary: #31353BF5;
+  --text-secondary: #6D7588;
+  --border-color: #E5E7E9;
+  --background: #F0F3F7;
+  --white: #FFFFFF;
+  
+  --success-bg: #D4EDDA;
+  --success-text: #155724;
+  --danger-bg: #F8D7DA;
+  --danger-text: #721C24;
+  --warning-bg: #FFF3CD;
+  --warning-text: #856404;
+  --info-bg: #E2E3E5;
+  --info-text: #383D41;
+  
+  --spacing-xs: 8px;
+  --spacing-sm: 12px;
+  --spacing-md: 16px;
+  --spacing-lg: 20px;
+  --spacing-xl: 24px;
+}
+
+/* ========================================
+   2. CONTAINER UTAMA
+   ======================================== */
+.auction-detail-container {
+  max-width: 1200px;
+  margin: 0 auto;
+  padding: var(--spacing-lg);
+  background-color: var(--background);
+  min-height: 100vh;
+}
+
+/* ========================================
+   3. PRODUCT HEADER SECTION
+   ======================================== */
+.product-header {
+  background: var(--white);
+  padding: var(--spacing-xl);
+  border-radius: 12px;
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.08);
+  margin-bottom: var(--spacing-lg);
+}
+
+.product-image-wrapper {
+  text-align: center;
+  margin-bottom: var(--spacing-lg);
+}
+
+.product-image {
+  max-width: 100%;
+  height: auto;
+  max-height: 400px;
+  border-radius: 8px;
+  object-fit: cover;
+}
+
+.product-title {
+  font-size: 24px;
+  font-weight: 700;
+  color: var(--text-primary);
+  margin-bottom: var(--spacing-sm);
+  line-height: 1.3;
+}
+
+.product-description {
+  font-size: 14px;
+  color: var(--text-secondary);
+  line-height: 1.6;
+  margin-bottom: var(--spacing-lg);
+}
+
+.chat-button {
+  width: 100%;
+  padding: 12px 24px;
+  background-color: var(--tokped-green);
+  color: var(--white);
+  border: none;
+  border-radius: 8px;
+  font-size: 16px;
+  font-weight: 700;
+  cursor: pointer;
+  transition: background-color 0.3s ease;
+}
+
+.chat-button:hover {
+  background-color: var(--tokped-green-hover);
+}
+
+/* ========================================
+   4. INFO STATUS BOX
+   ======================================== */
+.info-status-box {
+  background: #F8F9FA;
+  padding: var(--spacing-lg);
+  border-radius: 12px;
+  margin-bottom: var(--spacing-lg);
+  box-shadow: 0 2px 4px rgba(0, 0, 0, 0.06);
+}
+
+.info-status-box p {
+  margin: var(--spacing-sm) 0;
+  font-size: 14px;
+  color: var(--text-primary);
+}
+
+.info-status-box strong {
+  font-weight: 700;
+  color: var(--text-primary);
+}
+
+.countdown-timer {
+  font-size: 28px;
+  font-weight: 700;
+  margin-top: var(--spacing-md);
+  text-align: center;
+}
+
+.countdown-timer.urgent {
+  color: #DC3545;
+  animation: pulse 1s infinite;
+}
+
+@keyframes pulse {
+  0%, 100% { opacity: 1; }
+  50% { opacity: 0.7; }
+}
+
+.status-indicator {
+  display: inline-block;
+  padding: 4px 12px;
+  border-radius: 12px;
+  font-size: 12px;
+  font-weight: 600;
+}
+
+.status-live {
+  background-color: var(--success-bg);
+  color: var(--success-text);
+}
+
+.status-connecting {
+  background-color: var(--warning-bg);
+  color: var(--warning-text);
+}
+
+/* ========================================
+   5. SELLER VIEW (Warning Box)
+   ======================================== */
+.seller-view-box {
+  padding: var(--spacing-lg);
+  background-color: var(--warning-bg);
+  border: 2px solid #FFEEBA;
+  border-radius: 12px;
+  color: var(--warning-text);
+  margin-bottom: var(--spacing-lg);
+}
+
+.seller-view-box h3 {
+  font-size: 20px;
+  margin-bottom: var(--spacing-sm);
+  font-weight: 700;
+}
+
+.cancel-button {
+  padding: 12px 24px;
+  background-color: #DC3545;
+  color: var(--white);
+  border: none;
+  border-radius: 8px;
+  cursor: pointer;
+  font-weight: 700;
+  font-size: 14px;
+  margin-top: var(--spacing-md);
+  transition: background-color 0.3s ease;
+}
+
+.cancel-button:hover {
+  background-color: #C82333;
+}
+
+.cancel-warning-text {
+  font-size: 12px;
+  margin-top: var(--spacing-xs);
+  color: var(--warning-text);
+  font-style: italic;
+}
+
+/* ========================================
+   6. BID FORM (Buyer View)
+   ======================================== */
+.bid-form-container {
+  padding: var(--spacing-lg);
+  border: 2px solid var(--border-color);
+  border-radius: 12px;
+  background-color: var(--white);
+  margin-bottom: var(--spacing-lg);
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.08);
+}
+
+.bid-form-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: var(--spacing-md);
+}
+
+.bid-form-title {
+  font-size: 20px;
+  font-weight: 700;
+  color: var(--text-primary);
+  margin: 0;
+}
+
+.bid-input-group {
+  display: flex;
+  gap: var(--spacing-sm);
+  margin-bottom: var(--spacing-sm);
+}
+
+.bid-input {
+  flex: 1;
+  padding: 12px 16px;
+  border: 2px solid var(--border-color);
+  border-radius: 8px;
+  font-size: 16px;
+  color: var(--text-primary);
+  transition: border-color 0.3s ease;
+}
+
+.bid-input:focus {
+  outline: none;
+  border-color: var(--tokped-blue);
+}
+
+.bid-input.error {
+  border-color: #DC3545;
+}
+
+.bid-button {
+  padding: 12px 24px;
+  background-color: var(--tokped-blue);
+  color: var(--white);
+  border: none;
+  border-radius: 8px;
+  cursor: pointer;
+  font-weight: 700;
+  font-size: 14px;
+  transition: background-color 0.3s ease;
+  white-space: nowrap;
+}
+
+.bid-button:hover:not(:disabled) {
+  background-color: var(--tokped-blue-hover);
+}
+
+.bid-button:disabled {
+  background-color: #CCCCCC;
+  cursor: not-allowed;
+  opacity: 0.6;
+}
+
+.bid-info-row {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: var(--spacing-xs);
+}
+
+.bid-min-info {
+  font-size: 12px;
+  color: var(--text-secondary);
+}
+
+.bid-error-text {
+  font-size: 12px;
+  color: #DC3545;
+  font-weight: 700;
+}
+
+/* Responsif untuk mobile */
+@media (max-width: 640px) {
+  .bid-input-group {
+    flex-direction: column;
+  }
+  
+  .bid-button {
+    width: 100%;
+  }
+}
+
+/* ========================================
+   7. ANNOUNCEMENT BOXES
+   ======================================== */
+.announcement-box {
+  padding: var(--spacing-lg);
+  border-radius: 12px;
+  text-align: center;
+  margin-bottom: var(--spacing-lg);
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.08);
+}
+
+.announcement-box h2,
+.announcement-box h3 {
+  margin: var(--spacing-sm) 0;
+  font-weight: 700;
+}
+
+.announcement-box p {
+  margin: var(--spacing-xs) 0;
+}
+
+/* Winner Box */
+.winner-box {
+  background-color: var(--success-bg);
+  color: var(--success-text);
+  border: 2px solid #C3E6CB;
+}
+
+.winner-box h2 {
+  font-size: 30px;
+  margin: var(--spacing-sm) 0;
+}
+
+.order-button {
+  margin-top: var(--spacing-md);
+  padding: 12px 24px;
+  background-color: #28A745;
+  color: var(--white);
+  border: none;
+  border-radius: 8px;
+  cursor: pointer;
+  font-size: 16px;
+  font-weight: 700;
+  transition: background-color 0.3s ease;
+}
+
+.order-button:hover {
+  background-color: #218838;
+}
+
+/* Ended Box (Loser) */
+.ended-box {
+  background-color: var(--danger-bg);
+  color: var(--danger-text);
+  border: 2px solid #F5C6CB;
+}
+
+/* Canceled Box */
+.canceled-box {
+  background-color: var(--info-bg);
+  color: var(--info-text);
+  border: 2px solid #D6D8DB;
+}
+
+/* ========================================
+   8. FEEDBACK MESSAGE
+   ======================================== */
+.feedback-message {
+  padding: var(--spacing-md);
+  background-color: var(--info-bg);
+  color: var(--info-text);
+  border-radius: 8px;
+  margin-bottom: var(--spacing-lg);
+  border-left: 4px solid var(--info-text);
+}
+
+.feedback-message strong {
+  font-weight: 700;
+}
+
+/* ========================================
+   9. DIVIDER
+   ======================================== */
+.divider {
+  border: none;
+  border-top: 1px solid var(--border-color);
+  margin: var(--spacing-xl) 0;
+}
+
+/* ========================================
+   10. RESPONSIVE - TABLET & DESKTOP
+   ======================================== */
+@media (min-width: 768px) {
+  .auction-detail-container {
+    padding: var(--spacing-xl);
+  }
+  
+  .product-header {
+    display: grid;
+    grid-template-columns: 1fr 2fr;
+    gap: var(--spacing-xl);
+  }
+  
+  .product-image-wrapper {
+    margin-bottom: 0;
+  }
+  
+  .product-title {
+    font-size: 28px;
+  }
+  
+  .chat-button {
+    width: auto;
+    max-width: 300px;
+  }
+  
+  .countdown-timer {
+    font-size: 32px;
+  }
+}
+
+@media (min-width: 1024px) {
+  .info-status-box {
+    display: grid;
+    grid-template-columns: repeat(2, 1fr);
+    gap: var(--spacing-md);
+  }
+  
+  .countdown-timer {
+    grid-column: 1 / -1;
+  }
+}

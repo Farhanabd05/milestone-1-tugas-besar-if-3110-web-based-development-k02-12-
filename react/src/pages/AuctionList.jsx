@@ -4,7 +4,7 @@ import { useAuctionWebSocket } from '../hooks/useAuctionWebSocket';
 import AuctionCard from '../components/AuctionCard';
 import { useAuth } from '../context/AuthContext';
 import FeatureNotFound from './FeatureNotFound';
-
+import './AuctionList.css';
 function AuctionList() {
   const navigate = useNavigate();
   // Ambil token & status loading dari Global Context
@@ -180,89 +180,60 @@ function AuctionList() {
     return <FeatureNotFound reason={reason}/>;
   }
   return (
-    <div style={{ padding: '20px' }}>
-      <h1>Auction List</h1>
+    <div className="auction-list-container">
+      <h1 className="auction-list-title">Auction List</h1>
 
       {/* Tabs */}
-      <div style={{ marginBottom: '20px' }}>
+      <div className="tabs-container">
         <button 
           onClick={() => handleTabChange('active')}
-          style={{
-            padding: '10px 20px',
-            marginRight: '10px',
-            backgroundColor: activeTab === 'active' ? '#1976d2' : '#e0e0e0',
-            color: activeTab === 'active' ? 'white' : 'black',
-            border: 'none',
-            cursor: 'pointer'
-          }}
+          className={activeTab === 'active' ? 'tab-button active' : 'tab-button'}
         >
           Lelang Aktif
         </button>
         <button 
           onClick={() => handleTabChange('scheduled')}
-          style={{
-            padding: '10px 20px',
-            backgroundColor: activeTab === 'scheduled' ? '#1976d2' : '#e0e0e0',
-            color: activeTab === 'scheduled' ? 'white' : 'black',
-            border: 'none',
-            cursor: 'pointer'
-          }}
+          className={activeTab === 'scheduled' ? 'tab-button active' : 'tab-button'}
         >
           Lelang Akan Datang
         </button>
         {user?.role !== 'SELLER' && (
-        <button 
-          onClick={() => handleTabChange('participated')}
-          style={{
-            padding: '10px 20px',
-            backgroundColor: activeTab === 'participated' ? '#1976d2' : '#e0e0e0',
-            color: activeTab === 'participated' ? 'white' : 'black',
-            border: 'none',
-            cursor: 'pointer'
-          }}
-        >
-          History Lelang
-        </button>
+          <button 
+            onClick={() => handleTabChange('participated')}
+            className={activeTab === 'participated' ? 'tab-button active' : 'tab-button'}
+          >
+            History Lelang
+          </button>
         )}
       </div>
-
       {/* Search */}
-      <div style={{ marginBottom: '20px' }}>
+      <div className="search-container">
         <input 
           type="text"
           placeholder="Search by product name or store..."
           value={search}
           onChange={(e) => setSearch(e.target.value)}
-          style={{
-            padding: '10px',
-            width: '300px',
-            border: '1px solid #ccc',
-            borderRadius: '4px'
-          }}
+          className="search-input"
         />
       </div>
 
       {/* Loading */}
-      {dataLoading && <p>Loading...</p>}
+      {dataLoading && <p className="loading-text">Loading...</p>}
 
-      {/* Auction Cards */}
+      {/* Empty State */}
       {!dataLoading && auctions.length === 0 && (
-        <p>No auctions found.</p>
+        <p className="empty-text">No auctions found.</p>
       )}
 
-	  <div style={{ 
-        display: 'grid', 
-        gridTemplateColumns: 'repeat(auto-fill, minmax(250px, 1fr))',
-        gap: '20px',
-        marginBottom: '20px'
-      }}>
+      {/* Auction Cards */}
+      <div className="auction-grid">
         {auctions.map(auction => (
           <AuctionCard 
             key={auction.id} 
             auction={auction} 
             onClick={() => navigate(`/auction/${auction.id}`)}
             onTimerEnd={() => fetchAuctions(true)} 
-            serverOffset={serverOffset} // server offset dari app
+            serverOffset={serverOffset}
             user={user}
           />
         ))}
@@ -270,21 +241,21 @@ function AuctionList() {
 
       {/* Pagination */}
       {totalPages > 1 && (
-        <div style={{ display: 'flex', gap: '10px', justifyContent: 'center' }}>
+        <div className="pagination-container">
           <button 
             onClick={() => setPage(p => Math.max(1, p - 1))}
             disabled={page === 1}
-            style={{ padding: '8px 16px' }}
+            className="pagination-button"
           >
             Previous
           </button>
-          <span style={{ padding: '8px 16px' }}>
+          <span className="pagination-info">
             Page {page} of {totalPages}
           </span>
           <button 
             onClick={() => setPage(p => Math.min(totalPages, p + 1))}
             disabled={page === totalPages}
-            style={{ padding: '8px 16px' }}
+            className="pagination-button"
           >
             Next
           </button>

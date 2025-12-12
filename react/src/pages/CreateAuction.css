@@ -1,0 +1,148 @@
+/* ========================================
+   1. CSS VARIABLES (Reuse dari AuctionList)
+   ======================================== */
+:root {
+  --tokped-green: #00AA5B;
+  --tokped-green-hover: #008F4D;
+  --tokped-green-light: #E5F7EF;
+  
+  --text-primary: #31353BF5;
+  --text-secondary: #6D7588;
+  --border-color: #E5E7E9;
+  --background: #F0F3F7;
+  --white: #FFFFFF;
+  
+  --error-bg: #FFEBEE;
+  --error-text: #C62828;
+  
+  --spacing-xs: 8px;
+  --spacing-sm: 12px;
+  --spacing-md: 16px;
+  --spacing-lg: 20px;
+  --spacing-xl: 24px;
+}
+
+/* ========================================
+   2. FORM CONTAINER
+   ======================================== */
+.create-auction-container {
+  max-width: 600px;
+  margin: var(--spacing-lg) auto;
+  padding: var(--spacing-xl);
+  background: var(--white);
+  border-radius: 12px;
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.1);
+}
+
+.create-auction-title {
+  font-size: 24px;
+  font-weight: 700;
+  color: var(--text-primary);
+  margin-bottom: var(--spacing-xl);
+  text-align: center;
+}
+
+/* Responsif untuk mobile */
+@media (max-width: 640px) {
+  .create-auction-container {
+    margin: var(--spacing-sm);
+    padding: var(--spacing-md);
+  }
+  
+  .create-auction-title {
+    font-size: 20px;
+  }
+}
+
+/* ========================================
+   3. FORM FIELDS
+   ======================================== */
+.form-group {
+  margin-bottom: var(--spacing-md);
+}
+
+.form-label {
+  display: block;
+  margin-bottom: var(--spacing-xs);
+  font-weight: 600;
+  font-size: 14px;
+  color: var(--text-primary);
+}
+
+.form-input {
+  width: 100%;
+  padding: 12px 16px;
+  border: 2px solid var(--border-color);
+  border-radius: 8px;
+  font-size: 14px;
+  color: var(--text-primary);
+  background-color: var(--white);  /* ← TAMBAHKAN INI */
+  transition: border-color 0.3s ease;
+  box-sizing: border-box;
+}
+
+.form-input:focus {
+  outline: none;
+  border-color: var(--tokped-green);
+}
+
+.form-input:disabled,
+.form-input[readonly] {
+  background-color: #F5F5F5;
+  color: #6D7588;
+  cursor: not-allowed;
+}
+
+.form-helper-text {
+  display: block;
+  margin-top: var(--spacing-xs);
+  font-size: 12px;
+  color: var(--text-secondary);
+  line-height: 1.4;
+}
+
+.form-input[type="datetime-local"]::-webkit-calendar-picker-indicator {
+  filter: invert(1); /* Balik warna jadi gelap */
+  opacity: 0.6;
+}
+
+/* ========================================
+   4. ERROR MESSAGE
+   ======================================== */
+.error-message {
+  background-color: var(--error-bg);
+  color: var(--error-text);
+  padding: var(--spacing-sm) var(--spacing-md);
+  border-radius: 8px;
+  margin-bottom: var(--spacing-md);
+  font-size: 14px;
+  font-weight: 500;
+  border-left: 4px solid var(--error-text);
+}
+
+/* ========================================
+   5. SUBMIT BUTTON
+   ======================================== */
+.submit-button {
+  width: 100%;
+  padding: 14px 24px;
+  background-color: var(--tokped-green);
+  color: var(--white);
+  border: none;
+  border-radius: 8px;
+  font-size: 16px;
+  font-weight: 700;
+  cursor: pointer;
+  transition: background-color 0.3s ease;
+  margin-top: var(--spacing-md);
+}
+
+.submit-button:hover:not(:disabled) {
+  background-color: var(--tokped-green-hover);
+}
+
+.submit-button:disabled {
+  background-color: #BDBDBD;
+  cursor: not-allowed;
+  opacity: 0.7;
+}

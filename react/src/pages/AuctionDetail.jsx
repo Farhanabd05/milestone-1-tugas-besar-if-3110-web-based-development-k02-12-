@@ -4,7 +4,7 @@ import { useAuctionWebSocket } from '../hooks/useAuctionWebSocket';
 import BidHistory from '../components/BidHistory';
 import { useAuth } from '../context/AuthContext';
 import FeatureNotFound from './FeatureNotFound';
-
+import './AuctionDetail.css'; 
 function AuctionDetail() {
   const { id } = useParams();
   const navigate = useNavigate();
@@ -397,91 +397,74 @@ function AuctionDetail() {
 
 
   return (
-    <div style={{ maxWidth: '800px', margin: '0 auto', padding: '20px' }}>
-      <h1>Auction Detail</h1>
-      
-      {/* FOTO PRODUK */}
-      <img 
-        src={`/uploads/products/${auction.main_image_path ? auction.main_image_path.split('/').pop() : ''}`} 
-        alt={auction.product_name}
-        style={{ width: '100%', maxHeight: '400px', objectFit: 'contain', borderRadius: '8px', marginBottom: '20px' }}
-        onError={(e) => { e.target.src = '/public/uploads/ui/placeholder.png'; }}
-      />
-
-      {/* INFO PRODUK */}
-      <h2>{auction.product_name}</h2>
-      <p style={{ color: '#666' }}>{auction.description}</p>
-      <p>Dijual oleh: <strong>{auction.seller_name} (user {auction.seller_id})</strong></p>
-      
-      {/* === TOMBOL CHAT PENJUAL === */}
-      {!isSeller && (
-        <div style={{ marginTop: '10px', marginBottom: '20px' }}>
-          <button 
-            onClick={handleStartChat}
-            style={{
-              padding: '8px 16px',
-              backgroundColor: '#25D366',
-              color: 'white',
-              border: 'none',
-              borderRadius: '5px',
-              cursor: 'pointer',
-              fontWeight: 'bold',
-              display: 'inline-flex',
-              alignItems: 'center',
-              gap: '5px'
-            }}
-          >
-            💬 Chat Penjual
-          </button>
+    <div className="auction-detail-container">
+     {/* PRODUCT HEADER */}
+      <div className="product-header">
+        <div className="product-image-wrapper">
+          <img 
+            src={`/uploads/products/${auction.main_image_path ? auction.main_image_path.split('/').pop() : ''}`} 
+            alt={auction.product_name}
+            className="product-image"
+            onError={(e) => { e.target.src = '/public/uploads/ui/placeholder.png'; }}
+          />
         </div>
-      )}
+        
+        <div>
+          <h2 className="product-title">{auction.product_name}</h2>
+          <p className="product-description">{auction.description}</p>
+          <p className="product-description">
+            Dijual oleh: <strong>{auction.seller_name} (user {auction.seller_id})</strong>
+          </p>
+          
+          {/* TOMBOL CHAT PENJUAL */}
+          {!isSeller && (
+            <button 
+              onClick={handleStartChat}
+              className="chat-button"
+            >
+              💬 Chat Penjual
+            </button>
+          )}
+        </div>
+      </div>
       
-      {/* INFO STATUS */}
-      <div style={{ margin: '20px 0', padding: '15px', background: '#f8f9fa', borderRadius: '8px' }}>
+      <div className="info-status-box">
           <p>Current Price: <strong>Rp {parseInt(auction.current_price).toLocaleString()}</strong></p>
           <p>Total Bidders: {auction.bidder_count}</p>
           <p>Quantity Items: {auction.quantity}</p>
           <p>Your Balance: <strong>Rp {userBalance !== null ? parseInt(userBalance).toLocaleString() : 'Loading...'}</strong></p>
-          <p>Status: {authenticated ? '🟢 Live' : '🔴 Connecting...'}</p>
+          <p>
+            Status: {' '}
+            <span className={authenticated ? 'status-indicator status-live' : 'status-indicator status-connecting'}>
+              {authenticated ? '🟢 Live' : '🔴 Connecting...'}
+            </span>
+          </p>
 
           {/* COUNTDOWN TIMER */}
-          <p style={{ 
-            fontSize: '24px', 
-            fontWeight: 'bold',
-            color: timeLeft !== null && timeLeft < 60000 ? 'red' : 'black',
-            marginTop: '10px'
-          }}>
-           {auction.status === 'scheduled' ? 'Starts in: ' : 'Time Left: '} 
+          <p className={timeLeft !== null && timeLeft < 60000 ? 'countdown-timer urgent' : 'countdown-timer'}>
+            {auction.status === 'scheduled' ? 'Starts in: ' : 'Time Left: '} 
             {formatTime(timeLeft)}
           </p>
       </div>
       
-      <hr />
+      <hr className="divider" />
 
       {/* LOGIKA UTAMA: SELLER vs BUYER */}
       {isSeller ? (
-        <div style={{ padding: '20px', backgroundColor: '#fff3cd', border: '1px solid #ffeeba', borderRadius: '8px', color: '#856404', marginBottom: '20px' }}>
+          <div className="seller-view-box">
             <h3>👑 Sudut Penjual</h3>
             <p>Ini adalah lelang Anda sendiri.</p>
             
             {(auction.status === 'active' || auction.status === 'scheduled') && (
-                <div style={{ marginTop: '15px' }}>
+                <div>
                     <button 
                         onClick={handleCancelAuction}
-                        style={{ 
-                            padding: '10px 20px', 
-                            backgroundColor: '#dc3545', 
-                            color: 'white', 
-                            border: 'none', 
-                            borderRadius: '4px', 
-                            cursor: 'pointer',
-                            fontWeight: 'bold'
-                        }}
+                        className="cancel-button"
                     >
                         {parseInt(auction.bidder_count) > 0 ? '🛑 Hentikan Lelang' : '🚫 Batalkan Lelang'}
                     </button>
                     
-                    <p style={{ fontSize: '12px', marginTop: '5px' }}>
+                    <p className="cancel-warning-text">
                         {parseInt(auction.bidder_count) > 0 
                             ? '*Tindakan ini tidak dapat dibatalkan. Uang penawar tertinggi akan dikembalikan otomatis.'
                             : '*Tindakan ini akan menutup lelang secara permanen.'}
@@ -494,7 +477,7 @@ function AuctionDetail() {
             )}
         </div>
         ) : (
-        <div style={{ marginBottom: '20px' }}>
+        <div>
             {!auctionEnded && auction.status === 'active' && (() => {
                 // 1. Hitung Requirement
                 const minInc = parseFloat(auction.min_increment) || 5000;
@@ -512,53 +495,38 @@ function AuctionDetail() {
                 const isInputValid = !errorText;
 
                 return (
-                    <div style={{ padding: '20px', border: '1px solid #ddd', borderRadius: '8px', backgroundColor: '#fff' }}>
-                        <div style={{ display: 'flex', justifyContent: 'space-between', marginBottom: '10px' }}>
-                            <h3>Place Your Bid</h3>
+                    <div className="bid-form-container">
+                        <div className="bid-form-header">
+                            <h3 className="bid-form-title">Place Your Bid</h3>
                         </div>
                         
-                        <div style={{ display: 'flex', gap: '10px', flexDirection: 'column' }}>
-                            <div style={{ display: 'flex', gap: '10px' }}>
+                        <div>
+                            <div className="bid-input-group">
                                 <input 
                                     type="number" 
                                     value={bidAmount}
                                     onChange={(e) => setBidAmount(e.target.value)}
                                     placeholder={`Min: ${minBid}`}
-                                    style={{ 
-                                        flex: 1, 
-                                        padding: '10px', 
-                                        border: errorText && bidAmount ? '1px solid red' : '1px solid #ddd',
-                                        borderRadius: '4px',
-                                        fontSize: '16px'
-                                    }}
+                                    className={errorText && bidAmount ? 'bid-input error' : 'bid-input'}
                                 />
                                 <button 
                                     onClick={handlePlaceBid}
-                                    disabled={!isInputValid} // DISABLED JIKA INVALID
-                                    style={{ 
-                                        padding: '10px 20px', 
-                                        backgroundColor: isInputValid ? '#007bff' : '#cccccc', // Abu-abu jika disabled
-                                        color: 'white', 
-                                        border: 'none', 
-                                        borderRadius: '4px', 
-                                        cursor: isInputValid ? 'pointer' : 'not-allowed',
-                                        fontWeight: 'bold',
-                                        transition: 'background-color 0.2s'
-                                    }}
+                                    disabled={!isInputValid}
+                                    className="bid-button"
                                 >
                                     Place Bid
                                 </button>
                             </div>
 
                             {/* Info Minimal Bid & Error Message */}
-                            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-                                <small style={{ color: '#666' }}>
+                            <div className="bid-info-row">
+                                <small className="bid-min-info">
                                     Minimal bid berikutnya: <strong>Rp {minBid.toLocaleString()}</strong>
                                 </small>
                                 
                                 {/* Tampilkan Error Merah jika ada input tapi salah */}
                                 {bidAmount && errorText && (
-                                    <small style={{ color: 'red', fontWeight: 'bold' }}>
+                                    <small className="bid-error-text">
                                         ⚠️ {errorText}
                                     </small>
                                 )}
@@ -569,20 +537,20 @@ function AuctionDetail() {
             })()}
 
             {(auctionEnded || auction.status === 'ended') && (
-                <div style={{ padding: '20px', borderRadius: '8px', textAlign: 'center', border: '1px solid #ddd' }}>
+                <div className="announcement-box">
                     {user && auction.winner_id && String(user.id) === String(auction.winner_id) ? (
-                        <div style={{ backgroundColor: '#d4edda', color: '#155724', padding: '20px', borderRadius: '8px' }}>
-                            <h2 style={{ fontSize: '30px', margin: '10px 0' }}>🎉 SELAMAT! 🎉</h2>
+                        <div className="winner-box">
+                            <h2>🎉 SELAMAT! 🎉</h2>
                             <p>Anda memenangkan lelang ini!</p>
                             <button 
                                 onClick={() => window.location.href = 'http://localhost:8082/order_history.php'}
-                                style={{ marginTop: '10px', padding: '10px 20px', backgroundColor: '#28a745', color: 'white', border: 'none', borderRadius: '5px', cursor: 'pointer', fontSize: '16px' }}
+                                className="order-button"
                             >
                                 📦 Lihat Pesanan Saya
                             </button>
                         </div>
                     ) : (
-                        <div style={{ backgroundColor: '#f8d7da', color: '#721c24', padding: '15px', borderRadius: '8px' }}>
+                        <div className="ended-box">
                             <h3>🏁 Lelang Berakhir</h3>
                             {auction.winner_id ? (
                                 <>
@@ -601,7 +569,7 @@ function AuctionDetail() {
             )}
 
             {auction.status === 'canceled' && (
-                <div style={{ padding: '20px', backgroundColor: '#e2e3e5', color: '#383d41', borderRadius: '8px', textAlign: 'center' }}>
+                <div className="announcement-box canceled-box">
                     <h3>🚫 Dibatalkan</h3>
                     <p>Lelang ini telah dibatalkan oleh penjual.</p>
                 </div>
@@ -611,7 +579,7 @@ function AuctionDetail() {
       
       {/* FEEDBACK MESSAGE */}
       {message && (
-          <div style={{ padding: '10px', backgroundColor: '#e2e3e5', borderRadius: '4px', marginBottom: '20px' }}>
+          <div className="feedback-message">
             <strong>Info:</strong> {message}
           </div>
       )}

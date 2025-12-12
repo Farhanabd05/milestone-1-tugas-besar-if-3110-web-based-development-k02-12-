@@ -7,7 +7,7 @@ import Toast from './components/Toast';
 import { useAuctionWebSocket } from './hooks/useAuctionWebSocket';
 import Chat from './pages/Chat';
 import { subscribeUserToPush } from './utils/pushNotification';
-
+import './Navbar.css';
 import Login from './pages/Login';
 import Dashboard from './pages/Dashboard';
 import { useLocation } from "react-router-dom";
@@ -142,26 +142,30 @@ function App() {
               onClose={() => setToast(null)} 
             />
           )}
-          <nav>
-            <a href="http://localhost:8082/discovery.php">
-              ← Home (PHP)
-            </a>
+          <nav className="navbar">
+            <div className="navbar-content">
+              <a href="http://localhost:8082/discovery.php" className="navbar-link">
+                ← Home (PHP)
+              </a>
 
-            <div style={{ width: '1px', height: '20px', background: '#ccc' }}></div>
+              <div className="navbar-divider"></div>
 
-            {auctionEnabled &&
-            <Link to="/auctions">
-              🏛️ Daftar Lelang
-            </Link>
-            }
-            {chatEnabled &&
-            <Link to="/chat">
-              💬 Chat
-            </Link>
-            }
-            <button onClick={() => subscribeUserToPush(currentUserId)}>
-              Aktifkan Notifikasi
-            </button>
+              {auctionEnabled && (
+                <Link to="/auctions" className="navbar-link">
+                  🛍️ Daftar Lelang
+                </Link>
+              )}
+              
+              {chatEnabled && (
+                <Link to="/chat" className="navbar-link">
+                  💬 Chat
+                </Link>
+              )}
+              
+              <button onClick={() => subscribeUserToPush(currentUserId)} className="navbar-button">
+                🔔 Aktifkan Notifikasi
+              </button>
+            </div>
           </nav>
 
           <div style={{ flex: 1, margin: 0, padding: 0, overflow: 'hidden' }}>
