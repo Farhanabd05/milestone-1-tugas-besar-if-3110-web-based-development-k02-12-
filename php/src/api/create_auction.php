@@ -61,7 +61,7 @@ try {
         throw new Exception('Unauthorized - product does not belong to your store');
     }
 
-    $stmtStock = $pdo->prepare("SELECT stock FROM Product WHERE product_id = ?");
+    $stmtStock = $pdo->prepare("SELECT stock FROM Product WHERE product_id = ? FOR UPDATE");
     $stmtStock->execute([$product_id]);
     $productData = $stmtStock->fetch(PDO::FETCH_ASSOC);
 
