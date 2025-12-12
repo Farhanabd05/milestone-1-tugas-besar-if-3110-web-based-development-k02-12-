@@ -283,3 +283,99 @@ html, body, #root {
     90% { opacity: 1; transform: translateY(0); }
     100% { opacity: 0; transform: translateY(-10px); }
 }
+
+/* Respnsif 400x800 */
+@media (max-width: 400px) {
+
+  /* Layout */
+  .dashboard {
+    padding: 1rem;
+    margin: 0;
+  }
+
+  /* Header */
+  .dashboard-header {
+    padding: 1rem;
+    text-align: left;
+  }
+
+  .dashboard-header h2 {
+    font-size: 1.2rem;
+  }
+
+  .logout-btn {
+    padding: 0.4rem 0.8rem;
+    font-size: 0.85rem;
+  }
+
+  /* section global feature */
+  .global-features {
+    padding: 1rem;
+  }
+
+  .global-features button {
+    width: 100%;
+  }
+
+  /* filter dkk */
+  .filter-bar {
+    gap: 0.5rem;
+  }
+
+  .role-filters {
+    gap: 1rem;
+  }
+
+  /* user */
+  .user-grid {
+    grid-template-columns: 1fr;
+    gap: 1rem;
+  }
+
+  .user-card {
+    padding: 1rem;
+  }
+
+  .user-card h3 {
+    font-size: 1.1rem;
+  }
+
+  .user-card button {
+    width: 100%;
+    margin-top: 1rem;
+    align-self: stretch;
+  }
+
+  /* Pagination */
+  .pagination {
+    flex-direction: column;
+    gap: 0.5rem;
+  }
+
+  .pagination span {
+    font-size: 0.9rem;
+  }
+
+  /* Modal */
+  .modal-box {
+    width: 90%;
+    padding: 1rem;
+  }
+
+  .modal-actions {
+    flex-direction: column;
+  }
+
+  .modal-actions button {
+    width: 100%;
+  }
+
+  /* Toast */
+  .toast {
+    right: 10px;
+    left: 10px;
+    width: auto;
+    top: 10px;
+    text-align: center;
+  }
+}
