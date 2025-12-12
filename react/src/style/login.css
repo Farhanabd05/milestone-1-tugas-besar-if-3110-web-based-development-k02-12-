@@ -44,7 +44,7 @@ body {
 .main-title {
     font-size: 3rem;
     font-weight: 700;
-    color: #00aa5b;
+    color: #006400;
     margin-bottom: 50px; 
     text-align: center;
 }
@@ -96,7 +96,7 @@ button[type="submit"] {
     width: 100%;
     padding: 12px;
     border: none;
-    background-color: #00aa5b;
+    background-color: #006400;
     color: white;
     font-size: 1.1em;
     font-weight: 500;
@@ -140,7 +140,7 @@ button[type="submit"]:hover {
         justify-content: center;
         align-items: center;
         text-align: center;
-        color: #333;
+        color: #006400;
     }
 
     .login-illustration img {
@@ -151,7 +151,7 @@ button[type="submit"]:hover {
     .login-illustration h2 {
         font-size: 1.5rem;
         font-weight: 700;
-        color: #00aa5b;
+        color: #006400;
         margin-bottom: 0.5rem;
     }
 
