@@ -153,12 +153,16 @@ if ($userId) {
                  <li>
                      <a href="/order_history.php">History</a>
                  </li>
+                 <?php if ($userRole === 'BUYER' && $chatEnabled): ?>
                  <li>
                      <a href="http://localhost:5173/chat" target="_blank">💬 Chat</a>
                  </li>
+                 <?php endif; ?>
+                 <?php if ($userRole === 'BUYER' && $auctionEnabled): ?>
                  <li>
                      <a href="http://localhost:5173/auctions" target="_blank">Auction</a>
                  </li>
+                 <?php endif; ?>
                  <li><a href="/profile.php">Profil</a></li> 
                  <li><a href="#" class="btn-logout" onclick="logout()">Keluar</a></li>
      
@@ -166,12 +170,16 @@ if ($userId) {
                  <li><a href="/dashboard.php">Dashboard</a></li>
                  <li><a href="/product_management.php">Produk</a></li>
                  <li><a href="/order_management.php">Orders</a></li>
+                 <?php if ($userRole === 'SELLER' && $chatEnabled): ?>
                  <li>
                      <a href="http://localhost:5173/chat" target="_blank">💬 Chat</a>
                  </li>
+                 <?php endif; ?>
+                 <?php if ($userRole === 'SELLER' && $auctionEnabled): ?>
                  <li>
                      <a href="http://localhost:5173/auctions" target="_blank">Auction</a>
                  </li>
+                 <?php endif; ?>
                  <li>
                      <div class="nav-balance">
                          <span>💰 Saldo:</span>
