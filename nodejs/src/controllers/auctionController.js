@@ -5,7 +5,7 @@ const { checkFeature } = require('../middleware/checkFeature');
 const getAuctions = async (req, res) => {
   try {
     // 1. Ambil userId dari token
-    const userId = req.user.userId; 
+    const {userId, role} = req.user; 
     
     const isEnabled = await checkFeature(userId, 'auction_enabled');
     if(!isEnabled){
@@ -28,6 +28,12 @@ const getAuctions = async (req, res) => {
     
     const params = [];
     let paramCount = 1;
+
+    if (role === 'SELLER') {
+        query += ` AND a.seller_id = $${paramCount}`;
+        params.push(userId);
+        paramCount++;
+    }
 
     if (filterType === 'participated') {
         // CASE: Tab Riwayat (Tampilkan lelang yg pernah dibid user ini)

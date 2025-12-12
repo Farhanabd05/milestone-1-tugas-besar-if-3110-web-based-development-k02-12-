@@ -210,6 +210,7 @@ function AuctionList() {
         >
           Lelang Akan Datang
         </button>
+        {user?.role !== 'SELLER' && (
         <button 
           onClick={() => handleTabChange('participated')}
           style={{
@@ -222,6 +223,7 @@ function AuctionList() {
         >
           History Lelang
         </button>
+        )}
       </div>
 
       {/* Search */}
