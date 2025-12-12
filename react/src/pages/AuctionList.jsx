@@ -8,7 +8,7 @@ import FeatureNotFound from './FeatureNotFound';
 function AuctionList() {
   const navigate = useNavigate();
   // Ambil token & status loading dari Global Context
-  const { token, loading: authLoading, redirectToLogin } = useAuth();
+  const { token, loading: authLoading, redirectToLogin, user } = useAuth();
   const [activeTab, setActiveTab] = useState('active'); // 'active' or 'scheduled'
   const [auctions, setAuctions] = useState([]);
   const [page, setPage] = useState(1);
@@ -261,6 +261,7 @@ function AuctionList() {
             onClick={() => navigate(`/auction/${auction.id}`)}
             onTimerEnd={() => fetchAuctions(true)} 
             serverOffset={serverOffset} // server offset dari app
+            user={user}
           />
         ))}
       </div>

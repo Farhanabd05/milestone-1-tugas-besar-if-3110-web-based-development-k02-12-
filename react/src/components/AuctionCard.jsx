@@ -1,7 +1,7 @@
 import { useState, useEffect, useRef } from 'react';
 
 
-function AuctionCard({ auction, onClick, onTimerEnd, serverOffset}) {
+function AuctionCard({ auction, onClick, onTimerEnd, serverOffset, user}) {
   const [timeLeft, setTimeLeft] = useState(null);
   // ref utk lacak apakah ontimerend suadh dipanggil utk state 'scheduled' ini
   const hasTriggeredRef = useRef(false);
@@ -9,7 +9,11 @@ function AuctionCard({ auction, onClick, onTimerEnd, serverOffset}) {
   useEffect(() => {
     hasTriggeredRef.current = false;
   }, [auction.status]);
+
   useEffect(() => {
+    if (['ended', 'cancelled'].includes(auction.status)) {
+        return;
+    }
     const calculateTime = () => {
       const now = Date.now() + serverOffset;
       let targetTime;
@@ -51,7 +55,7 @@ function AuctionCard({ auction, onClick, onTimerEnd, serverOffset}) {
     // Update every second
     const interval = setInterval(calculateTime, 1000);
     return () => clearInterval(interval);
-  }, [auction, serverOffset]);
+  }, [auction, serverOffset, onTimerEnd]);
 
   const formatTime = (ms) => {
     if (ms === null) return '--:--:--';
@@ -64,29 +68,88 @@ function AuctionCard({ auction, onClick, onTimerEnd, serverOffset}) {
     return `${hours.toString().padStart(2, '0')}:${minutes.toString().padStart(2, '0')}:${seconds.toString().padStart(2, '0')}`;
   };
 
-  const isActive = auction.status === 'active';
-  const isWaitingQueue = auction.status === 'scheduled' && timeLeft === 0;
+  // --- LOGIC BARU: Centralized Status UI Config (DRY) ---
+  const getStatusUI = () => {
+    const isWinner = user && String(user.id) === String(auction.winner_id);
+    
+    switch (auction.status) {
+      case 'cancelled':
+        return {
+          label: 'DIBATALKAN',
+          color: '#dc3545',
+          border: '1px solid #dc3545',
+          opacity: 0.7,
+          message: '🚫 Dibatalkan Penjual'
+        };
+      case 'ended':
+        return isWinner 
+          ? { label: 'MENANG', color: '#28a745', border: '2px solid #28a745', opacity: 1, message: '🎉 ANDA MENANG!' }
+          : { label: 'SELESAI', color: '#6c757d', border: '1px solid #ccc', opacity: 1, message: 'Lelang Ditutup' };
+      case 'active':
+        return {
+          label: 'LIVE',
+          color: '#007bff',
+          border: '1px solid #ddd',
+          opacity: 1,
+          message: `Ends in: ${formatTime(timeLeft)}`
+        };
+      case 'scheduled': {
+        const isQueue = (timeLeft === 0);
+        return {
+          label: 'AKAN DATANG',
+          color: '#ffc107',
+          border: '1px solid #ddd',
+          opacity: 1,
+          message: isQueue ? "⏳ Waiting Queue..." : `Starts in: ${formatTime(timeLeft)}`
+        };
+      }
+      default:
+        return { label: '', color: '#000', border: '1px solid #ddd', opacity: 1, message: '' };
+    }
+  };
 
-  return (
+  const ui = getStatusUI();
+
+return (
     <div 
       onClick={onClick}
       style={{
-        border: '1px solid #ddd',
+        border: ui.border,         // Mengambil warna border dari config ui
+        opacity: ui.opacity,       // Transparan jika cancelled
         borderRadius: '8px',
         padding: '15px',
         cursor: 'pointer',
-        transition: 'box-shadow 0.3s',
+        transition: 'all 0.3s',
+        backgroundColor: '#fff',
       }}
-      onMouseEnter={(e) => e.currentTarget.style.boxShadow = '0 4px 8px rgba(0,0,0,0.2)'}
+      onMouseEnter={(e) => {
+        // Efek shadow hanya jika tidak dibatalkan
+        if(auction.status !== 'cancelled') e.currentTarget.style.boxShadow = '0 4px 8px rgba(0,0,0,0.2)';
+      }}
       onMouseLeave={(e) => e.currentTarget.style.boxShadow = 'none'}
     >
+      <div style={{ display: 'flex', justifyContent: 'flex-end', marginBottom: '10px' }}>
+        <div style={{ 
+            fontSize: '12px', fontWeight: 'bold', padding: '4px 8px', 
+            borderRadius: '4px', color: 'white', 
+            backgroundColor: ui.color 
+        }}>
+          {ui.label}
+        </div>
+      </div>
+      
+      {/* 2. GAMBAR (Hitam putih jika cancelled) */}
       <img 
-        src={auction.main_image_path || '/placeholder.png'} 
+        src={`/uploads/products/${auction.main_image_path ? auction.main_image_path.split('/').pop() : ''}`}
         alt={auction.product_name}
-        style={{ width: '100%', height: '150px', objectFit: 'cover', borderRadius: '4px' }}
+        style={{ 
+            width: '100%', height: '150px', objectFit: 'cover', borderRadius: '4px',
+            filter: auction.status === 'cancelled' ? 'grayscale(100%)' : 'none' 
+        }}
+        onError={(e) => { e.target.src = '/public/uploads/ui/placeholder.png'; }}
       />
       
-      <h3 style={{ margin: '10px 0', fontSize: '16px' }}>
+      <h3 style={{ margin: '10px 0', fontSize: '16px', color: auction.status === 'cancelled' ? '#888' : '#000' }}>
         {auction.product_name}
       </h3>
       
@@ -94,10 +157,11 @@ function AuctionCard({ auction, onClick, onTimerEnd, serverOffset}) {
         {auction.store_name}
       </p>
       
-      <p style={{ fontWeight: 'bold', color: '#1976d2', margin: '10px 0' }}>
-        {isActive 
-          ? `Current Bid: Rp ${parseInt(auction.current_price).toLocaleString()}`
-          : `Starting Price: Rp ${parseInt(auction.starting_price).toLocaleString()}`
+      {/* 3. HARGA (Otomatis pilih Current Bid atau Starting Price) */}
+      <p style={{ fontWeight: 'bold', color: ui.color, margin: '10px 0' }}>
+        {['active', 'ended', 'cancelled'].includes(auction.status)
+          ? `Price: Rp ${parseInt(auction.current_price).toLocaleString()}`
+          : `Starting: Rp ${parseInt(auction.starting_price).toLocaleString()}`
         }
       </p>
       
@@ -105,15 +169,12 @@ function AuctionCard({ auction, onClick, onTimerEnd, serverOffset}) {
         {auction.bidder_count} bidders
       </p>
       
-      {/* Countdown */}
-      <p style={{ fontWeight: 'bold', color: isActive ? 'red' : 'green' }}>
-        {isActive 
-          ? `Ends in: ${formatTime(timeLeft)}` 
-          : isWaitingQueue 
-             ? "⏳ Waiting for Queue..." 
-             : `Starts in: ${formatTime(timeLeft)}`
-        }
-      </p>
+      {/* 4. PESAN STATUS / TIMER (Diambil langsung dari ui.message) */}
+      <div style={{ marginTop: '10px', paddingTop: '10px', borderTop: '1px solid #eee' }}>
+         <p style={{ fontWeight: 'bold', color: ui.color, margin: 0 }}>
+            {ui.message}
+         </p>
+      </div>
     </div>
   );
 }
